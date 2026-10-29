@@ -34,3 +34,7 @@ dotnet build BtldMapEditor.sln -c Release
 | `tools/Dump` | 命令行：`.btl` → 带字段名的 JSON |
 
 更详细的说明见 [`src/BtlCore/README.md`](src/BtlCore/README.md)、[`src/BtldMapEditor/README.md`](src/BtldMapEditor/README.md)。
+
+后续开发请先阅读 [编辑器架构与开发指南](docs/编辑器架构与开发指南.md)，其中整理了三个核心工程的职责、数据流程、扩展入口和验证方法。
+
+当前实现的评价、已复现问题及改进顺序见 [代码质量与扩展能力评审](docs/代码质量与扩展能力评审.md)。
