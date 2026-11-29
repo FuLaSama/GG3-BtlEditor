@@ -261,15 +261,9 @@ namespace BtldMapEditor
             if (!LayerHasContent(cell, target)) return;
             if (!mapCanvas.TryGetCellCenter(_selectedCellIdx, out float cx, out float cy)) return;
 
-            float hDist = mapCanvas.Radius * 1.5f;
-            float vDist = (float)Math.Sqrt(3) * mapCanvas.Radius;
-            float pxPerDx = hDist / TerrainGeometry.ColW * TerrainGeometry.Scale;
-            float pxPerDy = vDist / TerrainGeometry.RowH * TerrainGeometry.Scale;
-            if (pxPerDx < 0.001f) pxPerDx = 1f;
-            if (pxPerDy < 0.001f) pxPerDy = 1f;
-
-            int dx = (int)Math.Round((mapX - cx) / pxPerDx);
-            int dy = (int)Math.Round((mapY - cy) / pxPerDy);
+            float pixelsPerOffset = (float)mapCanvas.Radius / TerrainGeometry.OriginX;
+            int dx = (int)Math.Round((mapX - cx) / pixelsPerOffset);
+            int dy = (int)Math.Round((mapY - cy) / pixelsPerOffset);
             dx = Math.Max(-128, Math.Min(127, dx));
             dy = Math.Max(-128, Math.Min(127, dy));
 

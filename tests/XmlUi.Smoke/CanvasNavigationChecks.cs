@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using BtlCore.Fb;
+using BtlMapRenderer;
+using SkiaSharp;
 using BtlCore.Front;
 using BtlCore.Scripting;
 using BtldMapEditor;
@@ -13,7 +15,7 @@ internal static class CanvasNavigationChecks
     static void Check(bool ok,string message) {if(!ok)throw new InvalidOperationException(message);}
     static void Mouse(EditorMapCanvas canvas,string method,MouseEventArgs args) => typeof(EditorMapCanvas)
         .GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(canvas,new object[]{args});
-    public static void Run(string root,LayoutBundle layout,bool baseline=false,bool render=false)
+    public static void Run(string root,LayoutBundle layout,bool baseline=false,bool render=false,bool requireGpu=false)
     {
         GameSettings.SetExternalDataDir(Path.Combine(root,"dist"));GameSettings.LoadAllSettings();
         var host=new ScriptHost();foreach(var script in layout.Scripts)host.Execute(script.Text,script.Name);
@@ -25,6 +27,10 @@ internal static class CanvasNavigationChecks
             Location=new Point(-32000,-32000),Size=new Size(1000,760)};
         using var canvas=new EditorMapCanvas{Dock=DockStyle.Fill,Document=doc};form.Controls.Add(canvas);form.Show();Application.DoEvents();
         Check(canvas.ShowCellIds && !canvas.ShowCellCoordinates && !canvas.ShowCellOffsets,"default overlays show cell IDs only");
+        canvas.Invalidate(); canvas.Update();
+        Check(canvas.LastFrameStats.DrawnChunks > 0, "normal WM_PAINT draws the shared map scene");
+        Console.WriteLine("WinForms map backend: " + canvas.RenderingBackend);
+        if (requireGpu) Check(canvas.RenderingBackend == "Skia / OpenGL", "expected direct window GPU presentation");
         VerifyCellLabels(canvas);
         var reports=new List<object>();
         foreach(var style in new[]{MapVisualStyle.Sketch,MapVisualStyle.Sprite})
@@ -32,6 +38,18 @@ internal static class CanvasNavigationChecks
             canvas.VisualStyle=style;canvas.Radius=25;canvas.AutoScrollPosition=new Point(1000,600);
             using var image=new Bitmap(canvas.Width,canvas.Height);canvas.DrawToBitmap(image,canvas.ClientRectangle);
             if(style==MapVisualStyle.Sprite)Check(canvas.SpriteLoadError==null,"sprite assets load: "+canvas.SpriteLoadError);
+            if (requireGpu) VerifyWindowPixels(canvas, root, render);
+            canvas.Refresh();
+            var live = new List<double>();
+            for (int i=0; i<32; i++)
+            {
+                var watch=Stopwatch.StartNew();
+                canvas.AutoScrollPosition=new Point(1000+i*12,600+i*8);
+                canvas.Update();
+                live.Add(watch.Elapsed.TotalMilliseconds);
+            }
+            Console.WriteLine($"{style} window paint + swap: median={live.Order().ElementAt(16):F2} ms, p95={live.Order().ElementAt(30):F2} ms, max={live.Max():F2} ms");
+            if (requireGpu) Check(canvas.RenderingBackend == "Skia / OpenGL", $"{style} lost GPU presentation");
             var times=new List<double>();double positionMs=0,paintMs=0;long allocated=GC.GetAllocatedBytesForCurrentThread();
             for(int i=0;i<32;i++)
             {
@@ -40,7 +58,9 @@ internal static class CanvasNavigationChecks
                 canvas.DrawToBitmap(image,canvas.ClientRectangle);watch.Stop();paintMs+=watch.Elapsed.TotalMilliseconds-positioned;times.Add(watch.Elapsed.TotalMilliseconds);
             }
             allocated=GC.GetAllocatedBytesForCurrentThread()-allocated;
-            var report=new{style=style.ToString(),frames=times.Count,average_ms=times.Average(),maximum_ms=times.Max(),p95_ms=times.Order().ElementAt((int)(times.Count*.95)),average_position_ms=positionMs/times.Count,average_paint_ms=paintMs/times.Count,allocated_bytes=allocated};
+            var report=new{style=style.ToString(),frames=times.Count,backend=canvas.RenderingBackend,
+                window_paint_and_swap_ms=new { median=live.Order().ElementAt(16),p95=live.Order().ElementAt(30),maximum=live.Max() },
+                average_ms=times.Average(),maximum_ms=times.Max(),p95_ms=times.Order().ElementAt((int)(times.Count*.95)),average_position_ms=positionMs/times.Count,average_paint_ms=paintMs/times.Count,allocated_bytes=allocated};
             reports.Add(report);Console.WriteLine("Canvas pan: "+JsonSerializer.Serialize(report));
             if(render)
             {
@@ -102,7 +122,37 @@ internal static class CanvasNavigationChecks
         var oldSize=form.Size;form.Size=new Size(760,600);Application.DoEvents();form.Size=oldSize;Application.DoEvents();
         Check(-canvas.AutoScrollPosition.X<=Math.Max(0,canvas.AutoScrollMinSize.Width-canvas.ClientSize.Width),"resize updates camera bounds");
         Check(before==BtlFrontJson.Serialize(doc) && revision==doc.Editing.Revision,"pan and zoom cannot modify document or history");
+        VerifySoftwareFallback(canvas);
         Console.WriteLine("Canvas navigation checks PASS: mouse-anchored zoom, pan deltas, full viewport repaint, boundaries and document preservation.");
+    }
+
+    static void VerifySoftwareFallback(EditorMapCanvas canvas)
+    {
+        var flag = typeof(EditorMapCanvas).GetField("_gpuUnavailable", BindingFlags.Instance | BindingFlags.NonPublic);
+        var original = flag.GetValue(canvas);
+        string originalData = GameSettings.ExternalDataDir;
+        var temp = Directory.CreateTempSubdirectory("btld-render-");
+        var emptyData = temp.CreateSubdirectory("GameData");
+        try
+        {
+            flag.SetValue(canvas,true);
+            GameSettings.SetExternalDataDir(temp.FullName);
+            canvas.VisualStyle = MapVisualStyle.Sprite;
+            canvas.Refresh();
+            Check(canvas.RenderingBackend == "Skia / CPU" && canvas.SpriteLoadError != null && canvas.LastFrameStats.DrawnChunks > 0,
+                "unavailable GPU and missing game data must still display the hex map");
+            GameSettings.SetExternalDataDir(originalData);
+            canvas.Refresh();
+            Check(canvas.SpriteLoadError == null && canvas.LastFrameStats.DrawnChunks > 0, "restoring game data must recover textures");
+        }
+        finally
+        {
+            flag.SetValue(canvas,original);
+            GameSettings.SetExternalDataDir(originalData);
+            emptyData.Delete();
+            temp.Delete();
+        }
+        Console.WriteLine("Software fallback PASS: CPU window, missing assets, hex display and texture recovery.");
     }
     static void VerifyCellLabels(EditorMapCanvas canvas)
     {
@@ -125,6 +175,40 @@ internal static class CanvasNavigationChecks
         canvas.ShowCellIds=true;
         Console.WriteLine("Cell labels PASS: defaults, independent ID switch, combined coordinates, both appearances and cached repaint.");
     }
+
+    // Draw into the window's actual default GL framebuffer and read it before swapping.
+    // DrawToBitmap intentionally exercises the separate raster presentation path.
+    static void VerifyWindowPixels(EditorMapCanvas canvas, string root, bool save)
+    {
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        canvas.Refresh();
+        var window = typeof(EditorMapCanvas).GetField("_windowSurface", fields).GetValue(canvas);
+        var surface = (SKSurface)window.GetType().GetField("surface", fields).GetValue(window);
+        var gpu = (GRContext)window.GetType().GetProperty("Context").GetValue(window);
+        typeof(EditorMapCanvas).GetMethod("DrawEditorFrame", fields).Invoke(canvas, new object[] {surface.Canvas, gpu});
+        // The default framebuffer cannot always be snapshotted as a texture.
+        using var actual = new SKBitmap(surface.Canvas.DeviceClipBounds.Width, surface.Canvas.DeviceClipBounds.Height);
+        Check(surface.ReadPixels(actual.Info, actual.GetPixels(), actual.RowBytes, 0, 0), "could not read window framebuffer");
+        using var reference = new Bitmap(canvas.ClientSize.Width, canvas.ClientSize.Height);
+        canvas.DrawToBitmap(reference, canvas.ClientRectangle);
+        int close = 0, samples = 0;
+        for (int y = 3; y < actual.Height; y += 11)
+        for (int x = 3; x < actual.Width; x += 11)
+        {
+            var a = actual.GetPixel(x,y);
+            var b = reference.GetPixel(x,y);
+            if (Math.Abs(a.Red - b.R) <= 12 && Math.Abs(a.Green - b.G) <= 12 && Math.Abs(a.Blue - b.B) <= 12) close++;
+            samples++;
+        }
+        Console.WriteLine($"{canvas.VisualStyle} window framebuffer vs screenshot: {close}/{samples} samples within 12 RGB levels");
+        Check(close > samples * .95, "GPU and raster viewport must agree on camera, overlays and terrain");
+        if (!save) return;
+        string dir = Path.Combine(root, "artifacts/canvas-navigation");
+        Directory.CreateDirectory(dir);
+        using var png = actual.Encode(SKEncodedImageFormat.Png, 100);
+        using var file = File.Create(Path.Combine(dir,$"window-{canvas.VisualStyle}.png"));
+        png.SaveTo(file);
+    }
     static void VerifyFramePixels(EditorMapCanvas canvas)
     {
         canvas.VisualStyle=MapVisualStyle.Sketch;
@@ -132,23 +216,15 @@ internal static class CanvasNavigationChecks
         {
             canvas.Radius=radius;canvas.AutoScrollPosition=new Point(1100,900);
             using var incremental=new Bitmap(canvas.Width,canvas.Height);using var fresh=new Bitmap(canvas.Width,canvas.Height);
-            canvas.DrawToBitmap(incremental,canvas.ClientRectangle);
+            Capture(incremental);
             foreach(var delta in new[]{new Point(7,9),new Point(-13,4),new Point(6,-12),new Point(1500,1000)})
             {
                 var scroll=canvas.AutoScrollPosition;canvas.AutoScrollPosition=new Point(-scroll.X+delta.X,-scroll.Y+delta.Y);
-                canvas.DrawToBitmap(incremental,canvas.ClientRectangle);
-                typeof(EditorMapCanvas).GetMethod("DropSceneFrames",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(canvas,null);
-                canvas.DrawToBitmap(fresh,canvas.ClientRectangle);
-                var a=PixelBuffer.FromBitmap(incremental);var b=PixelBuffer.FromBitmap(fresh);
-                // GDI+ 在大坐标平移和多层抗锯齿混合处会有极少量 2 级舍入差。
-                // 关闭原有偏移文字后，这些原本被文字盖住的边缘也参与比较；同时限制误差幅度和数量。
-                int maximum=Enumerable.Range(0,a.Argb.Length).Where(i=>a.Argb[i]!=b.Argb[i])
-                    .Select(i=>new[]{0,8,16,24}.Max(shift=>Math.Abs(((a.Argb[i]>>shift)&255)-((b.Argb[i]>>shift)&255))))
-                    .DefaultIfEmpty(0).Max();
-                int roundedTwice=Enumerable.Range(0,a.Argb.Length).Count(i=>new[]{0,8,16,24}
-                    .Any(shift=>Math.Abs(((a.Argb[i]>>shift)&255)-((b.Argb[i]>>shift)&255))>1));
-                Check(maximum<=2 && roundedTwice<=a.Argb.Length/10000,
-                    $"retained sketch frame matches fresh paint within GDI rounding at radius {radius}, delta {delta}; maximum={maximum}, twice-rounded={roundedTwice}");
+                Capture(incremental);
+                ResetDrawCache(canvas);
+                Capture(fresh);
+                Check(PixelBuffer.FromBitmap(incremental).Argb.SequenceEqual(PixelBuffer.FromBitmap(fresh).Argb),
+                    $"cached and cold Skia frames differ at radius {radius}, delta {delta}");
             }
         }
         canvas.Radius=25;canvas.AutoScrollPosition=new Point(1100,900);
@@ -159,26 +235,47 @@ internal static class CanvasNavigationChecks
             {
                 canvas.RenderMode=mode;canvas.ShowCellCoordinates=!canvas.ShowCellCoordinates;
                 canvas.SelectedCellIndex=canvas.HitTestCell(new Point(400,300));canvas.DropPreviewIndex=canvas.HitTestCell(new Point(500,400));
-                canvas.DrawToBitmap(incremental,canvas.ClientRectangle);
-                typeof(EditorMapCanvas).GetMethod("DropSceneFrames",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(canvas,null);
-                canvas.DrawToBitmap(fresh,canvas.ClientRectangle);
+                Capture(incremental);
+                ResetDrawCache(canvas);
+                Capture(fresh);
                 Check(PixelBuffer.FromBitmap(incremental).Argb.SequenceEqual(PixelBuffer.FromBitmap(fresh).Argb),"view flags invalidate retained scene");
             }
             canvas.RenderMode=MapRenderMode.All;canvas.SelectedCellIndex=-1;canvas.DropPreviewIndex=-1;canvas.ShowCellCoordinates=true;
-            canvas.DrawToBitmap(incremental,canvas.ClientRectangle);
             int index=canvas.HitTestCell(new Point(400,300));
-            if(index>=0)
+            Check(index>=0,"edit probe must hit the map");
+            var original=canvas.Cells[index].Terrain;
+            foreach (var style in new[] {MapVisualStyle.Sketch,MapVisualStyle.Sprite})
             {
-                canvas.Cells[index].Terrain^=512;canvas.NotifyContentChanged();
-                canvas.DrawToBitmap(incremental,canvas.ClientRectangle);
-                typeof(EditorMapCanvas).GetMethod("DropSceneFrames",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(canvas,null);
-                canvas.DrawToBitmap(fresh,canvas.ClientRectangle);
-                Check(PixelBuffer.FromBitmap(incremental).Argb.SequenceEqual(PixelBuffer.FromBitmap(fresh).Argb),"content changes invalidate retained scene");
-                canvas.Cells[index].Terrain^=512;canvas.NotifyContentChanged();
+                canvas.VisualStyle=style;
+                canvas.Cells[index].Terrain=0;canvas.NotifyContentChanged();
+                Capture(incremental);
+                var before=PixelBuffer.FromBitmap(incremental).Argb;
+                canvas.Cells[index].Terrain=0x200;canvas.NotifyContentChanged();
+                Capture(incremental);
+                var changed=PixelBuffer.FromBitmap(incremental).Argb;
+                Check(!before.SequenceEqual(changed),"land to sea edit must change pixels in "+style);
+                ResetDrawCache(canvas);
+                Capture(fresh);
+                Check(changed.SequenceEqual(PixelBuffer.FromBitmap(fresh).Argb),"edited frame must match cold redraw in "+style);
             }
+            canvas.Cells[index].Terrain=original;canvas.NotifyContentChanged();
+        }
+        // WinForms' GDI+ GetHdc reserves RGB(13,11,12) as an untouched-pixel sentinel.
+        // Always compare captures over identical destinations, including reused bitmaps.
+        void Capture(Bitmap destination)
+        {
+            using (var graphics = Graphics.FromImage(destination)) graphics.Clear(Color.Black);
+            canvas.DrawToBitmap(destination, canvas.ClientRectangle);
         }
         Console.WriteLine("Retained frame pixels PASS: horizontal/vertical/diagonal pans and large jumps match fresh redraws.");
     }
+    static void ResetDrawCache(EditorMapCanvas canvas)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        ((MapRenderer)typeof(EditorMapCanvas).GetField("_rasterMap",flags).GetValue(canvas)).ReleaseCache();
+        typeof(EditorMapCanvas).GetMethod("DropOverlayTiles",flags).Invoke(canvas,null);
+    }
+
     static void VerifyRegionPixels(BtlFrontDocument doc)
     {
         Check(TerrainSpriteRenderer.TryCreate(out var renderer,out var error),"region renderer: "+error);

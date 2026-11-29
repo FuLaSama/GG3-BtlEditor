@@ -85,9 +85,11 @@ namespace BtldMapEditor
 
             statusStrip = new StatusStrip();
 
-            statusLabel = new ToolStripStatusLabel("未加载文件");
+            statusLabel = new ToolStripStatusLabel("未加载文件") { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
 
             statusStrip.Items.Add(statusLabel);
+            var mapBackend = new ToolStripStatusLabel { Visible = false };
+            statusStrip.Items.Add(mapBackend);
 
             Controls.Add(statusStrip);
 
@@ -270,6 +272,11 @@ namespace BtldMapEditor
             // 画布
 
             mapCanvas = new EditorMapCanvas();
+            mapCanvas.RenderingBackendChanged += backend =>
+            {
+                mapBackend.Text = backend;
+                mapBackend.Visible = backend != null;
+            };
 
             mapCanvas.Dock = DockStyle.Fill;
 

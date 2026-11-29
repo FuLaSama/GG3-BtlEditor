@@ -23,7 +23,7 @@ internal static class Program
             if(args.Contains("--independent-details-only")) { IndependentDetailsChecks.Run(root,loaded.Bundle); return 0; }
             if(args.Contains("--fold-layout-only")) { CollapsibleLayoutChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--selection-perf-only")) { SelectionPerformanceChecks.Run(root,loaded.Bundle,args.Contains("--baseline")); return 0; }
-            if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render")); return 0; }
+            if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render"),args.Contains("--require-gpu")); return 0; }
 
             if(args.Contains("--lifecycle-only")) { DocumentLifecycleChecks.Run(root); return 0; }
             if(args.Contains("--drafts-only")) { DraftChangesChecks.Run(root,loaded.Bundle); return 0; }

@@ -68,10 +68,10 @@ Windows UI 回归自检：先 `dotnet build tests/XmlUi.Smoke/XmlUi.Smoke.csproj
 
 `EditorMapCanvas` 使用独立视图偏移和原生滚动条，不使用 `ScrollableControl` 搬移窗口旧像素。右键拖动只更新视图坐标并合并重绘；每次将完整双缓冲帧提交到窗口，露出的边缘先填背景，避免系统滚屏与局部自绘叠加造成拖影。原有 `AutoScrollPosition` 接口保留正值写入、负值读取的调用约定。
 
-简笔模式保留两张视口大小的帧图，平移时复制重叠像素，只画新露出的条带；地图、选中格、预览格、图层、显示选项、缩放或尺寸改变会使对应缓存失效。缓存最多覆盖 600 万视口像素，两张帧图约 48 MB，不随整张地图面积增长；更大的视口直接绘制。字体复用，随画布释放。
+简笔六边形和游戏贴图共用 `BtlMapRenderer` 的地图场景、地块缓存和选格坐标。窗口用 SkiaSharp 通过 OpenGL 直接绘制，右下角显示 `Skia / OpenGL`。显卡驱动无法建立或呈现窗口时，编辑器自动使用软件绘制并显示 `Skia / CPU`。截图同样使用软件绘制，有独立的地块缓存。
 
-大地图贴图仍使用带留边的视野缓存。采样网格和缓冲尺寸固定后，`TerrainSpriteRenderer.RenderRegion(..., reuseOverlap:true)` 可以保留重叠区，只重新渲染露出的条带。此选项只适用于同一份未修改的 `DecodedTerrainMap` 快照；实际地图修改会换快照，图层或采样步长改变也重新绘制。默认 `RenderRegion` 保持完整渲染语义。
+库按可见范围绘制地形、海岸、建筑和工事。编辑器在上面叠加格号、部队标记、增援点和省界。这些标注按 256 × 256 像素分块，最多保留 128 块。选中边框和拖放预览每帧单独绘制，移动选框可以复用底图和标注。
 
 滚轮缩放以鼠标为锚点：扣除固定画布留白，记录鼠标下的地图坐标，再计算缩放后的视图偏移。高分辨率滚轮累计不足一格的增量，多格滚动按格数处理。地图边界或地图比窗口更小时，偏移仍限制在可显示范围内。
 
-导航回归运行：`dotnet run --project tests/XmlUi.Smoke -c Release -- --canvas-navigation-only --render`。使用本机 `dist/GameData` 和原版 `conquest1.btl`，检查连续平移耗时、鼠标锚点、命中格、滚动条、边界及窗口调整；导航不得修改文档和历史。增量贴图与完整渲染逐像素一致；简笔帧检查容许 GDI+ 浮点平移在抗锯齿边缘产生最多 2 级颜色舍入差，其中超过 1 级的像素占比不得高于万分之一。报告和预览保存到 `artifacts/canvas-navigation`。`Performance.Smoke --sprites --verify` 另验证海岸、气候、偏移、建筑工事、不同采样倍率及修改后的脏区渲染。
+运行 `dotnet run --project tests/XmlUi.Smoke -c Release -- --canvas-navigation-only --render --require-gpu` 可验证窗口 GPU 绘制。测试用原版 `conquest1.btl` 分别记录两种外观的窗口平移耗时和软件截图耗时，并检查鼠标锚点、选格、滚动条、地图边界、地形编辑及文档历史。GPU 窗口截图与报告在 `artifacts/canvas-navigation`。运行 `dotnet run --project tests/Performance.Smoke -c Release -- --renderer-reference` 可比较共享库和原桌面绘制代码在地图中央与海岸的贴图。

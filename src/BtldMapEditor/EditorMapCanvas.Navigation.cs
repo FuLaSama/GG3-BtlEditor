@@ -44,7 +44,7 @@ public partial class EditorMapCanvas
     }
     protected override CreateParams CreateParams
     {
-        get {var value=base.CreateParams;value.Style|=0x00100000|0x00200000;return value;}
+        get {var value=base.CreateParams;value.Style|=0x00100000|0x00200000;value.ClassStyle |= 0x20;return value;} // CS_OWNDC for WGL.
     }
     protected override void OnHandleCreated(EventArgs e) {base.OnHandleCreated(e);UpdateViewportScrollbars();}
     protected override void OnResize(EventArgs e) {base.OnResize(e);UpdateViewportScrollbars();}
@@ -78,6 +78,16 @@ public partial class EditorMapCanvas
     }
     protected override void WndProc(ref Message message)
     {
+        // WM_PRINT/WM_PRINTCLIENT and DrawToBitmap target the caller's DC.
+        // Only normal window paints may swap the on-screen back buffer.
+        if (message.Msg is 0x000F or 0x0317 or 0x0318)
+        {
+            bool previous = _paintingWindow;
+            _paintingWindow = message.Msg == 0x000F && message.WParam == IntPtr.Zero;
+            try { base.WndProc(ref message); }
+            finally { _paintingWindow = previous; }
+            return;
+        }
         if(message.Msg is 0x0114 or 0x0115)
         {
             bool horizontal=message.Msg==0x0114;int command=(int)(message.WParam.ToInt64()&0xffff);

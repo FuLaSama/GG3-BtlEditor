@@ -78,9 +78,8 @@ internal static class Program
                 Measure("sprite_cached_paint",()=>{canvas.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));return true;});
                 Results["sprite_error"]=canvas.SpriteLoadError;
                 if (canvas.SpriteLoadError != null) throw new Exception(canvas.SpriteLoadError);
-                var renderer=Field<TerrainSpriteRenderer>(canvas,"_spriteRenderer");
-                Results["sprite_cache_width"]=renderer.MapBitmap.Width;
-                Results["sprite_cache_height"]=renderer.MapBitmap.Height;
+                Results["map_renderer_backend"]=canvas.RenderingBackend;
+                Results["sprite_resident_chunks"]=canvas.LastFrameStats.ResidentChunks;
                 canvas.AutoScrollPosition=new Point(1000,600);
                 Measure("sprite_scroll_paint",()=>{canvas.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));return true;});
                 canvas.AutoScrollPosition=new Point(1100,700);
