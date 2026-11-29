@@ -47,6 +47,9 @@ namespace BtldMapEditor
         public void Reload(BtlFrontDocument doc)
         {
             if (doc == null) return;
+            // 普通刷新不丢弃用户输入。宿主在换文档、撤销、工具执行等操作前显式解决草稿。
+            if (!_resolvingDrafts && HasPendingChanges) return;
+            _displayDocument = doc;
             using var update=BeginUiUpdate();
             BindFields(doc.Context);
             _host.Load(doc);
@@ -76,6 +79,7 @@ namespace BtldMapEditor
         {
             int? next = cell >= 0 ? cell : null;
             if (refresh && _cell == next) return;
+            if (_cell != next && !ResolvePendingChanges("是否切换到另一个地图格子？")) return;
             using var update=BeginUiUpdate();
             if(_cell!=next)
             {
@@ -204,9 +208,16 @@ namespace BtldMapEditor
             list.SelectedIndexChanged += (_,_) =>
             {
                 if(_loading)return;
-                using var update=BeginUiUpdate();
-                ShowSelection(holder);
-                RefreshDetails(selectionBind:section.Bind);
+                if (HasPendingChanges && list.IsHandleCreated)
+                {
+                    // WinForms 切行先发取消旧选择、再发选中新行；合并后再询问，取消才可稳定恢复旧行。
+                    if (!holder.SelectionPending)
+                    {
+                        holder.SelectionPending = true;
+                        BeginInvoke((Action)(() => { holder.SelectionPending = false; if (!IsDisposed) ChangeListSelection(holder); }));
+                    }
+                }
+                else ChangeListSelection(holder);
             };
             _lists.Add(holder);
             BindGates(holder);
@@ -366,26 +377,29 @@ namespace BtldMapEditor
             object value;
             try { value = ReadInput(form.Editor); }
             catch (Exception ex) { ShowError(ex); return; }
-            if (Same(value, form.Shown)) return;
+            if (Same(value, form.Shown)) { AcceptDraft(form.Editor); return; }
             try
             {
                 if (!string.IsNullOrEmpty(form.Holder.Section.Resolve)
                     && _host.ResolveIndex(form.Holder.Section.Resolve, _cell) == null) return;
                 _host.Run(form.Field.Action, new ScriptArgs { Value = value, CellIndex = _cell });
                 form.Shown = value;
+                AcceptDraft(form.Editor);
                 _committed?.Invoke();
             }
             catch (Exception ex)
             {
-                ShowError(ex);
                 _committed?.Invoke();
                 Reload(_host.Document);
+                ShowError(ex);
             }
         }
 
         void RunCommand(LayoutSection section, Dictionary<string, Control> editors, LayoutCommand cmd, int? index)
         {
             if (_loading || _host.Document == null || !cmd.Enabled) return;
+            if (cmd.Id is "delete" or "move_up" or "move_down"
+                && !ResolvePendingChanges("是否继续执行“" + cmd.Label + "”？")) return;
             if (NeedsSelection(cmd) && index == null)
             {
                 string hint = string.IsNullOrEmpty(section.Resolve) ? "请先在列表中选中一行。" : "请先在地图上选中一格。";
@@ -412,6 +426,8 @@ namespace BtldMapEditor
                 else
                 {
                     _host.Run(cmd.Script, args);
+                    var submitted = DraftSections.FirstOrDefault(holder => ReferenceEquals(holder.Section, section));
+                    if (submitted != null) AcceptSectionDrafts(submitted);
                     var list = _lists.Find(l => l.Section == section);
                     if (list != null)
                         list.PendingIndex = cmd.Id switch
@@ -427,9 +443,9 @@ namespace BtldMapEditor
             }
             catch (Exception ex)
             {
-                ShowError(ex);
                 _committed?.Invoke();
                 Reload(_host.Document);
+                ShowError(ex);
             }
         }
 
@@ -518,6 +534,7 @@ namespace BtldMapEditor
             try
             {
                 bool selected = list.View.SelectedIndices.Count > 0;
+                list.ShownIndex = SelectedListRow(list);
                 foreach (var button in list.NeedSelection)
                     button.Enabled = selected;
                 if (!selected)
@@ -566,6 +583,7 @@ namespace BtldMapEditor
                 foreach(var holder in _bound)
                 {
                     int? index=_host.ResolveIndex(holder.Section.Resolve,_cell);
+                    holder.ShownIndex = index;
                     bool cellBound=!string.IsNullOrEmpty(holder.Section.Resolve) || (holder.Section.Bind?.Contains("{cell}")??false);
                     foreach(var form in holder.EditorRows)
                     {
@@ -723,6 +741,8 @@ namespace BtldMapEditor
                 input[pair.Key] = ReadInput(pair.Value);
             // Lua 表中的 nil 无法区分“控件不存在”和“用户清空”；供增量扩充的表单保留此区别。
             input["__fields"] = editors.Keys.ToDictionary(key=>key,key=>(object)true);
+            input["__changed"] = editors.Where(pair => EditorChanged(pair.Value))
+                .ToDictionary(pair => pair.Key, pair => (object)true);
             return input;
         }
 
@@ -809,9 +829,7 @@ namespace BtldMapEditor
             {
                 box.SetDisplayValue(value);
             }
-            var snapshot = _displayed.GetValue(editor, _ => new EditorSnapshot());
-            snapshot.Text = editor.Text;
-            snapshot.CheckState = editor is CheckBox checkbox ? checkbox.CheckState : null;
+            AcceptDraft(editor);
         }
 
         void WriteField(BoundSection holder, LayoutField field, Control editor, object value, int? index = null)
@@ -823,6 +841,7 @@ namespace BtldMapEditor
                 text.PlaceholderText = noSelection ? "未选中对象" : value == null ? "未写" : "";
                 if (field.Widget == "integers")
                     FieldTip(text, "留空表示未写；[] 表示已写入的空列表；有格子时用逗号分隔。");
+                else if (!string.IsNullOrEmpty(field.Tip)) FieldTip(text,field.Tip);
                 else if (!string.IsNullOrEmpty(field.Bind) || !string.IsNullOrEmpty(field.Action))
                     FieldTip(text, noSelection ? "先选中对象，再查看或修改字段。" : "空白表示当前文档未写此字段或其父对象；0 表示已写入的零。");
             }
@@ -861,6 +880,7 @@ namespace BtldMapEditor
         {
             public string Text;
             public CheckState? CheckState;
+            public int? SelectedIndex;
         }
 
         static bool Same(object a, object b)
@@ -959,6 +979,7 @@ namespace BtldMapEditor
         class BoundSection
         {
             public LayoutSection Section;
+            public int? ShownIndex;
             public readonly List<FormRow> EditorRows=new();
             public Dictionary<string, Control> Editors;
             public Dictionary<string, Label> Names { get; } = new Dictionary<string, Label>();
@@ -968,6 +989,7 @@ namespace BtldMapEditor
         sealed class ListSection : BoundSection
         {
             public ListView View;
+            public bool SelectionPending;
             public int? PendingIndex;
             public readonly List<int> Rows = new();
             public readonly Dictionary<int, ListViewItem> CachedItems = new();

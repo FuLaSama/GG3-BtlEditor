@@ -111,13 +111,24 @@ public partial class LayoutPageControl
         picker.SelectedIndexChanged+=(_,_)=>
         {
             if(changing || _loading || _refreshingDetails || picker.SelectedIndex<0)return;
+            int next = picker.SelectedIndex;
+            if (!ResolvePendingChanges("是否切换研究详情对象？"))
+            {
+                changing = true;
+                try { picker.SelectedIndex = item.BrowseIndex ?? -1; }
+                finally { changing = false; }
+                return;
+            }
             using var update=BeginUiUpdate();
-            item.BrowseIndex=picker.SelectedIndex;binding.Path=section.Bind+"["+item.BrowseIndex+"]";
+            item.BrowseIndex=next;binding.Path=section.Bind+"["+item.BrowseIndex+"]";
+            changing = true;
+            try { picker.SelectedIndex = next; }
+            finally { changing = false; }
             // 与本页势力列表保持一致；地图上的选择不因浏览详情而改变。
             var list=_lists.FirstOrDefault(l=>l.Section.Bind==section.Selection);
             if(list!=null)
             {
-                int row=list.Rows.IndexOf(picker.SelectedIndex);
+                int row=list.Rows.IndexOf(next);
                 bool loading=_loading;_loading=true;
                 try {list.View.SelectedIndices.Clear();if(row>=0)list.View.Items[row].Selected=true;ShowSelection(list);}
                 finally {_loading=loading;}
@@ -142,7 +153,7 @@ public partial class LayoutPageControl
     static string DetailChoice(string model,object row,int index)
     {
         var table=row as BtlTable;var info=table?.F.GetValueOrDefault(0);
-        string identity=model=="TriggerEvent" && info is BtlScalar cell ? "地块 ID "+ResearchEdits.Text(cell.V)
+        string identity=model=="CellState" && info is BtlScalar cell ? "地块 ID "+ResearchEdits.Text(cell.V)
             : model=="Faction" && info is BtlStruct faction && faction.V.Count>1
                 ? "势力 "+ResearchEdits.Text(faction.V[0])+" · 国家 "+ResearchEdits.Text(faction.V[1]) : "对象";
         return "第 "+(index+1)+" 项 · "+identity;
@@ -156,34 +167,41 @@ public partial class LayoutPageControl
     bool DetailWritable(DetailBinding binding) => ReferenceEquals(binding.Document,_host.Document) && !binding.Document.HasUnresolvedData;
     static BtlNode DetailNode(DetailBinding binding,Func<string> path) => binding.Pending ? null
         : path() is string current ? ResearchEdits.Node(binding.Document,current) : null;
-    Button DetailButton(DetailBinding binding,string text,Action action)
+    void ExecuteDetailEdit(DetailBinding binding, Action action)
+    {
+        if (!DetailWritable(binding)) throw new FrontEditException("当前配置不可编辑，请重新选择对象。");
+        if (binding.Pending)
+        {
+            string previousPath = binding.Path;
+            try { binding.Document.Editing.Execute(() =>
+            {
+                _host.Run(binding.Section.Prepare, new ScriptArgs { CellIndex = binding.Cell });
+                int index = _host.ResolveIndex(binding.Section.Resolve, binding.Cell)
+                    ?? throw new FrontEditException("无法创建当前地块的附加记录。");
+                binding.Path = binding.Section.Bind + "[" + index + "]"; binding.Pending = false;
+                action();
+            }); }
+            catch { binding.Path = previousPath; binding.Pending = true; throw; }
+        }
+        else action();
+    }
+    Button DetailButton(DetailBinding binding,string text,Action action,Control submittedEditor=null)
     {
         var button=new Button{Text=text,AutoSize=true,Margin=new Padding(3)};
         button.Click+=(_,_)=>
         {
             if(_loading || _refreshingDetails)return;
+            if (submittedEditor == null && !ResolvePendingChanges("是否继续执行“" + text + "”？")) return;
             using var update=BeginUiUpdate();
             try
             {
-                if(!DetailWritable(binding))throw new FrontEditException("当前配置不可编辑，请重新选择对象。");
                 int refreshed=_detailsRefresh;
-                if(binding.Pending)
-                {
-                    // 首次写入时才补地块记录，并与实际修改共用一个事务；校验失败一并回滚。
-                    binding.Document.Editing.Execute(()=>
-                    {
-                        _host.Run(binding.Section.Prepare,new ScriptArgs{CellIndex=binding.Cell});
-                        int index=_host.ResolveIndex(binding.Section.Resolve,binding.Cell)
-                            ?? throw new FrontEditException("无法创建当前地块的附加记录。");
-                        binding.Path=binding.Section.Bind+"["+index+"]";binding.Pending=false;
-                        action();
-                    });
-                }
-                else action();
+                ExecuteDetailEdit(binding, action);
+                if (submittedEditor != null) AcceptDraft(submittedEditor);
                 _committed?.Invoke();
                 if(refreshed==_detailsRefresh)RefreshDetails();
             }
-            catch(Exception ex) {ShowError(ex);RefreshDetails();}
+            catch(Exception ex) {_committed?.Invoke();RefreshDetails();ShowError(ex);}
         };
         return button;
     }
@@ -298,13 +316,16 @@ public partial class LayoutPageControl
         else editor=new TextBox{Dock=DockStyle.Top};
         row.Controls.Add(editor,1,0);_fieldTips.SetToolTip(editor,label.Tip);
         var buttons=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Top,WrapContents=false};
-        var commit=DetailButton(binding,"应用",()=>apply(editor is ComboBox c ? c.SelectedIndex==0 ? "" : c.SelectedIndex==2 ? "true" : "false" : editor.Text));
+        string Input() => editor is ComboBox c ? c.SelectedIndex==0 ? "" : c.SelectedIndex==2 ? "true" : "false" : editor.Text;
+        RegisterDetailDraft(editor, () => { string value = Input(); return () => ExecuteDetailEdit(binding, () => apply(value)); });
+        var commit=DetailButton(binding,"应用",()=>apply(Input()),editor);
         buttons.Controls.Add(commit);
-        var remove=clear==null ? null : DetailButton(binding,"清空",clear);if(remove!=null)buttons.Controls.Add(remove);
+        var remove=clear==null ? null : DetailButton(binding,"清空",clear,editor);if(remove!=null)buttons.Controls.Add(remove);
         row.Controls.Add(buttons,2,0);
         return new DetailView(row,()=>
         {
             string path=key();object value=read();bool match=compatible();
+            if (IsDraft(editor)) return;
             DetailName(editor,"detail.value",path);DetailName(commit,"detail.apply",path);
             if(editor is ComboBox combo)
             {
@@ -316,6 +337,7 @@ public partial class LayoutPageControl
                 ((TextBox)editor).PlaceholderText=!match ? "结构不匹配" : value==null ? "未写" : "";
             }
             commit.Enabled=match && DetailWritable(binding);editor.Enabled=match;
+            AcceptDraft(editor);
             if(remove!=null) {DetailName(remove,"detail.clear",path);remove.Enabled=value!=null && match && DetailWritable(binding);}
         });
     }
@@ -336,13 +358,17 @@ public partial class LayoutPageControl
         {
             var text=new TextBox{Multiline=true,ScrollBars=ScrollBars.Vertical,Height=72,Dock=DockStyle.Top};content.Add(text);
             _fieldTips.SetToolTip(text,label.Tip+"\n留空为未写，[] 为空列表，多个值用逗号分隔。");
-            var apply=DetailButton(binding,"应用列表",()=>ResearchEdits.ReplaceArray(binding.Document,parent(),type,field.Id,text.Text));content.Add(apply);
+            RegisterDetailDraft(text, () => { string value = text.Text; return () => ExecuteDetailEdit(binding,
+                () => ResearchEdits.ReplaceArray(binding.Document,parent(),type,field.Id,value)); });
+            var apply=DetailButton(binding,"应用列表",()=>ResearchEdits.ReplaceArray(binding.Document,parent(),type,field.Id,text.Text),text);content.Add(apply);
             return new DetailView(stack,()=>
             {
                 if(!ReadVector())return;
+                if (IsDraft(text)) return;
                 DetailName(text,"detail.array",path());DetailName(apply,"detail.apply",path());
                 DetailText(text,vector==null ? "" : vector.V.Count==0 ? "[]" : string.Join(", ",vector.V.Select(ResearchEdits.Text)));
                 apply.Enabled=DetailWritable(binding);
+                AcceptDraft(text);
             });
         }
         var bar=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Top};
@@ -375,7 +401,20 @@ public partial class LayoutPageControl
         list.SelectedIndexChanged+=(_,_)=>
         {
             if(changing || _refreshingDetails || list.SelectedIndices.Count==0)return;
-            using var update=BeginUiUpdate();selected=list.SelectedIndices[0];_detailRows[path()]=selected;RefreshRow();
+            int next = list.SelectedIndices[0];
+            if (next == selected) return;
+            if (!ResolvePendingChanges("是否切换研究列表条目？"))
+            {
+                changing = true;
+                try { list.SelectedIndices.Clear(); if (selected >= 0) list.Items[selected].Selected = true; }
+                finally { changing = false; }
+                return;
+            }
+            using var update=BeginUiUpdate();selected=next;_detailRows[path()]=selected;
+            changing = true;
+            try { list.SelectedIndices.Clear(); list.Items[selected].Selected = true; }
+            finally { changing = false; }
+            RefreshRow();
         };
         return new DetailView(stack,()=>
         {

@@ -52,6 +52,9 @@ internal static class CellDetailsChecks
         Named<Button>(view,"detail.apply/5/0[2]/1").PerformClick();Application.DoEvents();
         Check(errors.Count==1 && before==BtlFrontJson.Serialize(doc) && frames==doc.Editing.HistoryCount,
             "invalid first edit rolls back provisional cell record");errors.Clear();
+        Check(view.HasPendingChanges && Named<TextBox>(view,"detail.value/5/0[2]/1").Text=="65536",
+            "failed detail input remains available for correction");
+        view.DiscardPendingChanges();
         Named<Button>(view,"detail.create/5/0[2]/5").PerformClick();Application.DoEvents();
         Check(errors.Count==0,"creating fire on empty cell succeeds");
         rows=(BtlVector)((BtlTable)doc.Root.F[5]).F[0];var created=(BtlTable)rows.V[2];

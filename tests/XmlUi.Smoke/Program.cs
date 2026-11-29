@@ -25,6 +25,9 @@ internal static class Program
             if(args.Contains("--selection-perf-only")) { SelectionPerformanceChecks.Run(root,loaded.Bundle,args.Contains("--baseline")); return 0; }
             if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render")); return 0; }
 
+            if(args.Contains("--lifecycle-only")) { DocumentLifecycleChecks.Run(root); return 0; }
+            if(args.Contains("--drafts-only")) { DraftChangesChecks.Run(root,loaded.Bundle); return 0; }
+            if(args.Contains("--registry-drafts-only")) { RegistryDraftChecks.Run(root); return 0; }
             Console.WriteLine("Creating XML editor...");
             using var form = new MainEditorForm(true) { ShowInTaskbar = false, Opacity = 0, Location = new Point(-32000, -32000) };
             form.StartPosition = FormStartPosition.Manual;
@@ -338,6 +341,9 @@ internal static class Program
             NullableFieldsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
             CampaignChecks.Run(loaded.Bundle);
             MapTransactionChecks.Run(root);
+            DocumentLifecycleChecks.Run(root);
+            DraftChangesChecks.Run(root, loaded.Bundle);
+            RegistryDraftChecks.Run(root);
             FieldCatalogUiChecks.Run(root);
             ScriptFormatUiChecks.Run(root);
             ResearchDetailsChecks.Run(root, loaded.Bundle, args.Contains("--render"));

@@ -69,14 +69,13 @@ public partial class MainEditorForm
     int ExecuteTool(string id, ScriptArgs selection)
     {
         if (!HasDoc) throw new FrontEditException("请先打开关卡");
+        if (!ResolvePendingDrafts("运行脚本工具")) return 0;
         _stageHost.Load(Doc);
         int count;
         try { count = _stageHost.RunTool(id, selection); }
         catch
         {
-            mapCanvas.ReloadCells(Doc);
-            RefreshEditorPages();
-            RefreshSelectedTerrainUi();
+            RefreshAfterEdit();
             throw;
         }
         OnXmlCommitted();

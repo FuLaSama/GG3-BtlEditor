@@ -343,6 +343,7 @@ namespace BtldMapEditor
             // 提前拦截 Tab 切页事件（在原生控件擦除背景画板前冻结屏幕，防止切页白屏/闪烁）
             tabControlLeft.Selecting += (s, e) =>
             {
+                if (!ResolvePendingDrafts("切换编辑模式")) { e.Cancel = true; return; }
                 SuspendDrawing(this);
             };
 
@@ -416,6 +417,7 @@ namespace BtldMapEditor
         {
             EndMapGesture();
             if (_openingFile) return;
+            if (!CanLeaveDocument("打开其他关卡")) return;
             _openingFile = true;
             try
             {
@@ -442,6 +444,7 @@ namespace BtldMapEditor
                 _preparedHistoryBytes = loaded.HistoryBytes;
 
                 _loadedFilePath = path;
+                TrackDocument();
                 statusLabel.Text = $"已打开 ({_front.OpenedKind}): {Path.GetFileName(path)}" +
                     (_front.CanExport ? "" : $" · 只读：存在未解析数据（诊断 {_front.Issues.Count} 条）");
                 OnDocumentLoaded();
@@ -483,18 +486,23 @@ namespace BtldMapEditor
         {
             EndMapGesture();
             _front = FrontSession.FromBtl(path, _stageHost?.CreateSchemaContext());
+            _loadedFilePath = path;
+            TrackDocument();
         }
 
         void ApplyJsonFile(string path)
         {
             EndMapGesture();
             _front = FrontSession.FromJsonFile(path, _stageHost?.CreateSchemaContext());
+            _loadedFilePath = path;
+            TrackDocument();
         }
 
         void ApplyFrontJson(string json)
         {
             EndMapGesture();
             _front = FrontSession.FromJson(json, _stageHost?.CreateSchemaContext());
+            TrackDocument();
         }
 
         string SnapshotFrontJson()
@@ -509,6 +517,7 @@ namespace BtldMapEditor
                 throw new InvalidOperationException("没有可导出的关卡数据");
             _front.EnsureCanExport();
             _front.SaveBtl(path);
+            MarkExported();
         }
 
         private void UpdateSaveButtonState()
@@ -559,6 +568,7 @@ namespace BtldMapEditor
         void RestoreHistory(bool redo)
         {
             if (!HasDoc) return;
+            if (!ResolvePendingDrafts(redo ? "重做" : "撤销")) return;
             EndMapGesture();
             _isUndoRedoAction = true;
             try
@@ -574,13 +584,15 @@ namespace BtldMapEditor
         private void PerformUndoAction() => RestoreHistory(false);
         private void PerformRedoAction() => RestoreHistory(true);
 
-        private void ExportAsClick(object sender, EventArgs e)
+        private void ExportAsClick(object sender, EventArgs e) => TryExportDocument();
+
+        bool TryExportDocument()
         {
-            if (!HasDoc) return;
+            if (!HasDoc || !ResolvePendingDrafts("导出关卡")) return false;
             if (!_front.CanExport)
             {
                 MessageBox.Show("原文件存在未解析数据，不能安全重建导出。请查看注册表中的原始字节和诊断。", "导出已阻止", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                return false;
             }
 
             using (var sfd = new SaveFileDialog
@@ -594,7 +606,7 @@ namespace BtldMapEditor
                 FilterIndex = 1
             })
             {
-                if (sfd.ShowDialog() != DialogResult.OK) return;
+                if (sfd.ShowDialog() != DialogResult.OK) return false;
 
                 try
                 {
@@ -628,10 +640,12 @@ namespace BtldMapEditor
 
                     statusLabel.Text = $"已导出: {Path.GetFileName(outPath)}";
                     MessageBox.Show("导出成功！", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return true;
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show($"导出失败:\n{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return false;
                 }
                 finally
                 {
@@ -658,6 +672,7 @@ namespace BtldMapEditor
                 ? BtlCore.Fb.StageJson.ToFieldIds(Doc, schema)
                 : BtlCore.Fb.StageJson.ToNamed(Doc, schema);
             File.WriteAllText(path, json, System.Text.Encoding.UTF8);
+            MarkExported();
             statusLabel.Text = rawFieldIds
                 ? $"已导出字段 ID JSON（fbs: {Path.GetFileName(fbsPath)}）"
                 : $"已导出字段名 JSON（fbs: {Path.GetFileName(fbsPath)}）";
@@ -929,12 +944,14 @@ namespace BtldMapEditor
 
         }
 
-        private void CreateNewMap(ushort w, ushort h, ushort lm, ushort tm, ushort pw, ushort ph, ushort stageNum, ushort version, short tag)
+        private bool CreateNewMap(ushort w, ushort h, ushort lm, ushort tm, ushort pw, ushort ph, ushort stageNum, ushort version, bool strategic)
         {
+            if (!CanLeaveDocument("新建关卡")) return false;
             EndMapGesture();
             _front = FrontSession.NewMap(w, h, lm, tm, pw, ph, stageNum, version, _stageHost?.CreateSchemaContext());
 
             _loadedFilePath = ""; // Clean loaded path for new file!
+            TrackDocument(newlyCreated: true);
 
             OnDocumentLoaded();
             InitHistory();
@@ -942,7 +959,7 @@ namespace BtldMapEditor
             statusLabel.Text = "新建地图成功（内存中）";
 
             MessageBox.Show("新地图创建成功！您可以开始编辑它了。需要落盘时请用【文件】→【导出为…】。", "创建成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
+            return true;
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -951,12 +968,14 @@ namespace BtldMapEditor
 
         void OnDocumentLoaded()
         {
+            if (!ReferenceEquals(_trackedDocument, Doc)) TrackDocument();
             UpdateSaveButtonState();
+            RefreshRegistryViewIfVisible();
+            UpdateDocumentCaption();
             if (_front?.CanExport == false)
             {
                 mapCanvas.LoadPreparedDocument(Doc, _preparedCells ?? new List<MapCell>());
                 _selectedCellIdx = -1;
-                RefreshRegistryViewIfVisible();
                 return;
             }
             if (_isUndoRedoAction) mapCanvas.ApplyDocumentFromHistory(Doc);
@@ -964,12 +983,16 @@ namespace BtldMapEditor
             else mapCanvas.Document = Doc;
             _selectedCellIdx = -1;
             RefreshEditorPages();
-            RefreshRegistryViewIfVisible();
         }
 
         void CellSelectedClick(int cellIdx)
         {
             if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
+            if (cellIdx != _selectedCellIdx && !ResolvePendingDrafts("切换地图格子"))
+            {
+                mapCanvas.SelectedCellIndex = _selectedCellIdx;
+                return;
+            }
             _selectedCellIdx = cellIdx;
             RefreshActiveEditorPage();
             var cell = mapCanvas.Cells[cellIdx];

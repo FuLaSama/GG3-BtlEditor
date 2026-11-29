@@ -12,6 +12,8 @@ public partial class FrontRegistryViewer
     BtlBinaryInspection _inspection;
     BtlBinaryInspection _boundOriginal;
     bool _selectingSource;
+    bool _changingEditPermission;
+    int _selectedSourceIndex = 1;
     public bool IsOriginalView => _sourceChoice?.SelectedIndex == 0 && _session?.Original != null;
     public bool CanEdit => !IsOriginalView && _editCurrent?.Checked == true && (_session?.CanExport ?? true);
     public BtlBinaryInspection Inspection => _inspection;
@@ -29,17 +31,43 @@ public partial class FrontRegistryViewer
         _btnResetSchema = new Button { Text = "恢复内置 schema", AutoSize = true };
         _btnRawSlots = new Button { Text = "仅原始槽", AutoSize = true };
         toolbar.Controls.AddRange(new Control[] { _sourceChoice, _editCurrent, _btnNamesOnly, _btnRawSlots, _btnResetSchema });
-        _sourceChoice.SelectedIndexChanged += (_, _) => { if (!_selectingSource) UpdateSourceView(); };
-        _editCurrent.CheckedChanged += (_, _) => { if (!CanEdit) { _inlineEdit.Visible = false; _editingItem = null; } };
+        _sourceChoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (_selectingSource) return;
+            int next = _sourceChoice.SelectedIndex;
+            _selectingSource = true;
+            try
+            {
+                // 先恢复旧来源，使待提交输入仍按原来的编辑权限验证。
+                _sourceChoice.SelectedIndex = _selectedSourceIndex;
+                if (!CommitInlineEdit()) return;
+                _sourceChoice.SelectedIndex = _selectedSourceIndex = next;
+                UpdateSourceView();
+            }
+            finally { _selectingSource = false; }
+        };
+        _editCurrent.CheckedChanged += (_, _) =>
+        {
+            if (_changingEditPermission || _editCurrent.Checked) return;
+            _changingEditPermission = true;
+            try
+            {
+                _editCurrent.Checked = true;
+                if (CommitInlineEdit()) _editCurrent.Checked = false;
+            }
+            finally { _changingEditPermission = false; }
+        };
         _btnNamesOnly.Click += (_, _) => ChooseSchema(namesOnly: true);
         _btnRawSlots.Click += (_, _) =>
         {
             if (_session?.Original == null) return;
+            if (!CommitInlineEdit()) return;
             _inspection = _session.Original.Reinterpret(null); _fbs = null;
             _sourceChoice.SelectedIndex = 0; UpdateSourceView(reloadOriginal: true);
         };
         _btnResetSchema.Click += (_, _) =>
         {
+            if (!CommitInlineEdit()) return;
             _fbs = null; _inspection = _session?.Original;
             UpdateSourceView(reloadOriginal: true); RefreshTree();
         };
@@ -64,6 +92,7 @@ public partial class FrontRegistryViewer
 
     public void LoadSession(FrontSession session, bool collapseAll = true)
     {
+        if (!CommitInlineEdit()) return;
         bool newSource = !ReferenceEquals(_boundOriginal, session?.Original) || !ReferenceEquals(_session, session);
         _session = session;
         if (newSource)
@@ -71,7 +100,7 @@ public partial class FrontRegistryViewer
             _boundOriginal = session?.Original;
             _inspection = _boundOriginal; _fbs = null; _editCurrent.Checked = false;
             _selectingSource = true;
-            _sourceChoice.SelectedIndex = _inspection == null ? 1 : 0;
+            _sourceChoice.SelectedIndex = _selectedSourceIndex = _inspection == null ? 1 : 0;
             _selectingSource = false;
         }
         LoadDocument(session?.Document, collapseAll);
@@ -82,6 +111,7 @@ public partial class FrontRegistryViewer
     public void ApplySchema(FbsSchema schema, bool namesOnly = false)
     {
         if (schema == null || !schema.IsTable(schema.RootType)) throw new InvalidDataException("schema 没有有效的 root_type table");
+        if (!CommitInlineEdit()) return;
         if (namesOnly)
         {
             _fbs = schema;

@@ -20,6 +20,7 @@ namespace BtldMapEditor
         void InstallEditorLayout()
         {
             EndMapGesture();
+            if (!ResolvePendingDrafts("重新加载布局")) return;
             var result = LayoutLoader.Load(FindLayoutDir("EditorLayout"), FindLayoutDir("EditorLayout.user"));
             if (!result.Ok) { ShowLayoutErrors(result.Errors); return; }
             var host = new ScriptHost();
@@ -131,17 +132,13 @@ namespace BtldMapEditor
 
         void OnXmlCommitted()
         {
-            if (!HasDoc) return;
-            mapCanvas.ReloadCells(Doc);
-            if (_selectedCellIdx >= mapCanvas.Cells.Count) _selectedCellIdx = -1;
-            RefreshEditorPages();
-            RefreshSelectedTerrainUi();
-            RefreshRegistryViewIfVisible();
+            RefreshAfterEdit();
         }
 
         bool RunEdit(string action, ScriptArgs args)
         {
             if (!HasDoc || !(_front?.CanExport ?? false) || _stageHost == null) return false;
+            if (!ResolvePendingDrafts("执行地图操作")) return false;
             if (!_stageHost.CanRun(action))
             {
                 ShowLayoutErrors(new List<string> { "没有可用的脚本动作：" + action });
@@ -151,13 +148,11 @@ namespace BtldMapEditor
             try { _stageHost.Run(action, args ?? new ScriptArgs()); }
             catch (Exception ex)
             {
-                mapCanvas.ReloadCells(Doc);
-                RefreshEditorPages();
+                RefreshAfterEdit();
                 ShowLayoutErrors(new List<string> { action + "：" + ex.GetBaseException().Message });
                 return false;
             }
-            mapCanvas.ReloadCells(Doc);
-            RefreshRegistryViewIfVisible();
+            RefreshAfterEdit(refreshPages: false);
             return true;
         }
 
@@ -192,7 +187,7 @@ namespace BtldMapEditor
                 ushort pw = Number("play_width"), ph = Number("play_height");
                 if (w == 0 || h == 0 || w > 500 || h > 500 || lm + pw > w || tm + ph > h || pw == 0 || ph == 0)
                     throw new InvalidDataException("地图尺寸和可游玩区域不匹配");
-                CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), Number("version"), 0);
+                if (!CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), Number("version"), false)) return;
                 dialog.DialogResult = DialogResult.OK;
                 dialog.Close();
             });
@@ -205,6 +200,8 @@ namespace BtldMapEditor
 
         static string FindLayoutDir(string name)
         {
+            string bundled = Path.Combine(AppContext.BaseDirectory, name);
+            if (string.IsNullOrEmpty(GameSettings.ExternalDataDir) && Directory.Exists(bundled)) return bundled;
             string game = GameSettings.GetGameDataRoot();
             if (!string.IsNullOrEmpty(game))
             {

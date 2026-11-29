@@ -95,6 +95,8 @@ internal static class Program
             {
                 VerifyRendering();
                 VerifySync(doc);
+                typeof(MainEditorForm).GetProperty("UnsavedChangesPrompt",BindingFlags.Instance|BindingFlags.NonPublic)
+                    .SetValue(form,(Func<string,DialogResult>)(_ => DialogResult.No));
                 var open=(Task)Call(form,"OpenPath",path);
                 bool yielded=!open.IsCompleted;
                 while(!open.IsCompleted){Application.DoEvents();Thread.Sleep(1);}

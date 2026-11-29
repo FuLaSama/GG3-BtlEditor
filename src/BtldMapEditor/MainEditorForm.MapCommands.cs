@@ -295,6 +295,7 @@ namespace BtldMapEditor
         bool RunNativeEdit(Action edit)
         {
             if (!HasDoc || !_front.CanExport) return false;
+            if (!ResolvePendingDrafts("执行地图操作")) return false;
             EndMapGesture();
             try { Doc.Editing.Execute(edit); }
             catch (Exception ex)

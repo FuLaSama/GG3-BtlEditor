@@ -126,8 +126,20 @@ namespace BtldMapEditor
                 buttons.Controls.Add(button);
             }
             StackAdd(stack, buttons);
-            holder.List.SelectedIndexChanged += (_, _) => { if (!_loading) FillNodes(holder); };
-            holder.Nodes.AfterSelect += (_, _) => { if (!_loading) ShowTreeSelection(holder); };
+            holder.List.SelectedIndexChanged += (_, _) =>
+            {
+                if (_loading) return;
+                if (HasPendingChanges && holder.List.IsHandleCreated)
+                {
+                    if (!holder.SelectionPending)
+                    {
+                        holder.SelectionPending = true;
+                        BeginInvoke((Action)(() => { holder.SelectionPending = false; if (!IsDisposed) ChangeTreeSelection(holder, false); }));
+                    }
+                }
+                else ChangeTreeSelection(holder, false);
+            };
+            holder.Nodes.AfterSelect += (_, _) => { if (!_loading) ChangeTreeSelection(holder, true); };
             _trees.Add(holder);
             return Group(section.Title, stack);
         }
@@ -206,6 +218,8 @@ namespace BtldMapEditor
 
         void ShowTreeSelection(TreeSection tree)
         {
+            tree.ShownIndex = tree.List.SelectedIndices.Count == 0 ? null : tree.List.SelectedIndices[0];
+            tree.ShownNodePath = NodePath(tree.Nodes.SelectedNode);
             var root = SelectedTree(tree);
             var node = tree.Nodes.SelectedNode?.Tag as JsonObject;
             foreach (var field in tree.Section.Fields)
@@ -227,6 +241,7 @@ namespace BtldMapEditor
         void RunTreeCommand(TreeSection tree, LayoutCommand cmd)
         {
             if (_loading || _host.Document == null || !cmd.Enabled) return;
+            if (cmd.Id != "update" && !ResolvePendingChanges("是否继续执行“" + cmd.Label + "”？")) return;
             Dictionary<string, object> input;
             try { input = ReadInputs(tree.Editors); }
             catch (Exception ex) { ShowError(ex); return; }
@@ -245,6 +260,7 @@ namespace BtldMapEditor
                     input["path"] = path.SkipLast(1).Select(i => (object)i).ToArray();
                 }
                 _host.Run(cmd.Script, new ScriptArgs { Index = index, Input = input });
+                AcceptSectionDrafts(tree);
                 if (cmd.Id == "add")
                 {
                     bool previous = _loading;
@@ -255,11 +271,13 @@ namespace BtldMapEditor
                 }
                 _committed?.Invoke();
             }
-            catch (Exception ex) { ShowError(ex); _committed?.Invoke(); Reload(_host.Document); }
+            catch (Exception ex) { _committed?.Invoke(); Reload(_host.Document); ShowError(ex); }
         }
 
         sealed class TreeSection : BoundSection
         {
+            public int[] ShownNodePath;
+            public bool SelectionPending;
             public ListView List;
             public TreeView Nodes;
             public Label PayloadStatus;

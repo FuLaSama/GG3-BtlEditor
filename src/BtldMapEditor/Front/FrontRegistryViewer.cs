@@ -34,6 +34,7 @@ namespace BtldMapEditor.Front
         TextBox _inlineEdit;
         ListViewItem _editingItem;
         bool _committing;
+        bool _inlineCommitFailed;
 
         /// <summary>当前绑定的工作文档。写入需通过 CanEdit 检查。</summary>
         public BtlFrontDocument Document => _doc;
@@ -41,6 +42,13 @@ namespace BtldMapEditor.Front
         public event EventHandler DataChanged;
         public event Action UndoRequested;
         public event Action RedoRequested;
+        internal Action<string> InlineErrorReporter { get; set; }
+
+        void ReportEditError(string message, MessageBoxIcon icon)
+        {
+            if (InlineErrorReporter != null) InlineErrorReporter(message);
+            else MessageBox.Show(message, "注册表编辑", MessageBoxButtons.OK, icon);
+        }
 
         public FrontRegistryViewer()
         {
@@ -111,6 +119,7 @@ namespace BtldMapEditor.Front
             };
             // 单击 = 选中并显示右侧（AfterSelect）。展开/折叠只走 +/- 或双击，不要在选中时自动展开。
             _tree.AfterSelect += Tree_AfterSelect;
+            _tree.BeforeSelect += (_, e) => { if (!_internalSelect && !CommitInlineEdit()) e.Cancel = true; };
             _tree.BeforeExpand += Tree_BeforeExpand;
             _tree.AfterExpand += (s, e) => { e.Node.ImageIndex = 1; e.Node.SelectedImageIndex = 1; };
             _tree.AfterCollapse += (s, e) => { e.Node.ImageIndex = 0; e.Node.SelectedImageIndex = 0; };
@@ -169,14 +178,14 @@ namespace BtldMapEditor.Front
             if (keyData == (Keys.Control | Keys.Z))
             {
                 if (!CanEdit) return true;
-                CommitInlineEdit();
+                if (!CommitInlineEdit()) return true;
                 UndoRequested?.Invoke();
                 return true;
             }
             if (keyData == (Keys.Control | Keys.Y) || keyData == (Keys.Control | Keys.Shift | Keys.Z))
             {
                 if (!CanEdit) return true;
-                CommitInlineEdit();
+                if (!CommitInlineEdit()) return true;
                 RedoRequested?.Invoke();
                 return true;
             }
@@ -207,6 +216,7 @@ namespace BtldMapEditor.Front
         /// <summary>绑定一份 Document 并重建树。collapseAll=true 时收起全部（新文件）；false 尽量保留展开。</summary>
         public void LoadDocument(BtlFrontDocument doc, bool collapseAll = true)
         {
+            if (!CommitInlineEdit()) return;
             if (!collapseAll && !_dirty && _treeBuilt && ReferenceEquals(_doc, doc))
                 return;
 
@@ -220,12 +230,16 @@ namespace BtldMapEditor.Front
         /// <summary>地图侧改过 Document 后调用；下次 Refresh / 切入时会重建。</summary>
         public void NotifyExternalDataChanged()
         {
+            // 外部事务可能已经替换整棵树，不能再提交绑定旧节点的内联输入。
+            _editingItem = null;
+            _inlineEdit.Visible = false;
             _dirty = true;
         }
 
         /// <summary>按当前 Document 重建树。尽量保住展开路径和选中项。</summary>
         public void RefreshTree(bool collapseAll = false)
         {
+            if (!CommitInlineEdit()) return;
             var expanded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string selectedPath = null;
 
@@ -310,6 +324,7 @@ namespace BtldMapEditor.Front
         public bool NavigateToPath(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return false;
+            if (!CommitInlineEdit()) return false;
             path = NormalizePath(path);
             if (IsOriginalView) return _binaryView.NavigateToPath(path);
             var node = EnsurePathBuilt(path);
@@ -321,22 +336,46 @@ namespace BtldMapEditor.Front
             return true;
         }
 
-        public void CommitInlineEdit()
+        /// <summary>提交当前输入；验证或写入失败时返回 false，保留草稿供修正。</summary>
+        public bool CommitInlineEdit()
         {
-            if (!CanEdit) { _inlineEdit.Visible = false; _editingItem = null; return; }
-            if (_committing || _editingItem == null || !_inlineEdit.Visible) return;
+            if (_committing || _editingItem == null || !_inlineEdit.Visible) return true;
+            if (!CanEdit) return false;
+            string text = _inlineEdit.Text;
+            string path = (_editingItem.Tag as ValueTag)?.Path;
+            bool committed = false;
             _committing = true;
             try
             {
-                string newText = _inlineEdit.Text.Trim();
+                string newText = text.Trim();
                 string oldText = _editingItem.SubItems.Count > 3 ? _editingItem.SubItems[3].Text : "";
-                if (newText != oldText && _editingItem.Tag is ValueTag vt)
-                    ApplyScalarEdit(vt, newText, _editingItem);
+                committed = newText == oldText || (_editingItem.Tag is ValueTag vt
+                    && ApplyScalarEdit(vt, newText, _editingItem));
+                return committed;
+            }
+            catch (Exception ex)
+            {
+                ReportEditError("无法提交修改：\n" + ex.Message, MessageBoxIcon.Warning);
+                return false;
             }
             finally
             {
-                _inlineEdit.Visible = false;
-                _editingItem = null;
+                if (committed)
+                {
+                    _inlineEdit.Visible = false;
+                    _editingItem = null;
+                }
+                else
+                {
+                    // 事务失败会重建树和行；重试必须使用回滚后的节点，同时保留原输入。
+                    var current = _list.Items.Cast<ListViewItem>()
+                        .FirstOrDefault(item => item.Tag is ValueTag value && value.Path == path);
+                    if (current != null) _editingItem = current;
+                    _inlineEdit.Text = text;
+                    _inlineEdit.Visible = true;
+                    _inlineEdit.BringToFront();
+                }
+                _inlineCommitFailed = !committed;
                 _committing = false;
             }
         }
@@ -471,7 +510,6 @@ namespace BtldMapEditor.Front
         void Tree_AfterSelect(object sender, TreeViewEventArgs e)
         {
             if (_internalSelect) return;
-            CommitInlineEdit();
             ShowNode(e.Node);
         }
 
@@ -729,7 +767,9 @@ namespace BtldMapEditor.Front
                     _editingItem = null;
                 }
             };
-            _inlineEdit.LostFocus += (s, e) => CommitInlineEdit();
+            _inlineEdit.TextChanged += (_, _) => _inlineCommitFailed = false;
+            // 警告框本身也会产生焦点事件；失败后等输入修改，避免连续自动弹出同一错误。
+            _inlineEdit.LostFocus += (_, _) => { if (!_inlineCommitFailed) CommitInlineEdit(); };
             _list.Controls.Add(_inlineEdit);
         }
 
@@ -815,6 +855,7 @@ namespace BtldMapEditor.Front
         {
             if (!CanEdit) return;
             if (e.Button != MouseButtons.Right) return;
+            if (!CommitInlineEdit()) return;
             if (_shown?.Tag is not NodeTag) return;
 
             var hit = _list.HitTest(e.Location);
@@ -909,7 +950,7 @@ namespace BtldMapEditor.Front
 
         void StartInlineEdit(ListViewItem item, Rectangle bounds)
         {
-            CommitInlineEdit();
+            if (!CommitInlineEdit()) return;
             _editingItem = item;
             _inlineEdit.Bounds = bounds;
             _inlineEdit.Text = item.SubItems.Count > 3 ? item.SubItems[3].Text : "";
@@ -922,6 +963,7 @@ namespace BtldMapEditor.Front
         void StartItemEditing(ListViewItem item)
         {
             if (!CanEdit) return;
+            if (!CommitInlineEdit()) return;
             if (item?.Tag is not ValueTag vt) return;
             string fieldName = item.SubItems.Count > 1 ? item.SubItems[1].Text : IdLabel(vt.Key);
             string regType = item.SubItems.Count > 2 ? item.SubItems[2].Text : vt.Type;
@@ -1082,6 +1124,7 @@ namespace BtldMapEditor.Front
         bool TryFrontEdit(Action edit)
         {
             if (!CanEdit) return false;
+            if (!_committing && !CommitInlineEdit()) return false;
             try
             {
                 _doc.Editing.Execute(edit);
@@ -1092,7 +1135,7 @@ namespace BtldMapEditor.Front
                 // 回滚会替换树，列表及画布必须丢弃旧节点引用。
                 NotifyChanged(refreshTree: true);
                 if (ex is not FrontEditException) throw;
-                MessageBox.Show(ex.Message, "注册表编辑", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ReportEditError(ex.Message, MessageBoxIcon.Information);
                 return false;
             }
         }
@@ -1651,9 +1694,9 @@ namespace BtldMapEditor.Front
         static bool IsNumericLoose(object o) =>
             o is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal;
 
-        void ApplyScalarEdit(ValueTag vt, string text, ListViewItem row)
+        bool ApplyScalarEdit(ValueTag vt, string text, ListViewItem row)
         {
-            if (!CanEdit) return;
+            if (!CanEdit) return false;
             object parsed;
             try
             {
@@ -1661,8 +1704,8 @@ namespace BtldMapEditor.Front
             }
             catch (Exception ex)
             {
-                MessageBox.Show("无法解析值：\n" + ex.Message, "注册表编辑", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                ReportEditError("无法解析值：\n" + ex.Message, MessageBoxIcon.Warning);
+                return false;
             }
 
             bool applied = false;
@@ -1689,18 +1732,19 @@ namespace BtldMapEditor.Front
                         applied = true;
                     }
                 }))
-                return;
-            if (!applied) return;
+                return false;
+            if (!applied) return false;
 
             row.SubItems[3].Text = FormatValue(parsed);
             if (vt.IsAbsent)
             {
                 vt.IsAbsent = false;
                 NotifyChanged(refreshTree: false);
-                return;
+                return true;
             }
             _dirty = true;
             DataChanged?.Invoke(this, EventArgs.Empty);
+            return true;
         }
 
         static object ParseScalar(string type, string text)
