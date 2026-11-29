@@ -18,6 +18,12 @@ internal static class Program
             ApplicationConfiguration.Initialize();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             string root=Root();
+            if (args.Contains("--renderer-reference"))
+            {
+                RendererReferenceChecks.Run(root, args.FirstOrDefault(a => a.EndsWith(".btl", StringComparison.OrdinalIgnoreCase))
+                    ?? Path.Combine(root, "战役相关文件/BTL/分析用原版样本/conquest1.btl"));
+                return 0;
+            }
             Directory.CreateDirectory(Path.Combine(root,"artifacts/performance"));
             if(args.Contains("--sprites") || args.Contains("--verify")) GameSettings.SetExternalDataDir(Path.Combine(root, "dist"));
             GameSettings.LoadAllSettings();

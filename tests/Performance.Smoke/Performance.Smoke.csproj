@@ -7,4 +7,5 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/BtldMapEditor/BtldMapEditor.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/BtlMapRenderer/BtlMapRenderer.csproj" /></ItemGroup>
 </Project>
