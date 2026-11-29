@@ -131,7 +131,6 @@ public sealed class EditSession
         else if (group.Before != null)
         {
             _document.FieldCatalogUses = group.Before.FieldCatalogUses;
-            _document.PayloadCodecUses = group.Before.PayloadCodecUses;
         }
         _group = null;
     }
@@ -188,7 +187,6 @@ public sealed class EditSession
         _document.SourceIssues = snapshot.SourceIssues;
         _document.SourceSha256 = snapshot.SourceSha256;
         _document.FieldCatalogUses = snapshot.FieldCatalogUses;
-        _document.PayloadCodecUses = snapshot.PayloadCodecUses;
         Revision++;
     }
 

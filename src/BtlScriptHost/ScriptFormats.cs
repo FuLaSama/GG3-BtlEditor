@@ -100,7 +100,7 @@ public sealed partial class ScriptHost
             throw new FrontEditException("格式声明已变化，请重新打开关卡以应用新的解释");
         if (!_payloadCodecs.TryGetValue(id, out var codec)) throw new FrontEditException("未登记编解码器：" + id);
         if (!NsPath.IsNs(path)) throw new FrontEditException("载荷需要数字路径");
-        var previous = Document.PayloadCodecUses.LastOrDefault(use => use.Path == path);
+        var previous = PayloadVector(path).PayloadCodec;
         if (previous != null && (previous.CodecId != id || previous.Revision != codec.Revision || previous.SourceSha256 != codec.SourceHash))
             throw new FrontEditException("载荷的编解码器版本不匹配，请加载原脚本或重新打开原始 BTL");
         return codec;
@@ -138,12 +138,9 @@ public sealed partial class ScriptHost
         if (bytes.Length == vector.V.Count && bytes.Cast<object>().Zip(vector.V).All(p => Convert.ToDecimal(p.First) == Convert.ToDecimal(p.Second)))
             return DynValue.Nil;
         FrontEdit.Fill(vector, bytes.Cast<object>());
-        Document.Editing.BeforeCommit(() =>
-        {
-            var uses = Document.PayloadCodecUses.Where(use => use.Path != path).ToList();
-            uses.Add(new(path, id, codec.Revision, codec.SourceHash));
-            Document.PayloadCodecUses = uses.AsReadOnly();
-        });
+        // 立即随节点登记：同一事务内移动、复制和再次编码也必须看到来源。
+        // 快照克隆和失败回滚将它与字节一起保存/恢复，不依赖提交时的旧路径。
+        vector.PayloadCodec = new(id, codec.Revision, codec.SourceHash);
         return DynValue.Nil;
     }
 

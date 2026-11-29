@@ -65,6 +65,8 @@ namespace BtlCore.Front
         public string Enc { get; set; }
         /// <summary>已解包载荷的原始字节。保存时内容未变则原样复用；历史快照共享只读数据。</summary>
         public ReadOnlyMemory<byte> PackedSource { get; internal set; }
+        /// <summary>独立字节载荷的解释来源，随节点移动和克隆；不写入游戏 BTL。</summary>
+        public PayloadCodecDefinition PayloadCodec { get; set; }
         /// <summary>元素是 struct 时，整条向量共用的成员类型。空则写出时再看元素自己的 Layout 或 fbs。</summary>
         public List<string> StructLayout { get; } = new List<string>();
         public List<object> V { get; } = new List<object>();
@@ -73,19 +75,44 @@ namespace BtlCore.Front
     /// <summary>一份关卡：Root 即 battle.fbs 的 Root 表。FormatVersion 是 Front JSON 自己的版本，不是 BTL 的 version 字段。</summary>
     public sealed record FieldCatalogUse(string Sha256, string DefinitionJson, IReadOnlyList<string> Fields);
     public sealed record PayloadCodecUse(string Path, string CodecId, string Revision, string SourceSha256);
+    public sealed record PayloadCodecDefinition(string CodecId, string Revision, string SourceSha256);
 
     public sealed class BtlFrontDocument
     {
         EditSession _editing;
+        BtlTable _root;
+        IReadOnlyList<PayloadCodecUse> _pendingCodecUses;
         public EditSession Editing => _editing ??= new EditSession(this);
         public SchemaContext Context { get; init; } = SoftSchema.DefaultContext;
         public IReadOnlyList<ConvertIssue> SourceIssues { get; internal set; } = Array.Empty<ConvertIssue>();
         public string SourceSha256 { get; internal set; }
         public IReadOnlyList<FieldCatalogUse> FieldCatalogUses { get; set; } = Array.Empty<FieldCatalogUse>();
-        public IReadOnlyList<PayloadCodecUse> PayloadCodecUses { get; set; } = Array.Empty<PayloadCodecUse>();
+        /// <summary>兼容工作 JSON 的路径表示；运行时来源由载荷节点持有，路径始终由当前树计算。</summary>
+        public IReadOnlyList<PayloadCodecUse> PayloadCodecUses
+        {
+            get => _pendingCodecUses ?? PayloadCodecMetadata.Collect(_root);
+            set
+            {
+                var uses = value?.ToArray() ?? Array.Empty<PayloadCodecUse>();
+                if (_root == null) _pendingCodecUses = uses;
+                else PayloadCodecMetadata.Apply(_root, uses);
+            }
+        }
         public bool HasUnresolvedData => SourceIssues.Any(i => i.BlocksRebuild);
         public int FormatVersion { get; set; } = 1;
-        public BtlTable Root { get; set; }
+        public BtlTable Root
+        {
+            get => _root;
+            set
+            {
+                if (value != null && _pendingCodecUses != null)
+                {
+                    PayloadCodecMetadata.Apply(value, _pendingCodecUses);
+                    _pendingCodecUses = null;
+                }
+                _root = value;
+            }
+        }
     }
 
     /// <summary>BtlFront ↔ JSON 文本，以及不经 JSON 的深拷贝和文档比较。</summary>
@@ -191,7 +218,8 @@ namespace BtlCore.Front
             }
             if (node is BtlVector vector)
             {
-                var copy = new BtlVector { T = vector.T, Elem = vector.Elem, Enc = vector.Enc, PackedSource = vector.PackedSource };
+                var copy = new BtlVector { T = vector.T, Elem = vector.Elem, Enc = vector.Enc,
+                    PackedSource = vector.PackedSource, PayloadCodec = vector.PayloadCodec };
                 copy.StructLayout.AddRange(vector.StructLayout);
                 copy.V.Capacity = vector.V.Count;
                 foreach (var value in vector.V) copy.V.Add(CloneValue(value));
@@ -230,7 +258,7 @@ namespace BtlCore.Front
                 if (a is BtlStruct sta && b is BtlStruct stb)
                     return sta.Layout.SequenceEqual(stb.Layout) && ValuesEqual(sta.V, stb.V);
                 if (a is BtlVector va && b is BtlVector vb)
-                    return va.Elem == vb.Elem && va.Enc == vb.Enc
+                    return va.Elem == vb.Elem && va.Enc == vb.Enc && va.PayloadCodec == vb.PayloadCodec
                         && va.PackedSource.Span.SequenceEqual(vb.PackedSource.Span)
                         && va.StructLayout.SequenceEqual(vb.StructLayout) && ValuesEqual(va.V, vb.V);
                 return false;
@@ -265,7 +293,6 @@ namespace BtlCore.Front
                 SourceIssues = doc.SourceIssues,
                 SourceSha256 = doc.SourceSha256,
                 FieldCatalogUses = doc.FieldCatalogUses,
-                PayloadCodecUses = doc.PayloadCodecUses,
                 FormatVersion = doc.FormatVersion,
                 Root = Clone(doc.Root) as BtlTable ?? NewTable()
             };
