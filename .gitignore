@@ -40,24 +40,11 @@ dist-fixGameData/
 *.btlf
 _*.btlfront.json
 *_decompiled*.json
-all_factions_stats.txt
-调试器往返实验数据存放区/
-
-# 本机旧管线测试 / 一次性探针（Dump、Smoke 仍跟踪）
-tools/Diag/
-BtlCore/tools/Diag/
-tools/TestConsole/
-TestConsole/
-tests/TestRunner/
-TestRunner/
 
 # 工具跑出来的临时输出
 tests/Smoke/_*.json
 tests/Smoke/_*.csx
 tests/Smoke/*.btlfront.json
-BtlCore/tools/Smoke/_*.json
-BtlCore/tools/Smoke/_*.csx
-BtlCore/tools/Smoke/*.btlfront.json
 
 # 日志、临时检查
 *.log
@@ -66,27 +53,6 @@ check_temp/
 backup/
 
 # 本地资料、样本、旧代码副本（不是当前工程源码）
-旧版/
-杂项/
-结构研究/
-实验用数据/
+/杂项/
 战役相关文件/
-自制地图和官方地图结构/
-地形贴图相关/
-往返实验数据区/
-export-for-ai/
-代码分析笔记/
-btl相关代码/
-bug修复记录/
-BTL/
-GameData/
-gamedata/
-docs/
-
-# 架构开发文档和 Lua 扩展分析随源码维护，其余 docs 内容仍作为本地资料
-!/docs/
-/docs/*
-!/docs/架构改进计划.md
-!/docs/Lua扩展能力分析.md
-!/docs/编辑器架构与开发指南.md
-!/docs/代码质量与扩展能力评审.md
+/docs/本地归档/
