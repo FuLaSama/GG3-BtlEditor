@@ -1,0 +1,619 @@
+{
+  "types": {
+    "Root": {
+      "name": "BattleData",
+      "fields": {
+        "version": "format_version",
+        "map_terrain": "terrain",
+        "stage_metadata": "mission",
+        "battle_info": "deployment",
+        "faction_info": "faction_roster",
+        "trigger_info": "map_state",
+        "ai_info": "unit_roster",
+        "region_info": "script_state",
+        "stage_config": "reinforcement_state",
+        "decal_info": "weather_schedule",
+        "rle_metadata": "behavior_tree_library",
+        "view_boundary": "player_general_roster"
+      }
+    },
+    "StageMetadata": {
+      "name": "MissionRules",
+      "fields": {
+        "targets": "objectives",
+        "round_limit": "turn_limit"
+      }
+    },
+    "StageTarget": {
+      "name": "MissionObjective",
+      "fields": {
+        "target_type": "objective_type",
+        "target_value": "objective_value",
+        "param1": "deadline_turn",
+        "param2": "name_text_id",
+        "unk": "completion_status"
+      }
+    },
+    "DecalInfo": {
+      "name": "WeatherSchedule",
+      "fields": {
+        "decals": "periods"
+      }
+    },
+    "Decal": {
+      "name": "WeatherPeriod",
+      "fields": {
+        "decal_type": "weather_type",
+        "x": "start_turn",
+        "y": "duration_turns"
+      }
+    },
+    "MapTerrain": {
+      "name": "MapTerrain",
+      "fields": {
+        "size": "bounds",
+        "val1": "default_ground_type",
+        "tiles": "cell_terrain_bits",
+        "attributes": "terrain_layers",
+        "val2": "full_visibility"
+      }
+    },
+    "Size": {
+      "name": "MapBounds",
+      "fields": {
+        "left_margin": "playable_left",
+        "top_margin": "playable_top"
+      }
+    },
+    "TileAttr": {
+      "name": "TerrainLayer",
+      "fields": {
+        "byte0": "terrain_id",
+        "byte1": "sprite_variant",
+        "byte2": "offset_x",
+        "byte3": "offset_y"
+      }
+    },
+    "TriggerInfo": {
+      "name": "MapState",
+      "fields": {
+        "events": "cell_states",
+        "conditions": "encoded_evacuation_cells",
+        "var_values": "province_anchor_by_cell",
+        "var_ids": "legion_label_cells",
+        "actions": "unlock_rects",
+        "enabled": "provinces_enabled",
+        "triggers": "provinces",
+        "tag": "last_unlocked_rect_index"
+      }
+    },
+    "TriggerEvent": {
+      "name": "CellState",
+      "fields": {
+        "tile_index": "cell_index",
+        "field_1": "city_name_text_id",
+        "field_2": "objective_marker",
+        "detail_bldg": "building",
+        "detail_fort": "fortification",
+        "field_5": "fire_state",
+        "field_6": "ground_reward_id"
+      }
+    },
+    "Inline3": {
+      "name": "ByteTriplet",
+      "fields": {
+        "b0": "byte_0",
+        "b1": "byte_1",
+        "b2": "byte_2"
+      }
+    },
+    "TriggerAction": {
+      "name": "MapUnlockRect",
+      "fields": {
+        "action_type": "min_x",
+        "param1": "min_y",
+        "x": "max_x",
+        "y": "max_y"
+      }
+    },
+    "TriggerNode": {
+      "name": "StrategicProvince",
+      "fields": {
+        "field_0": "anchor_cell_index",
+        "field_1": "owner_faction_slot",
+        "field_2": "is_active",
+        "field_3": "spy_block_turns_remaining",
+        "field_4": "misdirection_turns_remaining"
+      }
+    },
+    "TriggerEventBldg": {
+      "name": "Building",
+      "fields": {
+        "building_data": "info",
+        "field_1": "capture_reward",
+        "field_2": "spawned_unit_ai",
+        "field_3": "active_buffs",
+        "field_4": "extra_settings",
+        "field_5": "behavior_tree",
+        "field_6": "spawn_facing",
+        "field_7": "facility_id"
+      }
+    },
+    "BuildingData": {
+      "name": "BuildingInfo",
+      "fields": {
+        "val1": "owner_faction_slot",
+        "building_id": "building_type_id",
+        "val2": "sprite_mode",
+        "owner": "sprite_variant",
+        "dx": "offset_x",
+        "dy": "offset_y"
+      }
+    },
+    "BuildingExtraData": {
+      "name": "CaptureReward",
+      "fields": {
+        "param0": "reward_code",
+        "param1": "amount"
+      }
+    },
+    "TriggerEventSub2": {
+      "name": "SpawnedUnitAiTemplate",
+      "fields": {
+        "field_0": "ai_style",
+        "field_1": "score_bias",
+        "field_2": "target_cell_index",
+        "field_3": "movement_restriction",
+        "field_4": "guard_radius",
+        "field_5": "target_unit_uid",
+        "field_6": "guard_cell_index"
+      }
+    },
+    "TriggerEventSub3": {
+      "name": "BuildingBuff",
+      "fields": {
+        "config_id": "buff_id",
+        "param_1": "remaining_ticks",
+        "param_2": "decrement_turn_slot"
+      }
+    },
+    "TriggerEventSub4": {
+      "name": "BuildingExtraSettings",
+      "fields": {
+        "field_0": "unknown_0",
+        "field_1": "ai_score_bias",
+        "field_2": "unknown_2"
+      }
+    },
+    "TriggerEventSub5": {
+      "name": "BuildingBehaviorTree",
+      "fields": {
+        "agent_type": "behavior_tree_id",
+        "packed_data": "task_state"
+      }
+    },
+    "TriggerEventFort": {
+      "name": "Fortification",
+      "fields": {
+        "fort_id": "fort_type_id",
+        "field_1": "construction_turn_slot",
+        "field_2": "construction_turns_remaining",
+        "field_3": "sprite_facing"
+      }
+    },
+    "AIInfo": {
+      "name": "UnitRoster",
+      "fields": {
+        "agents": "units",
+        "behaviors": "script_unit_groups",
+        "faction_id": "next_unit_uid",
+        "routes": "province_garrisons"
+      }
+    },
+    "AIAgent": {
+      "name": "Unit",
+      "fields": {
+        "agent_info": "info",
+        "field_1": "country_override_id",
+        "field_2": "objective_marker",
+        "field_3": "ai_behavior",
+        "field_4": "reinforcement_registration_turn",
+        "field_5": "base_morale",
+        "field_6": "morale_recovery_turns_remaining",
+        "faction_id_extra": "unit_flags",
+        "extra_table_8": "runtime_state",
+        "field_9": "unknown_9",
+        "extra_table_10": "special_unit",
+        "extra_table_11": "general",
+        "extra_table_12": "behavior_tree",
+        "field_13": "faction_unit_ordinal",
+        "field_14": "defeat_drop_reward_id"
+      }
+    },
+    "AgentInfo": {
+      "name": "UnitInfo",
+      "fields": {
+        "cell_idx": "cell_index",
+        "faction_id": "faction_slot",
+        "agent_id": "unit_uid",
+        "unit_id": "unit_type_id",
+        "stack_count": "unit_level",
+        "unit_level": "formation_size_id",
+        "val5": "facing",
+        "val8": "base_hp_percent",
+        "val9": "upgrade_experience"
+      }
+    },
+    "AIAgentBehavior": {
+      "name": "UnitAiBehavior",
+      "fields": {
+        "field_0": "ai_style",
+        "field_1": "score_bias",
+        "field_2": "target_cell_index",
+        "field_3": "movement_restriction",
+        "field_4": "guard_radius",
+        "field_5": "target_unit_uid",
+        "field_6": "guard_cell_index"
+      }
+    },
+    "AIAgentTable8": {
+      "name": "UnitRuntimeState",
+      "fields": {
+        "field_0": "move_path_cell_count",
+        "field_1": "upgrade_count",
+        "binds": "active_buffs",
+        "field_3": "extra_actions_this_turn",
+        "field_4": "carrier_sortie_points",
+        "field_5": "aircraft_types_used_mask",
+        "field_6": "action_flags",
+        "field_7": "redeploy_origin_cell_index"
+      }
+    },
+    "Table8Entry": {
+      "name": "UnitBuff",
+      "fields": {
+        "config_id": "buff_id",
+        "param_1": "remaining_ticks",
+        "param_2": "decrement_turn_slot"
+      }
+    },
+    "AIAgentTable10": {
+      "name": "AttachedSpecialUnit",
+      "fields": {
+        "field_0": "special_unit_id",
+        "field_1": "level",
+        "field_2": "hp",
+        "field_3": "max_hp",
+        "field_4": "base_hp_percent",
+        "field_5": "promotion_flags"
+      }
+    },
+    "AIAgentTable11": {
+      "name": "GeneralState",
+      "fields": {
+        "param1": "is_appointed",
+        "param2": "promotion_level_id",
+        "field_3": "badge_item_id"
+      }
+    },
+    "AIAgentTable12": {
+      "name": "UnitBehaviorTree",
+      "fields": {
+        "field_0": "behavior_tree_id",
+        "cells": "task_state"
+      }
+    },
+    "AIBehavior": {
+      "name": "ScriptUnitGroup",
+      "fields": {
+        "flag": "group_id",
+        "params": "member_unit_uids"
+      }
+    },
+    "AIRoute": {
+      "name": "ProvinceGarrison",
+      "fields": {
+        "flag": "province_anchor_cell_index",
+        "cells": "member_unit_uids"
+      }
+    },
+    "ViewBoundary": {
+      "name": "PlayerGeneralRoster",
+      "fields": {
+        "entries": "generals"
+      }
+    },
+    "FactionInfo": {
+      "name": "FactionRoster",
+      "fields": {}
+    },
+    "Faction": {
+      "name": "Faction",
+      "fields": {
+        "tiles": "branch_tech_levels",
+        "forces": "special_units",
+        "assignments": "card_cooldowns",
+        "detail_config": "runtime_state",
+        "targets": "hostility_weights",
+        "stage_num": "behavior_tree",
+        "val1": "legion_research_level",
+        "val2": "strategy_group_id",
+        "general_flag": "strategic_ai_style"
+      }
+    },
+    "FactionMetadata": {
+      "name": "FactionProfile",
+      "fields": {
+        "faction_id": "faction_slot",
+        "camp": "camp_id",
+        "general_limit": "survival_rule",
+        "align_1": "skip_in_turn_order",
+        "initial_gold": "gold_balance",
+        "initial_tech": "industry_balance",
+        "income_modifier": "gold_income_multiplier",
+        "damage_modifier": "industry_income_multiplier",
+        "hp_modifier": "unit_hp_multiplier",
+        "color": "map_color_abgr",
+        "align_2": "unknown_at_32",
+        "config_id": "linked_cell_index_plus_one"
+      }
+    },
+    "FactionForceEntry": {
+      "name": "FactionSpecialUnit",
+      "fields": {
+        "country_id": "special_unit_id",
+        "strength": "level",
+        "flag": "assignment_wait"
+      }
+    },
+    "FactionAssignEntry": {
+      "name": "CardCooldown",
+      "fields": {
+        "key_id": "card_id",
+        "value": "cooldown_turns_remaining"
+      }
+    },
+    "FactionTargetEntry": {
+      "name": "FactionHostility",
+      "fields": {
+        "key_id": "target_faction_slot",
+        "value": "hostility_weight"
+      }
+    },
+    "FactionArmyLimitEntry": {
+      "name": "DefeatedUnitCountByMarker",
+      "fields": {
+        "type_id": "objective_marker",
+        "limit": "defeated_count"
+      }
+    },
+    "FactionTechBindEntry": {
+      "name": "FactionBuff",
+      "fields": {
+        "tech_id": "buff_id",
+        "param_1": "remaining_ticks",
+        "param_2": "decrement_turn_slot"
+      }
+    },
+    "FactionStageNum": {
+      "name": "FactionBehaviorTree",
+      "fields": {
+        "stage_id": "behavior_tree_id",
+        "packed_data": "task_state"
+      }
+    },
+    "FactionDetailConfig": {
+      "name": "FactionRuntimeState",
+      "fields": {
+        "general_pool": "general_ids",
+        "field_1": "cards_played_this_strategic_turn",
+        "tech_ids": "strategy_override_ids",
+        "field_3": "evacuated_unit_count",
+        "field_4": "defeated_unit_count",
+        "army_limits": "defeated_counts_by_marker",
+        "field_6": "action_flags",
+        "field_7": "diplomacy_group_id",
+        "field_8": "unknown_8",
+        "field_9": "unknown_9",
+        "field_10": "war_entry_notice_turn",
+        "field_11": "unknown_11",
+        "field_12": "defeat_notice_consumed",
+        "field_13": "is_taking_turn",
+        "field_14": "is_defeated",
+        "field_15": "is_eliminated_from_strategy",
+        "tech_binds": "active_buffs",
+        "field_17": "unknown_17",
+        "field_18": "unknown_18",
+        "field_19": "limited_recruits_used",
+        "field_20": "legion_research_progress",
+        "general_states": "front_general_slots",
+        "field_22": "supply_packs_used",
+        "field_23": "forced_march_cooldown_turns",
+        "field_24": "general_dismissal_cooldown_turns"
+      }
+    },
+    "BattleInfo": {
+      "name": "DeploymentSettings",
+      "fields": {
+        "field_0": "unknown_0",
+        "reinforce_points": "deployment_points"
+      }
+    },
+    "ReinforcePoint": {
+      "name": "DeploymentPoint",
+      "fields": {
+        "cell_idx": "cell_index",
+        "faction_id": "spawn_facing",
+        "val1": "force_navy_only",
+        "val2": "allowed_unit_branch"
+      }
+    },
+    "StageConfig": {
+      "name": "ReinforcementState",
+      "fields": {
+        "faction_cards": "unit_orders_by_cell",
+        "faction_limits": "unit_orders_by_faction",
+        "tech_upgrades": "card_orders_by_faction",
+        "generals_diplomacy": "purchasable_reinforcements",
+        "field_4": "supply_balance",
+        "cities_status": "air_orders_by_airfield",
+        "harbors_status": "air_orders_by_faction",
+        "disabled_skills": "used_discount_medal_ids"
+      }
+    },
+    "FactionCardsConfig": {
+      "name": "CellReinforcementQueue",
+      "fields": {
+        "faction_id": "deployment_cell_index",
+        "cards": "orders"
+      }
+    },
+    "CardEntry": {
+      "name": "CellReinforcementOrder",
+      "fields": {
+        "card_id": "requested_cell_index",
+        "count": "unit_uid",
+        "turn_cooldown": "scheduled_turn"
+      }
+    },
+    "FactionLimitsConfig": {
+      "name": "FactionReinforcementQueue",
+      "fields": {
+        "faction_id": "faction_slot",
+        "limits": "orders"
+      }
+    },
+    "LimitEntry": {
+      "name": "FactionReinforcementOrder",
+      "fields": {
+        "unit_id": "requested_cell_index",
+        "max_limit": "unit_uid",
+        "current_count": "scheduled_turn"
+      }
+    },
+    "TechUpgradeConfig": {
+      "name": "FactionCardQueue",
+      "fields": {
+        "faction_id": "faction_slot",
+        "upgrades": "orders"
+      }
+    },
+    "TechUpgradeEntry": {
+      "name": "ScheduledCardUse",
+      "fields": {
+        "tech_id": "card_id",
+        "level": "unknown_1",
+        "turn": "scheduled_turn"
+      }
+    },
+    "GeneralDiplomacyEntry": {
+      "name": "PurchasableReinforcement",
+      "fields": {
+        "general_id": "reinforcement_id",
+        "status": "deployments_remaining",
+        "is_active": "is_paid"
+      }
+    },
+    "FactionCityStatus": {
+      "name": "AirfieldSupportQueue",
+      "fields": {
+        "faction_id": "airfield_cell_index",
+        "status_list": "orders"
+      }
+    },
+    "CityStatus": {
+      "name": "AirfieldSupportOrder",
+      "fields": {
+        "x": "aircraft_type",
+        "owner": "airfield_cell_index",
+        "y": "faction_slot",
+        "level": "scheduled_turn"
+      }
+    },
+    "FactionHarborStatus": {
+      "name": "FactionAirSupportQueue",
+      "fields": {
+        "faction_id": "faction_slot",
+        "status_list": "orders"
+      }
+    },
+    "HarborStatus": {
+      "name": "FactionAirSupportOrder",
+      "fields": {
+        "x": "aircraft_type",
+        "owner": "airfield_cell_index",
+        "y": "faction_slot",
+        "level": "scheduled_turn"
+      }
+    },
+    "RegionInfo": {
+      "name": "ScriptTriggerState",
+      "fields": {
+        "name": "script_path",
+        "sub_regions": "trigger_groups",
+        "events": "registered_events",
+        "properties": "pending_actions"
+      }
+    },
+    "SubRegion": {
+      "name": "ScriptTriggerGroup",
+      "fields": {
+        "id": "group_id",
+        "name": "callback_name",
+        "flag": "is_armed"
+      }
+    }
+  },
+  "fieldKeys": {
+    "unit.faction": "unit.faction_slot",
+    "unit.agent_id": "unit.unit_uid",
+    "unit.type_id": "unit.unit_type_id",
+    "unit.parameter_8": "unit.base_hp_percent",
+    "unit.parameter_9": "unit.upgrade_experience",
+    "unit.level": "unit.unit_level",
+    "unit.stack": "unit.formation_size_id",
+    "unit.direction": "unit.facing",
+    "unit.mobility": "unit.move_points",
+    "unit.reinforcement_turn": "unit.reinforcement_registration_turn",
+    "unit.play_mode": "unit.objective_marker",
+    "unit.ai_target": "unit.base_morale",
+    "unit.faction_extra": "unit.morale_recovery_turns_remaining",
+    "unit.behavior": "unit.ai_behavior",
+    "unit.behavior.parameter_0": "unit.ai_behavior.ai_style",
+    "unit.behavior.id": "unit.ai_behavior.score_bias",
+    "unit.behavior.parameter_2": "unit.ai_behavior.target_cell_index",
+    "unit.behavior.radius": "unit.ai_behavior.movement_restriction",
+    "unit.behavior.parameter_4": "unit.ai_behavior.guard_radius",
+    "unit.behavior.center_cell": "unit.ai_behavior.target_unit_uid",
+    "unit.behavior.parameter_6": "unit.ai_behavior.guard_cell_index",
+    "unit.general.id": "unit.general.general_id",
+    "unit.general.active": "unit.general.is_appointed",
+    "unit.general.parameter_2": "unit.general.promotion_level_id",
+    "unit.special": "unit.special_unit",
+    "unit.special.id": "unit.special_unit.special_unit_id",
+    "unit.special.parameter_1": "unit.special_unit.level",
+    "unit.special.hp": "unit.special_unit.hp",
+    "unit.special.max_hp": "unit.special_unit.max_hp",
+    "unit.special.parameter_4": "unit.special_unit.base_hp_percent",
+    "unit.special.parameter_5": "unit.special_unit.promotion_flags",
+    "unit.general.medal": "unit.general.badge_item_id",
+    "event.cell_index": "cell_state.cell_index",
+    "event.parameter_1": "cell_state.city_name_text_id",
+    "building.data": "building.info",
+    "building.flag": "building.owner_faction_slot",
+    "building.type_id": "building.building_type_id",
+    "building.extra": "building.sprite_mode",
+    "building.owner": "building.sprite_variant",
+    "building.dx": "building.offset_x",
+    "building.dy": "building.offset_y",
+    "building.capture_reward.type": "building.capture_reward.reward_code",
+    "building.parameter_6": "building.spawn_facing",
+    "fort": "fortification",
+    "fort.id": "fortification.fort_type_id",
+    "fort.parameter_3": "fortification.sprite_facing"
+  },
+  "previousSourceHashes": {
+    "8FEAE93C06BA15249CE02A41E11110DA5B1973C20E0E3ADAEF290CC05B1DE094": "059DE580F74AAC3564201009FBEC381674876226C4DF80BAA9F14C23208332B0",
+    "1A82234042489F27F02B0FAC4AF80926180E5B89488C327D19DC1AE17A01FE06": "B664A29D9FF4DF7D475906F53285EAD8F62D8F4CEAF815CC97554E7934CE1226"
+  }
+}

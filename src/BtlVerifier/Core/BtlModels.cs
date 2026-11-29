@@ -12,43 +12,43 @@ using System.Text.Json.Serialization;
 namespace BtlVerifier
 {
     // 关卡整本配置强类型模型，记录关键的物理文件偏移位置
-    public class StageModel
+    public class BattleDataModel
     {
-        [JsonPropertyName("version")]
-        public ushort Version { get; set; }
+        [JsonPropertyName("format_version")]
+        public ushort FormatVersion { get; set; }
 
-        [JsonPropertyName("map_terrain")]
-        public MapTerrainModel MapTerrain { get; set; }
+        [JsonPropertyName("terrain")]
+        public MapTerrainModel Terrain { get; set; }
 
-        [JsonPropertyName("stage_metadata")]
-        public StageMetadataModel StageMetadata { get; set; }
+        [JsonPropertyName("mission")]
+        public MissionRulesModel Mission { get; set; }
 
-        [JsonPropertyName("battle_info")]
-        public BattleInfoModel BattleInfo { get; set; }
+        [JsonPropertyName("deployment")]
+        public DeploymentSettingsModel Deployment { get; set; }
 
-        [JsonPropertyName("faction_info")]
-        public FactionInfoModel FactionInfo { get; set; }
+        [JsonPropertyName("faction_roster")]
+        public FactionRosterModel FactionRoster { get; set; }
 
-        [JsonPropertyName("trigger_info")]
-        public JsonElement? TriggerInfo { get; set; }
+        [JsonPropertyName("map_state")]
+        public JsonElement? MapState { get; set; }
 
-        [JsonPropertyName("ai_info")]
-        public AIInfoModel AIInfo { get; set; }
+        [JsonPropertyName("unit_roster")]
+        public UnitRosterModel UnitRoster { get; set; }
 
-        [JsonPropertyName("region_info")]
-        public JsonElement? RegionInfo { get; set; }
+        [JsonPropertyName("script_state")]
+        public JsonElement? ScriptState { get; set; }
 
-        [JsonPropertyName("stage_config")]
-        public JsonElement? StageConfig { get; set; }
+        [JsonPropertyName("reinforcement_state")]
+        public JsonElement? ReinforcementState { get; set; }
 
-        [JsonPropertyName("decal_info")]
-        public JsonElement? DecalInfo { get; set; }
+        [JsonPropertyName("weather_schedule")]
+        public JsonElement? WeatherSchedule { get; set; }
 
-        [JsonPropertyName("rle_metadata")]
-        public List<byte> RleMetadata { get; set; }
+        [JsonPropertyName("behavior_tree_library")]
+        public List<byte> BehaviorTreeLibrary { get; set; }
 
-        [JsonPropertyName("view_boundary")]
-        public JsonElement? ViewBoundary { get; set; }
+        [JsonPropertyName("player_general_roster")]
+        public JsonElement? PlayerGeneralRoster { get; set; }
 
         // --- 验证器附加的物理文件偏移量跟踪信息 ---
         [JsonIgnore]
@@ -64,13 +64,13 @@ namespace BtlVerifier
         public int ReinforcePointsOffset { get; set; }
 
         [JsonIgnore]
-        public Dictionary<string, CityStatusModel> CitiesStatus { get; set; } = new Dictionary<string, CityStatusModel>();
+        public Dictionary<string, AirfieldSupportOrderModel> CitiesStatus { get; set; } = new Dictionary<string, AirfieldSupportOrderModel>();
 
         [JsonIgnore]
-        public Dictionary<string, CityStatusModel> HarborsStatus { get; set; } = new Dictionary<string, CityStatusModel>();
+        public Dictionary<string, AirfieldSupportOrderModel> HarborsStatus { get; set; } = new Dictionary<string, AirfieldSupportOrderModel>();
 
         [JsonIgnore]
-        public List<TriggerEventModel> TriggerEvents { get; set; } = new List<TriggerEventModel>();
+        public List<CellStateModel> TriggerEvents { get; set; } = new List<CellStateModel>();
 
         [JsonIgnore]
         public List<CellModel> Cells { get; set; }
@@ -79,7 +79,7 @@ namespace BtlVerifier
         public JsonElement? RawRoot { get; set; }
     }
 
-    public class CityStatusModel
+    public class AirfieldSupportOrderModel
     {
         public ushort X { get; set; }
         public ushort Y { get; set; }
@@ -89,23 +89,23 @@ namespace BtlVerifier
 
     public class MapTerrainModel
     {
-        [JsonPropertyName("size")]
-        public SizeModel Size { get; set; }
+        [JsonPropertyName("bounds")]
+        public MapBoundsModel Bounds { get; set; }
 
-        [JsonPropertyName("playable_flag")]
-        public byte? PlayableFlag { get; set; }
+        [JsonPropertyName("default_ground_type")]
+        public byte? DefaultGroundType { get; set; }
 
-        [JsonPropertyName("tiles")]
-        public List<ushort> Tiles { get; set; }
+        [JsonPropertyName("cell_terrain_bits")]
+        public List<ushort> CellTerrainBits { get; set; }
 
-        [JsonPropertyName("attributes")]
-        public List<List<byte>> Attributes { get; set; }
+        [JsonPropertyName("terrain_layers")]
+        public List<List<byte>> TerrainLayers { get; set; }
 
-        [JsonPropertyName("fog_or_visibility")]
-        public bool? FogOrVisibility { get; set; }
+        [JsonPropertyName("full_visibility")]
+        public bool? FullVisibility { get; set; }
     }
 
-    public class SizeModel
+    public class MapBoundsModel
     {
         [JsonPropertyName("width")]
         public ushort Width { get; set; }
@@ -113,11 +113,11 @@ namespace BtlVerifier
         [JsonPropertyName("height")]
         public ushort Height { get; set; }
 
-        [JsonPropertyName("left_margin")]
-        public ushort LeftMargin { get; set; }
+        [JsonPropertyName("playable_left")]
+        public ushort PlayableLeft { get; set; }
 
-        [JsonPropertyName("top_margin")]
-        public ushort TopMargin { get; set; }
+        [JsonPropertyName("playable_top")]
+        public ushort PlayableTop { get; set; }
 
         [JsonPropertyName("playable_width")]
         public ushort PlayableWidth { get; set; }
@@ -126,31 +126,31 @@ namespace BtlVerifier
         public ushort PlayableHeight { get; set; }
     }
 
-    public class StageMetadataModel
+    public class MissionRulesModel
     {
-        [JsonPropertyName("targets")]
-        public List<StageTargetModel> Targets { get; set; }
+        [JsonPropertyName("objectives")]
+        public List<MissionObjectiveModel> Objectives { get; set; }
 
-        [JsonPropertyName("stage_num")]
-        public ushort StageNum { get; set; }
+        [JsonPropertyName("turn_limit")]
+        public ushort TurnLimit { get; set; }
     }
 
-    public class StageTargetModel
+    public class MissionObjectiveModel
     {
-        [JsonPropertyName("target_type")]
-        public ushort TargetType { get; set; }
+        [JsonPropertyName("objective_type")]
+        public ushort ObjectiveType { get; set; }
 
-        [JsonPropertyName("target_value")]
-        public short TargetValue { get; set; }
+        [JsonPropertyName("objective_value")]
+        public short ObjectiveValue { get; set; }
 
-        [JsonPropertyName("param1")]
-        public ushort Param1 { get; set; }
+        [JsonPropertyName("deadline_turn")]
+        public ushort DeadlineTurn { get; set; }
 
-        [JsonPropertyName("param2")]
-        public ushort Param2 { get; set; }
+        [JsonPropertyName("name_text_id")]
+        public ushort NameTextId { get; set; }
 
-        [JsonPropertyName("flag")]
-        public byte Flag { get; set; }
+        [JsonPropertyName("completion_status")]
+        public byte CompletionStatus { get; set; }
 
         [JsonPropertyName("_pos")]
         public string PosStr { get; set; }
@@ -159,19 +159,44 @@ namespace BtlVerifier
         public int Offset { get; set; }
     }
 
-    public class BattleInfoModel
+    public class DeploymentSettingsModel
     {
-        [JsonPropertyName("reinforce_points")]
-        public List<ReinforcePointModel> ReinforcePoints { get; set; }
+        [JsonPropertyName("deployment_points")]
+        public List<DeploymentPointModel> DeploymentPoints { get; set; }
     }
 
-    public class ReinforcePointModel
+    public class DeploymentPointModel
+    {
+        [JsonPropertyName("cell_index")]
+        public int CellIndex { get; set; }
+
+        [JsonPropertyName("spawn_facing")]
+        public byte SpawnFacing { get; set; }
+
+        [JsonPropertyName("force_navy_only")]
+        public bool ForceNavyOnly { get; set; }
+
+        [JsonPropertyName("allowed_unit_branch")]
+        public byte AllowedUnitBranch { get; set; }
+
+        [JsonIgnore]
+        public byte State { get; set; } // Keep State as ignored property so other structures compile successfully
+
+        [JsonPropertyName("_pos")]
+        public string PosStr { get; set; }
+
+        // --- 验证器附加的物理文件偏移量 ---
+        [JsonIgnore]
+        public int Offset { get; set; }
+    }
+
+    public class CellUnitView
     {
         [JsonPropertyName("cell_idx")]
-        public ushort CellIdx { get; set; }
+        public int CellIndex { get; set; }
 
         [JsonPropertyName("faction_id")]
-        public byte FactionId { get; set; }
+        public byte FactionSlot { get; set; }
 
         [JsonPropertyName("is_key_unit")]
         public bool IsKeyUnit { get; set; }
@@ -188,40 +213,15 @@ namespace BtlVerifier
         // --- 验证器附加的物理文件偏移量 ---
         [JsonIgnore]
         public int Offset { get; set; }
-    }
-
-    public class UnitModel
-    {
-        [JsonPropertyName("cell_idx")]
-        public ushort CellIdx { get; set; }
-
-        [JsonPropertyName("faction_id")]
-        public byte FactionId { get; set; }
-
-        [JsonPropertyName("is_key_unit")]
-        public bool IsKeyUnit { get; set; }
-
-        [JsonPropertyName("flag")]
-        public byte Flag { get; set; }
 
         [JsonIgnore]
-        public byte State { get; set; } // Keep State as ignored property so other structures compile successfully
-
-        [JsonPropertyName("_pos")]
-        public string PosStr { get; set; }
-
-        // --- 验证器附加的物理文件偏移量 ---
-        [JsonIgnore]
-        public int Offset { get; set; }
-
-        [JsonIgnore]
-        public ushort UnitId { get; set; } // Keep UnitId for map tile rendering/lookup
+        public ushort UnitTypeId { get; set; } // Keep UnitId for map tile rendering/lookup
 
         [JsonIgnore]
         public ushort GeneralId { get; set; }
 
         [JsonIgnore]
-        public ushort StackCount { get; set; }
+        public ushort FormationSizeId { get; set; }
 
         [JsonIgnore]
         public ushort HP { get; set; }
@@ -236,7 +236,7 @@ namespace BtlVerifier
         public int DisplayIndex { get; set; }
     }
 
-    public class FactionInfoModel
+    public class FactionRosterModel
     {
         [JsonPropertyName("factions")]
         public List<FactionModel> Factions { get; set; }
@@ -272,34 +272,34 @@ namespace BtlVerifier
     public class FactionModel
     {
         [JsonPropertyName("info")]
-        public FactionMetadataModel Info { get; set; }
+        public FactionProfileModel Info { get; set; }
 
-        [JsonPropertyName("tiles")]
-        public List<byte> Tiles { get; set; }
+        [JsonPropertyName("branch_tech_levels")]
+        public List<byte> BranchTechLevels { get; set; }
 
-        [JsonPropertyName("forces")]
-        public JsonElement? Forces { get; set; }
+        [JsonPropertyName("special_units")]
+        public JsonElement? SpecialUnits { get; set; }
 
-        [JsonPropertyName("assignments")]
-        public JsonElement? Assignments { get; set; }
+        [JsonPropertyName("card_cooldowns")]
+        public JsonElement? CardCooldowns { get; set; }
 
-        [JsonPropertyName("detail_config")]
-        public JsonElement? DetailConfig { get; set; }
+        [JsonPropertyName("runtime_state")]
+        public JsonElement? RuntimeState { get; set; }
 
-        [JsonPropertyName("targets")]
-        public JsonElement? Targets { get; set; }
+        [JsonPropertyName("hostility_weights")]
+        public JsonElement? HostilityWeights { get; set; }
 
-        [JsonPropertyName("stage_num")]
-        public JsonElement? StageNum { get; set; }
+        [JsonPropertyName("behavior_tree")]
+        public JsonElement? BehaviorTree { get; set; }
 
-        [JsonPropertyName("status")]
-        public byte Status { get; set; }
+        [JsonPropertyName("legion_research_level")]
+        public byte LegionResearchLevel { get; set; }
 
-        [JsonPropertyName("config_ref")]
-        public ushort ConfigRef { get; set; }
+        [JsonPropertyName("strategy_group_id")]
+        public ushort StrategyGroupId { get; set; }
 
-        [JsonPropertyName("general_flag")]
-        public byte GeneralFlag { get; set; }
+        [JsonPropertyName("strategic_ai_style")]
+        public byte StrategicAiStyle { get; set; }
 
         [JsonPropertyName("_pos")]
         public string PosStr { get; set; }
@@ -315,49 +315,49 @@ namespace BtlVerifier
     {
     }
 
-    public class FactionMetadataModel
+    public class FactionProfileModel
     {
-        [JsonPropertyName("faction_id")]
-        public ushort FactionId { get; set; }
+        [JsonPropertyName("faction_slot")]
+        public ushort FactionSlot { get; set; }
 
         [JsonPropertyName("country_id")]
         public ushort CountryId { get; set; }
 
-        [JsonPropertyName("camp")]
-        public byte Camp { get; set; }
+        [JsonPropertyName("camp_id")]
+        public byte CampId { get; set; }
 
         [JsonPropertyName("is_ai")]
-        public byte IsAI { get; set; }
+        public byte IsAi { get; set; }
 
-        [JsonPropertyName("general_limit")]
-        public byte GeneralLimit { get; set; }
+        [JsonPropertyName("survival_rule")]
+        public byte SurvivalRule { get; set; }
 
-        [JsonPropertyName("align_1")]
-        public byte Align1 { get; set; }
+        [JsonPropertyName("skip_in_turn_order")]
+        public byte SkipInTurnOrder { get; set; }
 
-        [JsonPropertyName("initial_gold")]
-        public uint InitialGold { get; set; }
+        [JsonPropertyName("gold_balance")]
+        public uint GoldBalance { get; set; }
 
-        [JsonPropertyName("initial_tech")]
-        public uint InitialTech { get; set; }
+        [JsonPropertyName("industry_balance")]
+        public uint IndustryBalance { get; set; }
 
-        [JsonPropertyName("income_modifier")]
-        public float IncomeModifier { get; set; }
+        [JsonPropertyName("gold_income_multiplier")]
+        public float GoldIncomeMultiplier { get; set; }
 
-        [JsonPropertyName("damage_modifier")]
-        public float DamageModifier { get; set; }
+        [JsonPropertyName("industry_income_multiplier")]
+        public float IndustryIncomeMultiplier { get; set; }
 
-        [JsonPropertyName("hp_modifier")]
-        public float HPModifier { get; set; }
+        [JsonPropertyName("unit_hp_multiplier")]
+        public float UnitHpMultiplier { get; set; }
 
-        [JsonPropertyName("color")]
-        public uint Color { get; set; }
+        [JsonPropertyName("map_color_abgr")]
+        public uint MapColorAbgr { get; set; }
 
-        [JsonPropertyName("align_2")]
-        public ushort Align2 { get; set; }
+        [JsonPropertyName("unknown_at_32")]
+        public ushort UnknownAt32 { get; set; }
 
-        [JsonPropertyName("config_id")]
-        public ushort ConfigId { get; set; }
+        [JsonPropertyName("linked_cell_index_plus_one")]
+        public int LinkedCellIndexPlusOne { get; set; }
     }
 
     // FactionLimitsModel 和 FactionCardsModel 保留 (StageConfig 仍在使用)
@@ -397,7 +397,7 @@ namespace BtlVerifier
         public List<byte> Attr { get; set; } = new List<byte>();    // A1 属性
         public List<byte> AttrA2 { get; set; }                       // A2 属性 (可选)
         public List<byte> AttrA3 { get; set; }                       // A3 属性 (可选)
-        public UnitModel Unit { get; set; }                          // 若无部署，则为 null
+        public CellUnitView Unit { get; set; }                          // 若无部署，则为 null
 
         // --- 16进制与地址定位的核心偏移参数 ---
         public int TileFileOffset { get; set; }
@@ -407,8 +407,8 @@ namespace BtlVerifier
         public int UnitTableFileOffset { get; set; }
 
         // 关联的触发器事件 (建筑/工事)，在 BtlBridge 加载时从 TriggerEvents 中填充
-        public TriggerEventModel TriggerBuilding { get; set; }
-        public TriggerEventModel TriggerFort { get; set; }
+        public CellStateModel TriggerBuilding { get; set; }
+        public CellStateModel TriggerFort { get; set; }
     }
 
     // 用于表示 IDA 反汇编伪代码的一行映射数据
@@ -425,7 +425,7 @@ namespace BtlVerifier
     }
 
     // 触发器事件解析结果模型
-    public class TriggerEventModel
+    public class CellStateModel
     {
         public int TileIndex { get; set; }     // 格子一维索引
         public int TileX { get; set; }         // 计算出的X坐标
@@ -443,69 +443,75 @@ namespace BtlVerifier
         public ushort FortId { get; set; }      // 工事ID (1=雷达,2=战壕,3=地堡,4=要塞炮,5=海岸炮)
     }
 
-    public class AIInfoModel
+    public class UnitRosterModel
     {
-        [JsonPropertyName("agents")]
-        public List<AIAgentModel> Agents { get; set; }
+        [JsonPropertyName("units")]
+        public List<UnitModel> Units { get; set; }
     }
 
-    public class AIAgentModel
+    public class UnitModel
     {
-        [JsonPropertyName("agent_info")]
-        public AgentInfoModel AgentInfo { get; set; }
+        [JsonPropertyName("info")]
+        public UnitInfoModel Info { get; set; }
 
-        [JsonPropertyName("ai_target")]
-        public ushort AITarget { get; set; }
+        [JsonPropertyName("base_morale")]
+        public ushort BaseMorale { get; set; }
 
-        [JsonPropertyName("faction_id_extra")]
-        public byte FactionIdExtra { get; set; }
+        [JsonPropertyName("unit_flags")]
+        public byte UnitFlags { get; set; }
 
         [JsonPropertyName("_pos")]
         public string PosStr { get; set; }
 
-        [JsonPropertyName("extra_table")]
-        public ExtraTableModel ExtraTable { get; set; }
+        [JsonPropertyName("general")]
+        public GeneralStateModel General { get; set; }
 
         [JsonIgnore]
         public int Offset { get; set; }
     }
 
-    public class ExtraTableModel
+    public class GeneralStateModel
     {
         [JsonPropertyName("general_id")]
         public ushort GeneralId { get; set; }
     }
 
-    public class AgentInfoModel
+    public class UnitInfoModel
     {
-        [JsonPropertyName("agent_id")]
-        public ushort AgentId { get; set; }
+        [JsonPropertyName("unit_uid")]
+        public ushort UnitUid { get; set; }
 
-        [JsonPropertyName("faction_id")]
-        public ushort FactionId { get; set; }
+        [JsonPropertyName("faction_slot")]
+        public ushort FactionSlot { get; set; }
 
-        [JsonPropertyName("cell_idx")]
-        public ushort CellIdx { get; set; }
+        [JsonPropertyName("cell_index")]
+        public int CellIndex { get; set; }
 
-        [JsonPropertyName("unit_id")]
-        public ushort UnitId { get; set; }
+        [JsonPropertyName("unit_type_id")]
+        public ushort UnitTypeId { get; set; }
 
-        [JsonPropertyName("stack_count")]
-        public ushort StackCount { get; set; }
+        [JsonPropertyName("unit_level")]
+        public byte UnitLevel { get; set; }
 
-        [JsonPropertyName("val5")]
-        public ushort Val5 { get; set; }
+        [JsonPropertyName("formation_size_id")]
+        public byte FormationSizeId { get; set; }
+
+        [JsonPropertyName("facing")]
+        public byte Facing { get; set; }
+
+        [JsonPropertyName("move_points")]
+        public byte MovePoints { get; set; }
 
         [JsonPropertyName("hp")]
-        public ushort HP { get; set; }
+        public ushort Hp { get; set; }
 
         [JsonPropertyName("max_hp")]
-        public ushort MaxHP { get; set; }
+        public ushort MaxHp { get; set; }
 
-        [JsonPropertyName("val8")]
-        public ushort Val8 { get; set; }
+        [JsonPropertyName("base_hp_percent")]
+        public ushort BaseHpPercent { get; set; }
 
-        [JsonPropertyName("val9")]
-        public ushort Val9 { get; set; }
+        [JsonPropertyName("upgrade_experience")]
+        public ushort UpgradeExperience { get; set; }
     }
 }

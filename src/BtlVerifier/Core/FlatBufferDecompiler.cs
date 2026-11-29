@@ -16,31 +16,31 @@ namespace BtlVerifier
     {
         private static readonly HashSet<string> CoreTables = new HashSet<string>
         {
-            "Root",
+            "BattleData",
             "MapTerrain",
-            "StageMetadata",
-            "BattleInfo",
-            "FactionInfo",
-            "TriggerInfo",
-            "AIInfo",
-            "RegionInfo",
-            "StageConfig",
-            "DecalInfo",
-            "ViewBoundary",
-            "AIAgent",
-            "AIAgentBehavior",
-            "AIAgentTable8",
-            "AIAgentTable10",
-            "AIAgentTable11",
-            "AIAgentTable12",
+            "MissionRules",
+            "DeploymentSettings",
+            "FactionRoster",
+            "MapState",
+            "UnitRoster",
+            "ScriptTriggerState",
+            "ReinforcementState",
+            "WeatherSchedule",
+            "PlayerGeneralRoster",
+            "Unit",
+            "UnitAiBehavior",
+            "UnitRuntimeState",
+            "AttachedSpecialUnit",
+            "GeneralState",
+            "UnitBehaviorTree",
             "Faction",
             "FactionLimits",
             "FactionCards",
-            "TriggerEvent",
-            "TriggerEventBldg",
-            "TriggerEventFort",
-            "ReinforcePoint",
-            "Table8Entry",
+            "CellState",
+            "Building",
+            "Fortification",
+            "DeploymentPoint",
+            "UnitBuff",
             "FactionCardsRelation",
             "FactionLimitsRelation"
         };
@@ -69,7 +69,7 @@ namespace BtlVerifier
             {
                 _parsePath.Clear();
                 _parsePath.Push($"Root Table (Offset: 0x{rootOffset:X})");
-                return ParseTable(rootOffset, "Root");
+                return ParseTable(rootOffset, "BattleData");
             }
             catch (Exception ex) when (!(ex is BtlDecompileException))
             {
@@ -176,7 +176,7 @@ namespace BtlVerifier
                     if (i == 2) TilesOffset = GetFieldPointer(pos, vtableFieldOffset);       // tiles 偏移
                     if (i == 3) AttributesOffset = GetFieldPointer(pos, vtableFieldOffset);  // attributes 偏移
                 }
-                if (tableType == "BattleInfo")
+                if (tableType == "DeploymentSettings")
                 {
                     if (i == 1) ReinforcePointsOffset = GetFieldPointer(pos, vtableFieldOffset);       // reinforce_points 偏移
                 }
@@ -310,13 +310,18 @@ namespace BtlVerifier
                     return res;
 
                 object val = ReadScalar(fieldAbsPos, fieldType);
-                    
-                if (structType == "AgentInfo" && fieldName == "stack_count" && val is ushort)
-                {
-                    val = (ushort)((ushort)val >> 8);
-                }
 
-                res[fieldName] = val;
+                if (structType == "UnitInfo" && val is ushort pair &&
+                    fieldName is "level_and_formation" or "facing_and_move_points")
+                {
+                    bool level = fieldName == "level_and_formation";
+                    res[level ? "unit_level" : "facing"] = (byte)pair;
+                    res[level ? "formation_size_id" : "move_points"] = (byte)(pair >> 8);
+                }
+                else
+                {
+                    res[fieldName] = val;
+                }
                 currentOffset += size;
             }
 
@@ -396,7 +401,7 @@ namespace BtlVerifier
                 }
                 return list;
             }
-            else if (elementType == "attr" || elementType == "TileAttr")
+            else if (elementType == "attr" || elementType == "TerrainLayer")
             {
                 var list = new List<List<byte>>();
                 if (elemPos + count * 4 <= _data.Length)
@@ -566,7 +571,7 @@ namespace BtlVerifier
                 case "double":
                     return 8;
                 case "attr":
-                case "TileAttr":
+                case "TerrainLayer":
                     return 4;
                 default:
                     return 4; // vectors of tables/strings store 32-bit offsets

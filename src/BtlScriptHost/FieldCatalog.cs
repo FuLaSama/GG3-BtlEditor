@@ -58,6 +58,7 @@ public sealed class FieldCatalog
         foreach (var source in file.Fields)
         {
             var field = source == null ? null : source with { Revision = source.Revision ?? file.Revision, Evidence = source.Evidence ?? file.Evidence };
+            if (field != null) field = field with { Owner = BattleNames.TypeName(field.Owner), Id = BattleNames.CatalogKey(field.Id), Parent = BattleNames.CatalogKey(field.Parent) };
 
             if (field == null || string.IsNullOrWhiteSpace(field.Id) || string.IsNullOrWhiteSpace(field.Owner)
                 || field.Path == null || !Regex.IsMatch(field.Path, @"^(?:(?:/\d+)+(?:\.\d+)?|\.\d+)$"))
@@ -80,7 +81,7 @@ public sealed class FieldCatalog
     }
 
     public ResolvedField Resolve(string id, SchemaContext context) =>
-        _resolved.GetOrCreateValue(context).GetOrAdd(id, key => ResolveCore(key, context));
+        _resolved.GetOrCreateValue(context).GetOrAdd(BattleNames.CatalogKey(id), key => ResolveCore(key, context));
 
     public void ValidateReferences()
     {
@@ -89,6 +90,7 @@ public sealed class FieldCatalog
 
     string EffectivePath(string id, HashSet<string> visiting = null)
     {
+        id = BattleNames.CatalogKey(id);
         visiting ??= new(StringComparer.Ordinal);
         if (!visiting.Add(id)) throw new FrontEditException("字段目录出现循环父级：" + id);
         if (!_fields.TryGetValue(id, out var field)) throw new FrontEditException("找不到公共字段：" + id);
@@ -239,7 +241,7 @@ public sealed class FieldCatalog
             // XML 加载阶段只展开目录路径；物理类型及位段校验等 Lua schema 覆盖注册完再做。
             if(context==null)
             {
-                var definition=_fields[field.FieldKey];
+                var definition=_fields[BattleNames.CatalogKey(field.FieldKey)];
                 field.Bind=EffectivePath(field.FieldKey);field.Shift=definition.Shift;field.Width=definition.Width;
                 continue;
             }

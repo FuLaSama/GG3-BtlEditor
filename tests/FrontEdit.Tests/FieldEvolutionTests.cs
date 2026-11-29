@@ -35,7 +35,7 @@ public class FieldEvolutionTests
         foreach (var section in page.Sections.Where(s=>s.Fields.Any(f=>f.Id=="general")))
         {
             Assert.Equal("/12", section.Fields.Single(f => f.Id == "general").Bind);
-            Assert.Equal("/12/1", section.Fields.Single(f => f.Id == "general_active").Bind);
+            Assert.Equal("/12/1", section.Fields.Single(f => f.Id == "is_appointed").Bind);
         }
         host.Execute("""
             editor.action('change', function() local u=game.units.get(0); u.general={id=0,active=false} end)
@@ -48,7 +48,7 @@ public class FieldEvolutionTests
         Assert.Equal((ushort)0, ((BtlScalar)moved.F[0]).V);
         Assert.Equal(false, ((BtlScalar)moved.F[1]).V);
         Assert.Equal((byte)88, ((BtlScalar)moved.F[99]).V);
-        var active = page.Sections[0].Fields.Single(f => f.Id == "general_active");
+        var active = page.Sections[0].Fields.Single(f => f.Id == "is_appointed");
         Assert.Equal(false, host.ReadBind("/6/0", active.Bind, 0, null, active.Widget, null, null));
         host.Run("clear_value", new()); Assert.False(moved.F.ContainsKey(1)); Assert.True(unit.F.ContainsKey(12));
         host.Run("remove_group", new()); Assert.False(unit.F.ContainsKey(12)); Assert.Same(old, unit.F[11]);
@@ -77,7 +77,7 @@ public class FieldEvolutionTests
         Assert.Equal((byte)9, ((BtlScalar)((BtlTable)ev.F[3]).F[90]).V);
         var page = LayoutLoader.Load(Path.Combine(EditorScripts.Root(), "EditorLayout"), null).Bundle.Tabs.Single(t => t.Id == "site").Page;
         catalog.Bind(page, doc.Context);
-        Assert.Equal("/3/0.5", page.Sections[0].Fields.Single(f => f.Id == "dx").Bind);
+        Assert.Equal("/3/0.5", page.Sections[0].Fields.Single(f => f.Id == "offset_x").Bind);
     }
 
     [Fact]

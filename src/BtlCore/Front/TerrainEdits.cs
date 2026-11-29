@@ -159,7 +159,7 @@ namespace BtlCore.Front
         };
 
         static BtlStruct NewAttr(byte id, byte variant, sbyte dx, sbyte dy) =>
-            FrontEdit.StructFromFbs("TileAttr", id, variant, dx, dy);
+            FrontEdit.StructFromFbs("TerrainLayer", id, variant, dx, dy);
 
         static ushort U16(BtlStruct st, int index) => (ushort)AsLong(st != null && index >= 0 && index < st.V.Count ? st.V[index] : null);
 

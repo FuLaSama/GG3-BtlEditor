@@ -327,7 +327,7 @@ namespace BtlCore.Fb
                 // 国家行为树在 Root.rle_metadata；其它 [ubyte] 保持原字节。
                 if (count > 0
                     && string.Equals(elemType, "ubyte", StringComparison.OrdinalIgnoreCase)
-                    && path == "/rle_metadata"
+                    && path is "/behavior_tree_library" or "/rle_metadata"
                     && TryPackedJson(arr, out JsonNode packed))
                 {
                     return new JsonObject

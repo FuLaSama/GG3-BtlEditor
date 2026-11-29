@@ -38,7 +38,7 @@ namespace BtlCore.Fb
             if (rootJson == null)
                 throw new InvalidDataException("关卡 JSON 缺少根对象");
 
-            var conv = new Conv(schema, notes);
+            var conv = new Conv(schema, notes, rootJson.Any(p => BattleNames.FieldName("BattleData",p.Key) != p.Key));
             var root = conv.Table(rootJson, schema.RootType, "/");
             return new BtlFrontDocument { Context = context ?? new SchemaContext(schema), FormatVersion = 1, Root = root ?? BtlFrontJson.NewTable() };
         }
@@ -48,10 +48,12 @@ namespace BtlCore.Fb
             readonly FbsSchema _schema;
             readonly List<string> _notes;
 
-            public Conv(FbsSchema schema, List<string> notes)
+            readonly bool _oldNames;
+            public Conv(FbsSchema schema, List<string> notes, bool oldNames)
             {
                 _schema = schema;
                 _notes = notes;
+                _oldNames = oldNames;
             }
 
             void Note(string msg) => _notes.Add(msg);
@@ -127,7 +129,9 @@ namespace BtlCore.Fb
                     fieldType = fi.Type;
                     return true;
                 }
-                if (ImportAliases.TryGetValue(typeName ?? "", out var map)
+                if ((_schema.RootType == "BattleData"
+                    ? ImportAliases.FirstOrDefault(p => BattleNames.TypeName(p.Key) == typeName).Value
+                    : ImportAliases.GetValueOrDefault(typeName ?? "")) is { } map
                     && map.TryGetValue(key, out string canon)
                     && _schema.TryGetFieldByName(typeName, canon, out fi) && fi != null)
                 {
@@ -159,7 +163,7 @@ namespace BtlCore.Fb
                 var tbl = BtlFrontJson.NewTable();
                 foreach (var kv in obj)
                 {
-                    if (IsMeta(kv.Key)) continue;
+                    if (IsMeta(kv.Key) && !_schema.TryGetFieldByName(typeName, kv.Key, out _)) continue;
                     if (IsNull(kv.Value)) continue;
 
                     if (!TryResolveField(typeName, kv.Key, kv.Value, out int id, out string fieldType))
@@ -316,6 +320,47 @@ namespace BtlCore.Fb
                 {
                     Note($"{path}: 期望 struct");
                     return null;
+                }
+                if (_schema.RootType == "BattleData")
+                {
+                    bool explicitLegacy = obj.ContainsKey("agent_id") || obj.ContainsKey("stack_count") || obj.ContainsKey("val5");
+                    bool explicitCurrent = obj.ContainsKey("unit_uid") || obj.ContainsKey("formation_size_id") || obj.ContainsKey("facing");
+                    bool oldUnit = typeName == "UnitInfo" && (explicitLegacy || (_oldNames && !explicitCurrent));
+                    var translated = new JsonObject();
+                    foreach (var (key, value) in obj)
+                    {
+                        string name = typeName == "UnitInfo" && !oldUnit && key == "unit_level"
+                            ? key : BattleNames.FieldName(typeName,key);
+                        if (typeName == "BuildingInfo" && key is "flag" or "extra_flag")
+                        {
+                            string original = key == "flag" ? "val1" : "val2";
+                            name = BattleNames.FieldName(typeName, original);
+                            if (obj.ContainsKey(original) || obj.ContainsKey(name)) continue;
+                        }
+                        if (translated.ContainsKey(name)) throw new InvalidDataException($"{path}: 重复的结构成员 {name}");
+                        translated[name] = value?.DeepClone();
+                    }
+                    obj = translated;
+                    if (typeName == "UnitInfo" && (obj.ContainsKey("unit_level") || obj.ContainsKey("formation_size_id") ||
+                        obj.ContainsKey("facing") || obj.ContainsKey("move_points") || obj.ContainsKey("level_and_formation") || obj.ContainsKey("facing_and_move_points")))
+                    {
+                        bool packed = members.Any(f => f.Name == "level_and_formation");
+                        ConvertPair("unit_level", "formation_size_id", "level_and_formation");
+                        ConvertPair("facing", "move_points", "facing_and_move_points");
+                        void ConvertPair(string low, string high, string pair)
+                        {
+                            int Number(string key) => obj[key] == null ? 0 : Convert.ToInt32(UnpackScalar(obj[key], "int"), CultureInfo.InvariantCulture);
+                            int lo = Number(low), hi = Number(high);
+                            bool oldPacked = oldUnit && !obj.ContainsKey(high);
+                            if (obj.ContainsKey(pair) && (obj.ContainsKey(low) || obj.ContainsKey(high)))
+                                throw new InvalidDataException($"{path}: {pair} 与分开的成员重复");
+                            int word = obj.ContainsKey(pair) ? Number(pair) : oldPacked ? lo : (lo | (hi << 8));
+                            if (word is < 0 or > 65535 || hi is < 0 or > 255 || (!oldPacked && (lo is < 0 or > 255)))
+                                throw new InvalidDataException($"{path}: {pair} 超出范围");
+                            if (packed) obj[pair] = word;
+                            else { obj[low] = word & 255; obj[high] = word >> 8; }
+                        }
+                    }
                 }
                 foreach (var m in members)
                 {

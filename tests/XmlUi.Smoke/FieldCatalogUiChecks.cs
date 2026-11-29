@@ -52,7 +52,7 @@ internal static class FieldCatalogUiChecks
         // 两个部队栏目存在同名输入框，使用第一个（地图部队）栏目。
         var idInput = All(view).OfType<NullableNumericUpDown>().First(n => n.Name == "general_id");
         var enabled = All(view).OfType<CheckBox>().First(n => n.Name == "general");
-        var active = All(view).OfType<CheckBox>().First(n => n.Name == "general_active");
+        var active = All(view).OfType<CheckBox>().First(n => n.Name == "is_appointed");
         Check(enabled.Checked && idInput.NullableValue == 44 && active.CheckState == CheckState.Indeterminate,
             "overridden optional group is displayed with absent bool");
         Check(before == BtlFrontJson.Serialize(doc), "catalog UI read is pure");
@@ -66,8 +66,8 @@ internal static class FieldCatalogUiChecks
 
         Show("site");
         var building = All(view).OfType<GroupBox>().Single(g => g.Text == "建筑配置");
-        Check(Named<NullableNumericUpDown>(building, "dx").NullableValue == -2, "building XML reads overridden signed member");
-        Named<NullableNumericUpDown>(building, "dx").NullableValue = -7;
+        Check(Named<NullableNumericUpDown>(building, "offset_x").NullableValue == -2, "building XML reads overridden signed member");
+        Named<NullableNumericUpDown>(building, "offset_x").NullableValue = -7;
         All(building).OfType<Button>().Single(b => b.Text == "保存选中修改").PerformClick();
         var data = (BtlStruct)((BtlTable)ev.F[3]).F[0];
         Check(Convert.ToInt32(data.V[4]) == 1 && Convert.ToInt32(data.V[5]) == -7, "building XML and Lua agree on overridden member writes");

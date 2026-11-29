@@ -20,7 +20,7 @@ namespace BtlCore.Scripting
         public int? CellIndex;
         /// <summary>贴图栏放下的项。键如 t、sea、terrain_id、variant、dx、dy、layer。</summary>
         public Dictionary<string, object> Item;
-        /// <summary>列表行所在的向量路径，例如 Root.stage_metadata.targets。</summary>
+        /// <summary>列表行所在的向量路径，例如 BattleData.mission.objectives。</summary>
         public string ObjectPath;
         public int? ObjectIndex;
         public Dictionary<string, object> Input;

@@ -103,43 +103,43 @@ static string ResolveFbs(string given)
 static void PrintSummary(JsonObject root)
 {
     if (root == null) return;
-    Console.WriteLine("version=" + AsText(root["version"]));
+    Console.WriteLine("format_version=" + AsText(root["format_version"]));
 
-    if (root["map_terrain"] is JsonObject map)
+    if (root["terrain"] is JsonObject map)
     {
-        var size = map["size"] as JsonObject;
+        var size = map["bounds"] as JsonObject;
         Console.WriteLine(
             $"map {AsText(size?["width"])}x{AsText(size?["height"])} " +
             $"playable={AsText(size?["playable_width"])}x{AsText(size?["playable_height"])} " +
-            $"tiles={Count(map["tiles"])} attrs={Count(map["attributes"])} val1={AsText(map["val1"])} val2={AsText(map["val2"])}");
+            $"cell_terrain_bits={Count(map["cell_terrain_bits"])} terrain_layers={Count(map["terrain_layers"])} default_ground_type={AsText(map["default_ground_type"])} full_visibility={AsText(map["full_visibility"])}");
     }
 
-    if (root["stage_metadata"] is JsonObject meta)
-        Console.WriteLine($"metadata round_limit={AsText(meta["round_limit"])} targets={Count(meta["targets"])}");
+    if (root["mission"] is JsonObject meta)
+        Console.WriteLine($"metadata turn_limit={AsText(meta["turn_limit"])} objectives={Count(meta["objectives"])}");
 
-    if (root["battle_info"] is JsonObject battle)
-        Console.WriteLine($"battle field_0={AsText(battle["field_0"])} reinforce={Count(battle["reinforce_points"])}");
+    if (root["deployment"] is JsonObject battle)
+        Console.WriteLine($"deployment unknown_0={AsText(battle["unknown_0"])} deployment_points={Count(battle["deployment_points"])}");
 
-    if (root["faction_info"] is JsonObject fac)
-        Console.WriteLine($"factions={Count(fac["factions"])} cards={Count(fac["faction_cards"])} limits={Count(fac["faction_limits"])} ver={AsText(fac["version"])}");
+    if (root["faction_roster"] is JsonObject fac)
+        Console.WriteLine($"factions={Count(fac["factions"])}");
 
-    if (root["trigger_info"] is JsonObject trig)
-        Console.WriteLine($"triggers events={Count(trig["events"])} actions={Count(trig["actions"])} nodes={Count(trig["triggers"])}");
+    if (root["map_state"] is JsonObject trig)
+        Console.WriteLine($"triggers events={Count(trig["cell_states"])} unlock_rects={Count(trig["unlock_rects"])} provinces={Count(trig["provinces"])}");
 
-    if (root["ai_info"] is JsonObject ai)
-        Console.WriteLine($"ai agents={Count(ai["agents"])} behaviors={Count(ai["behaviors"])} routes={Count(ai["routes"])} faction_id={AsText(ai["faction_id"])}");
+    if (root["unit_roster"] is JsonObject ai)
+        Console.WriteLine($"ai units={Count(ai["units"])} script_unit_groups={Count(ai["script_unit_groups"])} province_garrisons={Count(ai["province_garrisons"])} next_unit_uid={AsText(ai["next_unit_uid"])}");
 
-    if (root["region_info"] is JsonObject region)
-        Console.WriteLine($"region name={AsText(region["name"])} sub={Count(region["sub_regions"])} events_bytes={Count(region["events"])} props_bytes={Count(region["properties"])}");
+    if (root["script_state"] is JsonObject region)
+        Console.WriteLine($"region name={AsText(region["script_path"])} trigger_groups={Count(region["trigger_groups"])} events_bytes={Count(region["registered_events"])} pending_action_bytes={Count(region["pending_actions"])}");
 
-    Console.WriteLine($"stage_config={(root["stage_config"] is JsonObject sc ? sc["_type"]?.ToString() + " fields" : AsText(root["stage_config"]))}");
-    Console.WriteLine($"decal_info={Describe(root["decal_info"])} view_boundary={Describe(root["view_boundary"])}");
+    Console.WriteLine($"reinforcement_state={(root["reinforcement_state"] is JsonObject sc ? sc["_type"]?.ToString() + " fields" : AsText(root["reinforcement_state"]))}");
+    Console.WriteLine($"weather_schedule={Describe(root["weather_schedule"])} player_general_roster={Describe(root["player_general_roster"])}");
 
-    var rle = root["rle_metadata"];
+    var rle = root["behavior_tree_library"];
     if (rle is JsonObject pack)
         Console.WriteLine($"rle_metadata bytes={Count(pack["bytes"])} packed_json={Count(pack["packed_json"])}");
     else
-        Console.WriteLine($"rle_metadata={Describe(rle)}");
+        Console.WriteLine($"behavior_tree_library={Describe(rle)}");
 }
 
 static int Count(JsonNode n) => n switch

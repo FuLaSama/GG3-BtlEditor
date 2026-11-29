@@ -110,88 +110,88 @@ namespace BtlVerifier
 
         public static readonly Dictionary<string, Dictionary<int, FieldInfo>> Schema = new Dictionary<string, Dictionary<int, FieldInfo>>
         {
-            { "Root", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("version", "uint16") },
-                { 1, new FieldInfo("map_terrain", "MapTerrain") },
-                { 2, new FieldInfo("stage_metadata", "StageMetadata") },
-                { 3, new FieldInfo("battle_info", "BattleInfo") },
-                { 4, new FieldInfo("faction_info", "FactionInfo") },
-                { 5, new FieldInfo("trigger_info", "TriggerInfo") },
-                { 6, new FieldInfo("ai_info", "AIInfo") },
-                { 7, new FieldInfo("region_info", "RegionInfo") },
-                { 8, new FieldInfo("stage_config", "StageConfig") },
-                { 9, new FieldInfo("decal_info", "DecalInfo") },
-                { 10, new FieldInfo("rle_metadata", "vector_uint8") },
-                { 11, new FieldInfo("view_boundary", "ViewBoundary") }
+            { "BattleData", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("format_version", "uint16") },
+                { 1, new FieldInfo("terrain", "MapTerrain") },
+                { 2, new FieldInfo("mission", "MissionRules") },
+                { 3, new FieldInfo("deployment", "DeploymentSettings") },
+                { 4, new FieldInfo("faction_roster", "FactionRoster") },
+                { 5, new FieldInfo("map_state", "MapState") },
+                { 6, new FieldInfo("unit_roster", "UnitRoster") },
+                { 7, new FieldInfo("script_state", "ScriptTriggerState") },
+                { 8, new FieldInfo("reinforcement_state", "ReinforcementState") },
+                { 9, new FieldInfo("weather_schedule", "WeatherSchedule") },
+                { 10, new FieldInfo("behavior_tree_library", "vector_uint8") },
+                { 11, new FieldInfo("player_general_roster", "PlayerGeneralRoster") }
             }},
             { "MapTerrain", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("size", "Size") },
-                { 1, new FieldInfo("playable_flag", "uint8") },
-                { 2, new FieldInfo("tiles", "vector_uint16") },
-                { 3, new FieldInfo("attributes", "vector_TileAttr") },
-                { 4, new FieldInfo("fog_or_visibility", "bool") }
+                { 0, new FieldInfo("bounds", "MapBounds") },
+                { 1, new FieldInfo("default_ground_type", "uint8") },
+                { 2, new FieldInfo("cell_terrain_bits", "vector_uint16") },
+                { 3, new FieldInfo("terrain_layers", "vector_TerrainLayer") },
+                { 4, new FieldInfo("full_visibility", "bool") }
             }},
-            { "Size", new Dictionary<int, FieldInfo> {
+            { "MapBounds", new Dictionary<int, FieldInfo> {
                 { 0, new FieldInfo("width", "uint16") },
                 { 1, new FieldInfo("height", "uint16") },
-                { 2, new FieldInfo("left_margin", "uint16") },
-                { 3, new FieldInfo("top_margin", "uint16") },
+                { 2, new FieldInfo("playable_left", "uint16") },
+                { 3, new FieldInfo("playable_top", "uint16") },
                 { 4, new FieldInfo("playable_width", "uint16") },
                 { 5, new FieldInfo("playable_height", "uint16") }
             }},
-            { "StageMetadata", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("targets", "vector_StageTarget") },
-                { 1, new FieldInfo("stage_num", "uint16") }
+            { "MissionRules", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("objectives", "vector_MissionObjective") },
+                { 1, new FieldInfo("turn_limit", "uint16") }
             }},
-            { "StageTarget", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("target_type", "uint16") },
-                { 1, new FieldInfo("target_value", "int16") },
-                { 2, new FieldInfo("param1", "uint16") },
-                { 3, new FieldInfo("param2", "uint16") },
-                { 4, new FieldInfo("flag", "uint8") }
+            { "MissionObjective", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("objective_type", "uint16") },
+                { 1, new FieldInfo("objective_value", "int16") },
+                { 2, new FieldInfo("deadline_turn", "uint16") },
+                { 3, new FieldInfo("name_text_id", "uint16") },
+                { 4, new FieldInfo("completion_status", "uint8") }
             }},
-            { "BattleInfo", new Dictionary<int, FieldInfo> {
-                { 1, new FieldInfo("reinforce_points", "vector_ReinforcePoint") }
+            { "DeploymentSettings", new Dictionary<int, FieldInfo> {
+                { 1, new FieldInfo("deployment_points", "vector_DeploymentPoint") }
             }},
-            { "ReinforcePoint", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("cell_idx", "uint16") },
-                { 1, new FieldInfo("faction_id", "uint8") },
-                { 2, new FieldInfo("is_key_unit", "bool") },
-                { 3, new FieldInfo("flag", "uint8") }
+            { "DeploymentPoint", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("cell_index", "uint16") },
+                { 1, new FieldInfo("spawn_facing", "uint8") },
+                { 2, new FieldInfo("force_navy_only", "bool") },
+                { 3, new FieldInfo("allowed_unit_branch", "uint8") }
             }},
-            { "FactionInfo", new Dictionary<int, FieldInfo> {
+            { "FactionRoster", new Dictionary<int, FieldInfo> {
                 { 0, new FieldInfo("factions", "vector_Faction") },
                 { 1, new FieldInfo("faction_cards", "vector_FactionCardsRelation") },
                 { 2, new FieldInfo("version", "uint16") },
                 { 3, new FieldInfo("faction_limits", "vector_FactionLimitsRelation") }
             }},
             { "Faction", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("info", "FactionMetadata") },
-                { 1, new FieldInfo("tiles", "vector_uint8") },
-                { 2, new FieldInfo("forces", "vector_FactionForceEntry") },
-                { 3, new FieldInfo("assignments", "vector_FactionAssignEntry") },
-                { 4, new FieldInfo("detail_config", "FactionDetailConfig") },
-                { 5, new FieldInfo("targets", "vector_FactionTargetEntry") },
-                { 6, new FieldInfo("stage_num", "FactionStageNum") },
-                { 7, new FieldInfo("status", "uint8") },
-                { 8, new FieldInfo("config_ref", "uint16") },
-                { 9, new FieldInfo("general_flag", "uint8") }
+                { 0, new FieldInfo("info", "FactionProfile") },
+                { 1, new FieldInfo("branch_tech_levels", "vector_uint8") },
+                { 2, new FieldInfo("special_units", "vector_FactionSpecialUnit") },
+                { 3, new FieldInfo("card_cooldowns", "vector_CardCooldown") },
+                { 4, new FieldInfo("runtime_state", "FactionRuntimeState") },
+                { 5, new FieldInfo("hostility_weights", "vector_FactionHostility") },
+                { 6, new FieldInfo("behavior_tree", "FactionBehaviorTree") },
+                { 7, new FieldInfo("legion_research_level", "uint8") },
+                { 8, new FieldInfo("strategy_group_id", "uint16") },
+                { 9, new FieldInfo("strategic_ai_style", "uint8") }
             }},
-            { "FactionMetadata", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("faction_id", "uint16") },
+            { "FactionProfile", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("faction_slot", "uint16") },
                 { 1, new FieldInfo("country_id", "uint16") },
-                { 2, new FieldInfo("camp", "uint8") },
+                { 2, new FieldInfo("camp_id", "uint8") },
                 { 3, new FieldInfo("is_ai", "uint8") },
-                { 4, new FieldInfo("general_limit", "uint8") },
-                { 5, new FieldInfo("align_1", "uint8") },
-                { 6, new FieldInfo("initial_gold", "uint32") },
-                { 7, new FieldInfo("initial_tech", "uint32") },
-                { 8, new FieldInfo("income_modifier", "float") },
-                { 9, new FieldInfo("damage_modifier", "float") },
-                { 10, new FieldInfo("hp_modifier", "float") },
-                { 11, new FieldInfo("color", "uint32") },
-                { 12, new FieldInfo("align_2", "uint16") },
-                { 13, new FieldInfo("config_id", "uint16") }
+                { 4, new FieldInfo("survival_rule", "uint8") },
+                { 5, new FieldInfo("skip_in_turn_order", "uint8") },
+                { 6, new FieldInfo("gold_balance", "uint32") },
+                { 7, new FieldInfo("industry_balance", "uint32") },
+                { 8, new FieldInfo("gold_income_multiplier", "float") },
+                { 9, new FieldInfo("industry_income_multiplier", "float") },
+                { 10, new FieldInfo("unit_hp_multiplier", "float") },
+                { 11, new FieldInfo("map_color_abgr", "uint32") },
+                { 12, new FieldInfo("unknown_at_32", "uint16") },
+                { 13, new FieldInfo("linked_cell_index_plus_one", "uint16") }
             }},
             { "FactionCardsRelation", new Dictionary<int, FieldInfo> {
                 { 0, new FieldInfo("faction_id", "uint16") },
@@ -201,53 +201,53 @@ namespace BtlVerifier
                 { 0, new FieldInfo("faction_id", "uint16") },
                 { 1, new FieldInfo("limits", "vector_uint16") }
             }},
-            { "FactionForceEntry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("country_id", "uint16") },
-                { 1, new FieldInfo("strength", "uint8") },
-                { 2, new FieldInfo("flag", "uint8") }
+            { "FactionSpecialUnit", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("special_unit_id", "uint16") },
+                { 1, new FieldInfo("level", "uint8") },
+                { 2, new FieldInfo("assignment_wait", "uint8") }
             }},
-            { "FactionAssignEntry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("key_id", "uint16") },
-                { 1, new FieldInfo("value", "uint16") }
+            { "CardCooldown", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("card_id", "uint16") },
+                { 1, new FieldInfo("cooldown_turns_remaining", "uint16") }
             }},
-            { "FactionTargetEntry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("key_id", "uint16") },
-                { 1, new FieldInfo("value", "int16") }
+            { "FactionHostility", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("target_faction_slot", "uint16") },
+                { 1, new FieldInfo("hostility_weight", "int16") }
             }},
-            { "FactionArmyLimitEntry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("type_id", "uint8") },
-                { 1, new FieldInfo("limit", "uint16") }
+            { "DefeatedUnitCountByMarker", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("objective_marker", "uint8") },
+                { 1, new FieldInfo("defeated_count", "uint16") }
             }},
-            { "FactionTechBindEntry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("tech_id", "uint16") },
-                { 1, new FieldInfo("param_1", "uint16") },
-                { 2, new FieldInfo("param_2", "uint16") }
+            { "FactionBuff", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("buff_id", "uint16") },
+                { 1, new FieldInfo("remaining_ticks", "uint16") },
+                { 2, new FieldInfo("decrement_turn_slot", "uint16") }
             }},
-            { "FactionStageNum", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("stage_id", "uint16") },
-                { 1, new FieldInfo("packed_data", "vector_uint8") }
+            { "FactionBehaviorTree", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("behavior_tree_id", "uint16") },
+                { 1, new FieldInfo("task_state", "vector_uint8") }
             }},
-            { "FactionDetailConfig", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("general_pool", "vector_uint8") },
-                { 1, new FieldInfo("field_1", "uint16") },
-                { 2, new FieldInfo("tech_ids", "vector_uint16") },
-                { 3, new FieldInfo("field_3", "uint16") },
-                { 4, new FieldInfo("field_4", "uint16") },
-                { 5, new FieldInfo("army_limits", "vector_FactionArmyLimitEntry") },
-                { 6, new FieldInfo("field_6", "uint16") },
-                { 7, new FieldInfo("field_7", "uint16") },
-                { 10, new FieldInfo("field_10", "uint16") },
-                { 12, new FieldInfo("field_12", "bool") },
-                { 13, new FieldInfo("field_13", "bool") },
-                { 14, new FieldInfo("field_14", "bool") },
-                { 15, new FieldInfo("field_15", "bool") },
-                { 16, new FieldInfo("tech_binds", "vector_FactionTechBindEntry") },
-                { 19, new FieldInfo("field_19", "uint16") },
-                { 20, new FieldInfo("field_20", "uint16") },
-                { 21, new FieldInfo("general_states", "vector_uint8") },
-                { 22, new FieldInfo("field_22", "uint8") },
-                { 23, new FieldInfo("field_23", "uint8") },
-                { 24, new FieldInfo("field_24", "uint8") }
+            { "FactionRuntimeState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("general_ids", "vector_uint8") },
+                { 1, new FieldInfo("cards_played_this_strategic_turn", "uint16") },
+                { 2, new FieldInfo("strategy_override_ids", "vector_uint16") },
+                { 3, new FieldInfo("evacuated_unit_count", "uint16") },
+                { 4, new FieldInfo("defeated_unit_count", "uint16") },
+                { 5, new FieldInfo("defeated_counts_by_marker", "vector_DefeatedUnitCountByMarker") },
+                { 6, new FieldInfo("action_flags", "uint16") },
+                { 7, new FieldInfo("diplomacy_group_id", "uint16") },
+                { 10, new FieldInfo("war_entry_notice_turn", "uint16") },
+                { 12, new FieldInfo("defeat_notice_consumed", "bool") },
+                { 13, new FieldInfo("is_taking_turn", "bool") },
+                { 14, new FieldInfo("is_defeated", "bool") },
+                { 15, new FieldInfo("is_eliminated_from_strategy", "bool") },
+                { 16, new FieldInfo("active_buffs", "vector_FactionBuff") },
+                { 19, new FieldInfo("limited_recruits_used", "uint16") },
+                { 20, new FieldInfo("legion_research_progress", "uint16") },
+                { 21, new FieldInfo("front_general_slots", "vector_uint8") },
+                { 22, new FieldInfo("supply_packs_used", "uint8") },
+                { 23, new FieldInfo("forced_march_cooldown_turns", "uint8") },
+                { 24, new FieldInfo("general_dismissal_cooldown_turns", "uint8") }
             }},
             { "FactionLimits", new Dictionary<int, FieldInfo> {
                 { 0, new FieldInfo("field_0", "uint16") },
@@ -261,193 +261,193 @@ namespace BtlVerifier
                 { 3, new FieldInfo("field_3", "uint16") }
             }},
             { "Card", new Dictionary<int, FieldInfo>() },
-            { "TriggerInfo", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("events", "vector_TriggerEvent") },
-                { 1, new FieldInfo("conditions", "vector_int16") },
-                { 2, new FieldInfo("var_values", "vector_int16") },
-                { 3, new FieldInfo("var_ids", "vector_int16") },
-                { 4, new FieldInfo("actions", "vector_TriggerAction") },
-                { 5, new FieldInfo("enabled", "bool") },
-                { 6, new FieldInfo("triggers", "vector_TriggerNode") },
-                { 7, new FieldInfo("tag", "int16") }
+            { "MapState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("cell_states", "vector_CellState") },
+                { 1, new FieldInfo("encoded_evacuation_cells", "vector_int16") },
+                { 2, new FieldInfo("province_anchor_by_cell", "vector_int16") },
+                { 3, new FieldInfo("legion_label_cells", "vector_int16") },
+                { 4, new FieldInfo("unlock_rects", "vector_MapUnlockRect") },
+                { 5, new FieldInfo("provinces_enabled", "bool") },
+                { 6, new FieldInfo("provinces", "vector_StrategicProvince") },
+                { 7, new FieldInfo("last_unlocked_rect_index", "int16") }
             }},
-            { "TriggerEvent", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("tile_index", "uint16", "格子一维索引") },
-                { 1, new FieldInfo("field_1", "uint16") },
-                { 2, new FieldInfo("field_2", "bool") },
-                { 3, new FieldInfo("detail_bldg", "TriggerEventBldg", "建筑初始化子表 (Type=4时存在)") },
-                { 4, new FieldInfo("detail_fort", "TriggerEventFort", "工事/特殊区域子表 (Type=0/16/20/24时存在)") }
+            { "CellState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("cell_index", "uint16", "格子一维索引") },
+                { 1, new FieldInfo("city_name_text_id", "uint16") },
+                { 2, new FieldInfo("objective_marker", "bool") },
+                { 3, new FieldInfo("building", "Building", "建筑初始化子表 (Type=4时存在)") },
+                { 4, new FieldInfo("fortification", "Fortification", "工事/特殊区域子表 (Type=0/16/20/24时存在)") }
             }},
-            { "TriggerEventBldg", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("building_data", "BuildingData", "8字节建筑数据结构体") },
-                { 1, new FieldInfo("field_1", "TriggerEventSub1", "子表1") },
-                { 2, new FieldInfo("field_2", "TriggerEventSub2", "子表2") },
-                { 3, new FieldInfo("field_3", "TriggerEventSub3", "子表3") },
-                { 4, new FieldInfo("field_4", "TriggerEventSub4", "子表4") },
-                { 5, new FieldInfo("field_5", "TriggerEventSub5", "子表5") },
-                { 6, new FieldInfo("field_6", "uint8", "标志位/扩展参数") }
+            { "Building", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("info", "BuildingInfo", "8字节建筑数据结构体") },
+                { 1, new FieldInfo("capture_reward", "TriggerEventSub1", "子表1") },
+                { 2, new FieldInfo("spawned_unit_ai", "SpawnedUnitAiTemplate", "子表2") },
+                { 3, new FieldInfo("active_buffs", "BuildingBuff", "子表3") },
+                { 4, new FieldInfo("extra_settings", "BuildingExtraSettings", "子表4") },
+                { 5, new FieldInfo("behavior_tree", "BuildingBehaviorTree", "子表5") },
+                { 6, new FieldInfo("spawn_facing", "uint8", "标志位/扩展参数") }
             }},
-            { "TriggerEventFort", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("fort_id", "uint16", "工事ID (1=雷达,2=战壕,3=地堡,4=要塞炮,5=海岸炮)") },
-                { 1, new FieldInfo("field_1", "TriggerEventSub1", "子表1") },
-                { 2, new FieldInfo("field_2", "TriggerEventSub2", "子表2") },
-                { 3, new FieldInfo("field_3", "uint8", "标志位/扩展参数") }
+            { "Fortification", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("fort_type_id", "uint16", "工事ID (1=雷达,2=战壕,3=地堡,4=要塞炮,5=海岸炮)") },
+                { 1, new FieldInfo("construction_turn_slot", "TriggerEventSub1", "子表1") },
+                { 2, new FieldInfo("construction_turns_remaining", "SpawnedUnitAiTemplate", "子表2") },
+                { 3, new FieldInfo("sprite_facing", "uint8", "标志位/扩展参数") }
             }},
             { "TriggerEventSub1", new Dictionary<int, FieldInfo>() },
-            { "TriggerEventSub2", new Dictionary<int, FieldInfo>() },
-            { "TriggerEventSub3", new Dictionary<int, FieldInfo>() },
-            { "TriggerEventSub4", new Dictionary<int, FieldInfo>() },
-            { "TriggerEventSub5", new Dictionary<int, FieldInfo>() },
-            { "BuildingData", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("flag", "uint16", "状态/激活标志位 (恒为1)") },
-                { 1, new FieldInfo("building_id", "uint16", "建筑配置ID (BuildingSettings.json)") },
-                { 2, new FieldInfo("extra_flag", "uint8", "附加标志 (恒为1)") },
-                { 3, new FieldInfo("owner", "uint8", "初始归属势力ID") },
-                { 4, new FieldInfo("dx", "int8", "渲染偏移X") },
-                { 5, new FieldInfo("dy", "int8", "渲染偏移Y") }
+            { "SpawnedUnitAiTemplate", new Dictionary<int, FieldInfo>() },
+            { "BuildingBuff", new Dictionary<int, FieldInfo>() },
+            { "BuildingExtraSettings", new Dictionary<int, FieldInfo>() },
+            { "BuildingBehaviorTree", new Dictionary<int, FieldInfo>() },
+            { "BuildingInfo", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("owner_faction_slot", "uint16", "状态/激活标志位 (恒为1)") },
+                { 1, new FieldInfo("building_type_id", "uint16", "建筑配置ID (BuildingSettings.json)") },
+                { 2, new FieldInfo("sprite_mode", "uint8", "附加标志 (恒为1)") },
+                { 3, new FieldInfo("sprite_variant", "uint8", "初始归属势力ID") },
+                { 4, new FieldInfo("offset_x", "int8", "渲染偏移X") },
+                { 5, new FieldInfo("offset_y", "int8", "渲染偏移Y") }
             }},
-            { "TriggerNode", new Dictionary<int, FieldInfo>() },
-            { "TriggerAction", new Dictionary<int, FieldInfo>() },
-            { "AIInfo", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("agents", "vector_AIAgent") },
-                { 1, new FieldInfo("behaviors", "vector_AIBehavior") },
-                { 2, new FieldInfo("faction_id", "uint16") },
-                { 3, new FieldInfo("routes", "vector_AIRoute") }
+            { "StrategicProvince", new Dictionary<int, FieldInfo>() },
+            { "MapUnlockRect", new Dictionary<int, FieldInfo>() },
+            { "UnitRoster", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("units", "vector_Unit") },
+                { 1, new FieldInfo("script_unit_groups", "vector_ScriptUnitGroup") },
+                { 2, new FieldInfo("next_unit_uid", "uint16") },
+                { 3, new FieldInfo("province_garrisons", "vector_ProvinceGarrison") }
             }},
-            { "AIAgent", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("agent_info", "AgentInfo") },
-                { 2, new FieldInfo("field_2", "uint8") },
-                { 3, new FieldInfo("behavior", "AIAgentBehavior") },
-                { 4, new FieldInfo("field_4", "uint16") },
-                { 5, new FieldInfo("ai_target", "uint8") },
-                { 6, new FieldInfo("field_6", "uint8") },
-                { 7, new FieldInfo("faction_id_extra", "uint8") },
-                { 8, new FieldInfo("extra_table_8", "AIAgentTable8") },
-                { 10, new FieldInfo("extra_table_10", "AIAgentTable10") },
-                { 11, new FieldInfo("extra_table_11", "AIAgentTable11") },
-                { 12, new FieldInfo("extra_table_12", "AIAgentTable12") },
-                { 14, new FieldInfo("field_14", "uint8") }
+            { "Unit", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("info", "UnitInfo") },
+                { 2, new FieldInfo("objective_marker", "uint8") },
+                { 3, new FieldInfo("ai_behavior", "UnitAiBehavior") },
+                { 4, new FieldInfo("reinforcement_registration_turn", "uint16") },
+                { 5, new FieldInfo("base_morale", "uint8") },
+                { 6, new FieldInfo("morale_recovery_turns_remaining", "uint8") },
+                { 7, new FieldInfo("unit_flags", "uint8") },
+                { 8, new FieldInfo("runtime_state", "UnitRuntimeState") },
+                { 10, new FieldInfo("special_unit", "AttachedSpecialUnit") },
+                { 11, new FieldInfo("general", "GeneralState") },
+                { 12, new FieldInfo("behavior_tree", "UnitBehaviorTree") },
+                { 14, new FieldInfo("defeat_drop_reward_id", "uint8") }
             }},
-            { "AIAgentBehavior", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("field_0", "uint8") },
-                { 1, new FieldInfo("field_1", "uint16") },
-                { 2, new FieldInfo("field_2", "int16") },
-                { 3, new FieldInfo("field_3", "uint8") },
-                { 4, new FieldInfo("field_4", "uint8") },
-                { 5, new FieldInfo("field_5", "uint16") },
-                { 6, new FieldInfo("field_6", "int16") }
+            { "UnitAiBehavior", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("ai_style", "uint8") },
+                { 1, new FieldInfo("score_bias", "uint16") },
+                { 2, new FieldInfo("target_cell_index", "int16") },
+                { 3, new FieldInfo("movement_restriction", "uint8") },
+                { 4, new FieldInfo("guard_radius", "uint8") },
+                { 5, new FieldInfo("target_unit_uid", "uint16") },
+                { 6, new FieldInfo("guard_cell_index", "int16") }
             }},
-            { "AIAgentTable8", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("field_0", "uint8") },
-                { 1, new FieldInfo("field_1", "uint8") },
-                { 2, new FieldInfo("binds", "vector_Table8Entry") },
-                { 3, new FieldInfo("field_3", "uint8") },
-                { 4, new FieldInfo("field_4", "uint8") },
-                { 5, new FieldInfo("field_5", "int32") },
-                { 6, new FieldInfo("field_6", "uint8") },
-                { 7, new FieldInfo("field_7", "int16") }
+            { "UnitRuntimeState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("move_path_cell_count", "uint8") },
+                { 1, new FieldInfo("upgrade_count", "uint8") },
+                { 2, new FieldInfo("active_buffs", "vector_UnitBuff") },
+                { 3, new FieldInfo("extra_actions_this_turn", "uint8") },
+                { 4, new FieldInfo("carrier_sortie_points", "uint8") },
+                { 5, new FieldInfo("aircraft_types_used_mask", "int32") },
+                { 6, new FieldInfo("action_flags", "uint8") },
+                { 7, new FieldInfo("redeploy_origin_cell_index", "int16") }
             }},
-            { "Table8Entry", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("config_id", "uint16") },
-                { 1, new FieldInfo("param_1", "uint16") },
-                { 2, new FieldInfo("param_2", "uint16") }
+            { "UnitBuff", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("buff_id", "uint16") },
+                { 1, new FieldInfo("remaining_ticks", "uint16") },
+                { 2, new FieldInfo("decrement_turn_slot", "uint16") }
             }},
-            { "AIAgentTable10", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("field_0", "uint16") },
-                { 1, new FieldInfo("field_1", "uint8") },
-                { 2, new FieldInfo("field_2", "uint16") },
-                { 3, new FieldInfo("field_3", "uint16") },
-                { 4, new FieldInfo("field_4", "uint16") },
-                { 5, new FieldInfo("field_5", "uint16") }
+            { "AttachedSpecialUnit", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("special_unit_id", "uint16") },
+                { 1, new FieldInfo("level", "uint8") },
+                { 2, new FieldInfo("hp", "uint16") },
+                { 3, new FieldInfo("max_hp", "uint16") },
+                { 4, new FieldInfo("base_hp_percent", "uint16") },
+                { 5, new FieldInfo("promotion_flags", "uint16") }
             }},
-            { "AIAgentTable11", new Dictionary<int, FieldInfo> {
+            { "GeneralState", new Dictionary<int, FieldInfo> {
                 { 0, new FieldInfo("general_id", "uint16") },
-                { 1, new FieldInfo("is_active", "bool") },
-                { 2, new FieldInfo("param_2", "uint8") }
+                { 1, new FieldInfo("is_appointed", "bool") },
+                { 2, new FieldInfo("promotion_level_id", "uint8") }
             }},
-            { "AIAgentTable12", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("field_0", "uint16") },
-                { 1, new FieldInfo("cells", "vector_uint8") }
+            { "UnitBehaviorTree", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("behavior_tree_id", "uint16") },
+                { 1, new FieldInfo("task_state", "vector_uint8") }
             }},
-            { "AIBehavior", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("flag", "uint16") },
-                { 1, new FieldInfo("params", "vector_uint16") }
+            { "ScriptUnitGroup", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("group_id", "uint16") },
+                { 1, new FieldInfo("member_unit_uids", "vector_uint16") }
             }},
-            { "AIRoute", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("flag", "uint16") },
-                { 1, new FieldInfo("cells", "vector_uint16") }
+            { "ProvinceGarrison", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("province_anchor_cell_index", "uint16") },
+                { 1, new FieldInfo("member_unit_uids", "vector_uint16") }
             }},
-            { "RegionInfo", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("name", "string") },
-                { 1, new FieldInfo("sub_regions", "vector_SubRegion") },
-                { 2, new FieldInfo("events", "vector_uint8") },
-                { 3, new FieldInfo("properties", "vector_uint8") }
+            { "ScriptTriggerState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("script_path", "string") },
+                { 1, new FieldInfo("trigger_groups", "vector_ScriptTriggerGroup") },
+                { 2, new FieldInfo("registered_events", "vector_uint8") },
+                { 3, new FieldInfo("pending_actions", "vector_uint8") }
             }},
-            { "SubRegion", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("id", "uint16") },
-                { 1, new FieldInfo("name", "string") },
-                { 2, new FieldInfo("flag", "bool") }
+            { "ScriptTriggerGroup", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("group_id", "uint16") },
+                { 1, new FieldInfo("callback_name", "string") },
+                { 2, new FieldInfo("is_armed", "bool") }
             }},
-            { "StageConfig", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("faction_cards", "vector_FactionCards") },
-                { 1, new FieldInfo("faction_limits", "vector_FactionLimits") },
-                { 2, new FieldInfo("tech_upgrades", "vector_TechUpgrade") },
-                { 3, new FieldInfo("generals_diplomacy", "vector_Diplomacy") },
-                { 5, new FieldInfo("cities_status", "vector_CityStatus") },
-                { 6, new FieldInfo("harbors_status", "vector_HarborStatus") },
-                { 7, new FieldInfo("disabled_skills", "vector_uint16") }
+            { "ReinforcementState", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("unit_orders_by_cell", "vector_FactionCards") },
+                { 1, new FieldInfo("unit_orders_by_faction", "vector_FactionLimits") },
+                { 2, new FieldInfo("card_orders_by_faction", "vector_TechUpgrade") },
+                { 3, new FieldInfo("purchasable_reinforcements", "vector_Diplomacy") },
+                { 5, new FieldInfo("air_orders_by_airfield", "vector_AirfieldSupportOrder") },
+                { 6, new FieldInfo("air_orders_by_faction", "vector_FactionAirSupportOrder") },
+                { 7, new FieldInfo("used_discount_medal_ids", "vector_uint16") }
             }},
             { "TechUpgrade", new Dictionary<int, FieldInfo>() },
             { "Diplomacy", new Dictionary<int, FieldInfo>() },
-            { "CityStatus", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("x", "uint16") },
-                { 1, new FieldInfo("owner", "uint16") },
-                { 2, new FieldInfo("y", "uint16") },
-                { 3, new FieldInfo("level", "uint16") }
+            { "AirfieldSupportOrder", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("aircraft_type", "uint16") },
+                { 1, new FieldInfo("airfield_cell_index", "uint16") },
+                { 2, new FieldInfo("faction_slot", "uint16") },
+                { 3, new FieldInfo("scheduled_turn", "uint16") }
             }},
-            { "HarborStatus", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("x", "uint16") },
-                { 1, new FieldInfo("owner", "uint16") },
-                { 2, new FieldInfo("y", "uint16") },
-                { 3, new FieldInfo("level", "uint16") }
+            { "FactionAirSupportOrder", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("aircraft_type", "uint16") },
+                { 1, new FieldInfo("airfield_cell_index", "uint16") },
+                { 2, new FieldInfo("faction_slot", "uint16") },
+                { 3, new FieldInfo("scheduled_turn", "uint16") }
             }},
-            { "DecalInfo", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("decals", "vector_Decal") }
+            { "WeatherSchedule", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("periods", "vector_WeatherPeriod") }
             }},
-            { "Decal", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("decal_type", "uint8") },
-                { 1, new FieldInfo("x", "uint16") },
-                { 2, new FieldInfo("y", "uint16") }
+            { "WeatherPeriod", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("weather_type", "uint8") },
+                { 1, new FieldInfo("start_turn", "uint16") },
+                { 2, new FieldInfo("duration_turns", "uint16") }
             }},
-            { "ViewBoundary", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("boundary_id", "uint16") }
+            { "PlayerGeneralRoster", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("generals", "uint16") }
             }},
-            { "AgentInfo", new Dictionary<int, FieldInfo> {
-                { 0, new FieldInfo("cell_idx", "uint16") },
-                { 1, new FieldInfo("faction_id", "uint16") },
-                { 2, new FieldInfo("agent_id", "uint16") },
-                { 3, new FieldInfo("unit_id", "uint16") },
-                { 4, new FieldInfo("stack_count", "uint16") },
-                { 5, new FieldInfo("val5", "uint16") },
+            { "UnitInfo", new Dictionary<int, FieldInfo> {
+                { 0, new FieldInfo("cell_index", "uint16") },
+                { 1, new FieldInfo("faction_slot", "uint16") },
+                { 2, new FieldInfo("unit_uid", "uint16") },
+                { 3, new FieldInfo("unit_type_id", "uint16") },
+                { 4, new FieldInfo("level_and_formation", "uint16") },
+                { 5, new FieldInfo("facing_and_move_points", "uint16") },
                 { 6, new FieldInfo("hp", "uint16") },
                 { 7, new FieldInfo("max_hp", "uint16") },
-                { 8, new FieldInfo("val8", "uint16") },
-                { 9, new FieldInfo("val9", "uint16") }
+                { 8, new FieldInfo("base_hp_percent", "uint16") },
+                { 9, new FieldInfo("upgrade_experience", "uint16") }
             }}
         };
 
         private static readonly HashSet<string> TableTypes = new HashSet<string>
         {
-            "Root", "MapTerrain", "StageMetadata", "BattleInfo", "ReinforcePoint", "FactionInfo",
-            "TriggerInfo", "TriggerEvent", "TriggerEventBldg", "TriggerEventFort", "TriggerNode", "TriggerAction", "AIInfo", "AIAgent", "AIBehavior",
-            "AIRoute", "RegionInfo", "SubRegion", "StageConfig", "DecalInfo", "ViewBoundary",
-            "StageTarget", "Faction", "Card", "FactionCards", "FactionLimits",
-            "TechUpgrade", "Diplomacy", "CityStatus", "HarborStatus", "Decal",
-            "TriggerEventSub1", "TriggerEventSub2", "TriggerEventSub3", "TriggerEventSub4", "TriggerEventSub5",
+            "BattleData", "MapTerrain", "MissionRules", "DeploymentSettings", "DeploymentPoint", "FactionRoster",
+            "MapState", "CellState", "Building", "Fortification", "StrategicProvince", "MapUnlockRect", "UnitRoster", "Unit", "ScriptUnitGroup",
+            "ProvinceGarrison", "ScriptTriggerState", "ScriptTriggerGroup", "ReinforcementState", "WeatherSchedule", "PlayerGeneralRoster",
+            "MissionObjective", "Faction", "Card", "FactionCards", "FactionLimits",
+            "TechUpgrade", "Diplomacy", "AirfieldSupportOrder", "FactionAirSupportOrder", "WeatherPeriod",
+            "TriggerEventSub1", "SpawnedUnitAiTemplate", "BuildingBuff", "BuildingExtraSettings", "BuildingBehaviorTree",
             "FactionCardsRelation", "FactionLimitsRelation",
-            "FactionForceEntry", "FactionAssignEntry", "FactionTargetEntry",
-            "FactionArmyLimitEntry", "FactionTechBindEntry", "FactionStageNum", "FactionDetailConfig",
-            "AIAgentBehavior", "AIAgentTable8", "Table8Entry", "AIAgentTable10", "AIAgentTable11", "AIAgentTable12"
+            "FactionSpecialUnit", "CardCooldown", "FactionHostility",
+            "DefeatedUnitCountByMarker", "FactionBuff", "FactionBehaviorTree", "FactionRuntimeState",
+            "UnitAiBehavior", "UnitRuntimeState", "UnitBuff", "AttachedSpecialUnit", "GeneralState", "UnitBehaviorTree"
         };
         
         public static bool UseDynamic = true;
@@ -671,7 +671,7 @@ namespace BtlVerifier
                 return DynamicStructTypes.Contains(type);
             }
             // 静态回退：兼容旧硬编码
-            return type == "Size" || type == "AgentInfo" || type == "FactionMetadata" || type == "TileAttr" || type == "TriggerAction" || type == "BuildingData";
+            return type == "MapBounds" || type == "UnitInfo" || type == "FactionProfile" || type == "TerrainLayer" || type == "MapUnlockRect" || type == "BuildingInfo";
         }
 
         /// <summary>
@@ -733,7 +733,7 @@ namespace BtlVerifier
 
         /// <summary>
         /// 从 _Enum_XXX 伪结构体中查找枚举值描述。
-        /// 例如 GetEnumDescription("_Enum_AITargetType", 2, "未知") 会查找 type_2 字段的注释。
+        /// 例如 GetEnumDescription("_Enum_ObjectiveMarker", 2, "未知") 会查找 type_2 字段的注释。
         /// </summary>
         public static string GetEnumDescription(string enumStructName, int value, string defaultDesc = "")
         {

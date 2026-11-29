@@ -209,7 +209,7 @@ namespace BtlCore.Fb
             /// </summary>
             static int[] ChildCreateOrder(string context, int numSlots)
             {
-                if (string.Equals(context, "Root", StringComparison.Ordinal))
+                if (context is "BattleData" or "Root")
                     return RootChildCreateOrder(numSlots);
                 var ids = new int[numSlots];
                 for (int i = 0; i < numSlots; i++) ids[i] = i;
@@ -222,7 +222,7 @@ namespace BtlCore.Fb
             /// </summary>
             static int[] FieldAddOrder(string context, int numSlots)
             {
-                if (string.Equals(context, "Root", StringComparison.Ordinal))
+                if (context is "BattleData" or "Root")
                     return RootFieldAddOrder(numSlots);
                 var ids = new int[numSlots];
                 for (int i = 0; i < numSlots; i++) ids[i] = numSlots - 1 - i;

@@ -1,5 +1,7 @@
 # 公共字段目录
 
+按结构和编号查阅 [BTL 字段新旧名对照](../../docs/BTL字段命名.md)。
+
 `unit.json` 覆盖部队基础字段、行为、将领及特种配置；`site.json` 覆盖建筑、工事及相关事件字段。XML 表单、列表列及 Lua 具名对象使用同一份定义。物理类型和结构体布局仍从当前文档的 schema 取得。
 
 ## 研究结论如何落地
@@ -13,7 +15,7 @@
 - `confidence`：`confirmed`（已确认）、`tentative`（暂定）、`unknown`（用途未知，默认）。这是语义研究记录，不参与物理类型推断或强制导出判断。
 - `note`：解释当前映射及不确定性。
 
-本轮条目沿用旧编辑器映射，以暂定或未知标注，没有把自动测试通过当作游戏内研究确认。`building.flag` 的原界面名称与 schema 注释存在不确定性，因此保留行为并记录依据。
+本轮条目沿用旧编辑器映射，以暂定或未知标注，没有把自动测试通过当作游戏内研究确认。`building.owner_faction_slot` 的原界面名称与 schema 注释存在不确定性，因此保留行为并记录依据。
 
 用户覆盖写在 `EditorLayout.user`，其 `layout.xml` 添加 `<fields src="fields.json"/>`。覆盖以 ID 为单位替换整项定义，其他定义保留。例如，修订将领 ID 的说明：
 
@@ -23,8 +25,8 @@
   "revision": "research.general.2",
   "fields": [
     {
-      "id": "unit.general.id",
-      "owner": "AIAgent",
+      "id": "unit.general.general_id",
+      "owner": "Unit",
       "parent": "unit.general",
       "path": "/0",
       "confidence": "tentative",
@@ -39,15 +41,15 @@
 
 ## XML 和 Lua 的使用方式
 
-XML 字段写 `field="unit.general.id"`，存在开关写 `field="unit.general"`，列表列也支持 `field`。字段不能同时声明原始 `bind`、`type`、位段或 `action`；列表列不能同时声明 `bind`。可选配置的显示依赖仍用 `when`，标签和控件类型仍留在 XML。
+XML 字段写 `field="unit.general.general_id"`，存在开关写 `field="unit.general"`，列表列也支持 `field`。字段不能同时声明原始 `bind`、`type`、位段或 `action`；列表列不能同时声明 `bind`。可选配置的显示依赖仍用 `when`，标签和控件类型仍留在 XML。
 
 Lua 工具继续使用现有对象 API：
 
 ```lua
 unit.general = {}          -- 启用空配置，保留已有的未知成员
-unit.general.id = 0        -- 显式写入零
-unit.general.active = false -- 显式写入 false
-unit.general.active = nil -- 删除这个标量槽，保留配置和其他成员
+unit.general.general_id = 0        -- 显式写入零
+unit.general.is_appointed = false -- 显式写入 false
+unit.general.is_appointed = nil -- 删除这个标量槽，保留配置和其他成员
 unit.general = nil         -- 明确删除整组配置
 ```
 

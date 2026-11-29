@@ -21,7 +21,7 @@ namespace BtlVerifier
     public class MainForm : Form
     {
         private byte[] _fileData;
-        private StageModel _stage;
+        private BattleDataModel _stage;
         private int _selectedCellIndex = -1;
         private List<DisasmItem> _disasmItems;
         private string[] _disasmLines;
@@ -1007,10 +1007,10 @@ namespace BtlVerifier
                 if (cell.Unit != null)
                 {
                     sb.AppendLine($"  - AIAgent 表物理偏移 (Offset): 0x{cell.UnitTableFileOffset:X}");
-                    sb.AppendLine($"  - 部署部队 ID     (Unit ID): {cell.Unit.UnitId}");
-                    sb.AppendLine($"  - 所属势力 Faction (Faction): {cell.Unit.FactionId}");
+                    sb.AppendLine($"  - 部署部队 ID     (Unit ID): {cell.Unit.UnitTypeId}");
+                    sb.AppendLine($"  - 所属势力 Faction (Faction): {cell.Unit.FactionSlot}");
                     sb.AppendLine($"  - 将领 ID        (General) : {(cell.Unit.GeneralId == 65535 ? "无将领" : cell.Unit.GeneralId.ToString())}");
-                    sb.AppendLine($"  - 编队数量       (Stacks)  : {cell.Unit.StackCount}");
+                    sb.AppendLine($"  - 编制层数配置编号  : {cell.Unit.FormationSizeId}");
                     sb.AppendLine($"  - 生命值状况     (HP)      : {cell.Unit.HP} / {cell.Unit.MaxHP}");
                 }
                 else
@@ -1021,12 +1021,12 @@ namespace BtlVerifier
 
                 // 增员部署点段展示
                 sb.AppendLine($"【增员部队部署点】 (ReinforcePoint Table - 橙色高亮)");
-                ReinforcePointModel cellRP = null;
-                if (_stage.BattleInfo?.ReinforcePoints != null)
+                DeploymentPointModel cellRP = null;
+                if (_stage.Deployment?.DeploymentPoints != null)
                 {
-                    foreach (var rp in _stage.BattleInfo.ReinforcePoints)
+                    foreach (DeploymentPointModel rp in _stage.Deployment.DeploymentPoints)
                     {
-                        if (rp.CellIdx == cell.Index)
+                        if (rp.CellIndex == cell.Index)
                         {
                             cellRP = rp;
                             break;
@@ -1037,9 +1037,9 @@ namespace BtlVerifier
                 if (cellRP != null)
                 {
                     sb.AppendLine($"  - 部署点绝对物理偏移 (Offset): 0x{cellRP.Offset:X}");
-                    sb.AppendLine($"  - 允许增员的阵营 ID (Faction) : {cellRP.FactionId}");
-                    sb.AppendLine($"  - 关键增员部署点    (Is Key)  : {(cellRP.IsKeyUnit ? "是 ★ (红圈/绿圈限制目标)" : "否")}");
-                    sb.AppendLine($"  - 部署点附加标志    (Flag)    : {cellRP.Flag}");
+                    sb.AppendLine($"  - 投放朝向 (spawn_facing) : {cellRP.SpawnFacing}");
+                    sb.AppendLine($"  - 仅限海军 (force_navy_only)  : {(cellRP.ForceNavyOnly ? "是" : "否")}");
+                    sb.AppendLine($"  - 允许的兵种大类 (allowed_unit_branch)    : {cellRP.AllowedUnitBranch}");
                 }
                 else
                 {
@@ -1134,7 +1134,7 @@ namespace BtlVerifier
         private const int EM_GETFIRSTVISIBLELINE = 0x00CE;
         private const int EM_LINESCROLL = 0x00B6;
 
-        private void LoadDisasmView(byte[] data, StageModel stage)
+        private void LoadDisasmView(byte[] data, BattleDataModel stage)
         {
             _disasmItems = BtlBridge.GenerateDisasm(data, stage);
 
@@ -2064,10 +2064,10 @@ namespace BtlVerifier
                     {
                         var lvi = new ListViewItem(count.ToString());
                         lvi.SubItems.Add($"({cell.X}, {cell.Y})");
-                        lvi.SubItems.Add(cell.Unit.UnitId.ToString());
-                        lvi.SubItems.Add(GetUnitTypeName(cell.Unit.UnitId));
+                        lvi.SubItems.Add(cell.Unit.UnitTypeId.ToString());
+                        lvi.SubItems.Add(GetUnitTypeName(cell.Unit.UnitTypeId));
                         lvi.SubItems.Add($"{cell.Unit.HP}/{cell.Unit.MaxHP}");
-                        lvi.SubItems.Add(cell.Unit.FactionId.ToString());
+                        lvi.SubItems.Add(cell.Unit.FactionSlot.ToString());
                         lvi.SubItems.Add(cell.Unit.GeneralId == 65535 ? "无将领" : cell.Unit.GeneralId.ToString());
                         lvi.Tag = cell.Index;
                         
@@ -2206,33 +2206,33 @@ namespace BtlVerifier
                 lvDirectory.Columns.Add("No.", 40);
                 lvDirectory.Columns.Add("坐标", 70);
                 lvDirectory.Columns.Add("格子索引", 80);
-                lvDirectory.Columns.Add("增员阵营", 80);
-                lvDirectory.Columns.Add("关键增兵", 80);
-                lvDirectory.Columns.Add("附加标志", 80);
+                lvDirectory.Columns.Add("投放朝向", 80);
+                lvDirectory.Columns.Add("仅限海军", 80);
+                lvDirectory.Columns.Add("允许兵种", 80);
                 lvDirectory.Columns.Add("物理偏移", 95);
 
                 int count = 0;
-                if (_stage.BattleInfo?.ReinforcePoints != null)
+                if (_stage.Deployment?.DeploymentPoints != null)
                 {
-                    foreach (var rp in _stage.BattleInfo.ReinforcePoints)
+                    foreach (DeploymentPointModel rp in _stage.Deployment.DeploymentPoints)
                     {
                         var lvi = new ListViewItem(count.ToString());
                         int x = 0, y = 0;
-                        if (rp.CellIdx < _stage.Cells.Count)
+                        if (rp.CellIndex >= 0 && rp.CellIndex < _stage.Cells.Count)
                         {
-                            var cell = _stage.Cells[rp.CellIdx];
+                            var cell = _stage.Cells[rp.CellIndex];
                             x = cell.X;
                             y = cell.Y;
                         }
                         lvi.SubItems.Add($"({x}, {y})");
-                        lvi.SubItems.Add(rp.CellIdx.ToString());
-                        lvi.SubItems.Add(rp.FactionId.ToString());
-                        lvi.SubItems.Add(rp.IsKeyUnit ? "是 ★" : "否");
-                        lvi.SubItems.Add(rp.Flag.ToString());
+                        lvi.SubItems.Add(rp.CellIndex.ToString());
+                        lvi.SubItems.Add(rp.SpawnFacing.ToString());
+                        lvi.SubItems.Add(rp.ForceNavyOnly ? "是 ★" : "否");
+                        lvi.SubItems.Add(rp.AllowedUnitBranch.ToString());
                         lvi.SubItems.Add(rp.Offset != 0 ? $"0x{rp.Offset:X}" : "0x0");
-                        lvi.Tag = (int)rp.CellIdx;
+                        lvi.Tag = (int)rp.CellIndex;
 
-                        if (rp.CellIdx == _selectedCellIndex)
+                        if (rp.CellIndex == _selectedCellIndex)
                         {
                             lvi.Selected = true;
                         }
@@ -2285,8 +2285,8 @@ namespace BtlVerifier
                     {
                         var lvi = new ListViewItem("部队");
                         lvi.SubItems.Add($"({cell.X}, {cell.Y})");
-                        lvi.SubItems.Add(GetUnitTypeName(cell.Unit.UnitId));
-                        lvi.SubItems.Add($"HP: {cell.Unit.HP}/{cell.Unit.MaxHP} [阵营 {cell.Unit.FactionId}]");
+                        lvi.SubItems.Add(GetUnitTypeName(cell.Unit.UnitTypeId));
+                        lvi.SubItems.Add($"HP: {cell.Unit.HP}/{cell.Unit.MaxHP} [阵营 {cell.Unit.FactionSlot}]");
                         lvi.Tag = cell.Index;
                         if (cell.Index == _selectedCellIndex) lvi.Selected = true;
                         lvDirectory.Items.Add(lvi);
@@ -2475,7 +2475,7 @@ namespace BtlVerifier
                     sb.AppendLine("================================================================================");
                     
                     sb.AppendLine("[Root Fields]");
-                    var rootSchema = BtlSchema.GetSchema("Root");
+                    var rootSchema = BtlSchema.GetSchema("BattleData");
                     foreach (var prop in rootEl.EnumerateObject())
                     {
                         if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object && prop.Value.ValueKind != System.Text.Json.JsonValueKind.Array)
@@ -2497,9 +2497,9 @@ namespace BtlVerifier
                     }
                     sb.AppendLine();
 
-                    if (rootEl.TryGetProperty("map_terrain", out var mapTerrain))
+                    if (rootEl.TryGetProperty("terrain", out var mapTerrain))
                     {
-                        sb.AppendLine("[map_terrain]");
+                        sb.AppendLine("[terrain]");
                         var mtSchema = BtlSchema.GetSchema("MapTerrain");
                         foreach (var prop in mapTerrain.EnumerateObject())
                         {
@@ -2510,10 +2510,10 @@ namespace BtlVerifier
                                 if (val.Name == prop.Name) { fi = val; found = true; break; }
                             }
 
-                            if (prop.Name == "size")
+                            if (prop.Name == "bounds")
                             {
                                 sb.AppendLine("  - size:");
-                                var sizeSchema = BtlSchema.GetSchema("Size");
+                                var sizeSchema = BtlSchema.GetSchema("MapBounds");
                                 foreach (var sizeProp in prop.Value.EnumerateObject())
                                 {
                                     BtlSchema.FieldInfo sfi = default;
@@ -2545,10 +2545,10 @@ namespace BtlVerifier
                         sb.AppendLine();
                     }
 
-                    if (rootEl.TryGetProperty("stage_metadata", out var stageMetadata))
+                    if (rootEl.TryGetProperty("mission", out var stageMetadata))
                     {
-                        sb.AppendLine("[stage_metadata]");
-                        var smSchema = BtlSchema.GetSchema("StageMetadata");
+                        sb.AppendLine("[mission]");
+                        var smSchema = BtlSchema.GetSchema("MissionRules");
                         foreach (var prop in stageMetadata.EnumerateObject())
                         {
                             if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object && prop.Value.ValueKind != System.Text.Json.JsonValueKind.Array)
@@ -2571,10 +2571,10 @@ namespace BtlVerifier
                         sb.AppendLine();
                     }
 
-                    if (rootEl.TryGetProperty("faction_info", out var factionInfo))
+                    if (rootEl.TryGetProperty("faction_roster", out var factionInfo))
                     {
-                        sb.AppendLine("[faction_info]");
-                        var fiSchema = BtlSchema.GetSchema("FactionInfo");
+                        sb.AppendLine("[faction_roster]");
+                        var fiSchema = BtlSchema.GetSchema("FactionRoster");
                         foreach (var prop in factionInfo.EnumerateObject())
                         {
                             if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object && prop.Value.ValueKind != System.Text.Json.JsonValueKind.Array)
@@ -2602,7 +2602,7 @@ namespace BtlVerifier
                     sb.AppendLine("================================================================================");
                     sb.AppendLine("                           阵 营 势 力 定 义 (Factions)");
                     sb.AppendLine("================================================================================");
-                    if (rootEl.TryGetProperty("faction_info", out var fiObj) && fiObj.TryGetProperty("factions", out var factionsArr) && factionsArr.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    if (rootEl.TryGetProperty("faction_roster", out var fiObj) && fiObj.TryGetProperty("factions", out var factionsArr) && factionsArr.ValueKind == System.Text.Json.JsonValueKind.Array)
                     {
                         int fCount = factionsArr.GetArrayLength();
                         sb.AppendLine($"总共定义了 {fCount} 个阵营势力：\n");
@@ -2625,7 +2625,7 @@ namespace BtlVerifier
                     sb.AppendLine("                         阵 营 卡 牌 与 兵 力 限 制 关 联");
                     sb.AppendLine("================================================================================");
                     
-                    if (rootEl.TryGetProperty("faction_info", out var factionInfoCards))
+                    if (rootEl.TryGetProperty("faction_roster", out var factionInfoCards))
                     {
                         if (factionInfoCards.TryGetProperty("faction_cards", out var factionCards) && factionCards.ValueKind == System.Text.Json.JsonValueKind.Array)
                         {
@@ -2650,7 +2650,7 @@ namespace BtlVerifier
                     }
                     else
                     {
-                        sb.AppendLine("无 faction_info 数据。");
+                        sb.AppendLine("无 faction_roster 数据。");
                     }
                     break;
 
@@ -2658,7 +2658,7 @@ namespace BtlVerifier
                     sb.AppendLine("================================================================================");
                     sb.AppendLine("                           战 役 目 标 (Stage Targets)");
                     sb.AppendLine("================================================================================");
-                    if (rootEl.TryGetProperty("stage_metadata", out var metaObj) && metaObj.TryGetProperty("targets", out var targetsArr) && targetsArr.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    if (rootEl.TryGetProperty("mission", out var metaObj) && metaObj.TryGetProperty("objectives", out var targetsArr) && targetsArr.ValueKind == System.Text.Json.JsonValueKind.Array)
                     {
                         int tCount = targetsArr.GetArrayLength();
                         sb.AppendLine($"总共定义了 {tCount} 个战役目标：\n");
@@ -2666,7 +2666,7 @@ namespace BtlVerifier
                         {
                             var t = targetsArr[i];
                             sb.AppendLine($"[目标索引 #{i}]");
-                            sb.Append(FormatJsonElement(t, "StageTarget", "  "));
+                            sb.Append(FormatJsonElement(t, "MissionObjective", "  "));
                             sb.AppendLine("  ----------------------------------------------------------------------------");
                         }
                     }
@@ -2678,9 +2678,9 @@ namespace BtlVerifier
 
                 case 4: // 增员部署点
                     sb.AppendLine("================================================================================");
-                    sb.AppendLine("                      增 员 部 队 部 署 点 (battle_info.reinforce_points)");
+                    sb.AppendLine("                      增 员 部 队 部 署 点 (deployment.deployment_points)");
                     sb.AppendLine("================================================================================");
-                    if (rootEl.TryGetProperty("battle_info", out var biObj) && biObj.TryGetProperty("reinforce_points", out var rpArr) && rpArr.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    if (rootEl.TryGetProperty("deployment", out var biObj) && biObj.TryGetProperty("deployment_points", out var rpArr) && rpArr.ValueKind == System.Text.Json.JsonValueKind.Array)
                     {
                         int rpCount = rpArr.GetArrayLength();
                         sb.AppendLine($"总共定义了 {rpCount} 个增员部署点：\n");
@@ -2688,7 +2688,7 @@ namespace BtlVerifier
                         {
                             var rp = rpArr[i];
                             sb.AppendLine($"[部署点索引 #{i}]");
-                            sb.Append(FormatJsonElement(rp, "ReinforcePoint", "  "));
+                            sb.Append(FormatJsonElement(rp, "DeploymentPoint", "  "));
                             sb.AppendLine("  ----------------------------------------------------------------------------");
                         }
                     }
@@ -2703,34 +2703,34 @@ namespace BtlVerifier
                     sb.AppendLine("                           其 他 关 键 原 始 配 置 (Raw Json)");
                     sb.AppendLine("================================================================================");
                     
-                    if (rootEl.TryGetProperty("stage_config", out var scObj))
+                    if (rootEl.TryGetProperty("reinforcement_state", out var scObj))
                     {
-                        sb.AppendLine("【关卡全局配置 (stage_config) - JSON 预览】:");
+                        sb.AppendLine("【关卡全局配置 (reinforcement_state) - JSON 预览】:");
                         sb.AppendLine(System.Text.Json.JsonSerializer.Serialize(scObj, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                     }
                     else
                     {
-                        sb.AppendLine("无 stage_config 数据。");
+                        sb.AppendLine("无 reinforcement_state 数据。");
                     }
 
                     sb.AppendLine("\n【区域/触发器相关原始 JSON】:");
-                    if (rootEl.TryGetProperty("trigger_info", out var tiObj))
+                    if (rootEl.TryGetProperty("map_state", out var tiObj))
                     {
-                        if (tiObj.TryGetProperty("events", out var eventsArr))
+                        if (tiObj.TryGetProperty("cell_states", out var eventsArr))
                         {
                             sb.AppendLine($"- 触发器事件数量: {eventsArr.GetArrayLength()}");
                         }
-                        sb.AppendLine("\n【触发器配置 (trigger_info) - JSON 预览】:");
+                        sb.AppendLine("\n【触发器配置 (map_state) - JSON 预览】:");
                         sb.AppendLine(System.Text.Json.JsonSerializer.Serialize(tiObj, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                     }
-                    if (rootEl.TryGetProperty("region_info", out var riObj))
+                    if (rootEl.TryGetProperty("script_state", out var riObj))
                     {
-                        sb.AppendLine("\n【区域配置 (region_info) - JSON 预览】:");
+                        sb.AppendLine("\n【区域配置 (script_state) - JSON 预览】:");
                         sb.AppendLine(System.Text.Json.JsonSerializer.Serialize(riObj, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                     }
-                    if (rootEl.TryGetProperty("decal_info", out var diObj))
+                    if (rootEl.TryGetProperty("weather_schedule", out var diObj))
                     {
-                        sb.AppendLine("\n【装饰图层配置 (decal_info) - JSON 预览】:");
+                        sb.AppendLine("\n【装饰图层配置 (weather_schedule) - JSON 预览】:");
                         sb.AppendLine(System.Text.Json.JsonSerializer.Serialize(diObj, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
                     }
                     break;
@@ -3066,7 +3066,7 @@ namespace BtlVerifier
         private string GetVectorPathAndIndex(string desc, out int elementIndex)
         {
             elementIndex = 0;
-            // 匹配格式: Root.xxx[Index] 或 Root.xxx[Index].yyy
+            // 匹配格式: BattleData.xxx[Index] 或 BattleData.xxx[Index].yyy
             var match = System.Text.RegularExpressions.Regex.Match(desc, @"(Root\.[a-zA-Z0-9_\.]+?)\[(\d+)\]");
             if (match.Success)
             {
@@ -3074,7 +3074,7 @@ namespace BtlVerifier
                 return match.Groups[1].Value;
             }
             
-            // 匹配格式: Root.xxx.length 或 Root.xxx_offset
+            // 匹配格式: BattleData.xxx.length 或 BattleData.xxx_offset
             var matchVec = System.Text.RegularExpressions.Regex.Match(desc, @"(Root\.[a-zA-Z0-9_\.]+?)(?:\.length|_offset):");
             if (matchVec.Success)
             {

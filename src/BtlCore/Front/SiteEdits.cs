@@ -14,7 +14,7 @@ namespace BtlCore.Front
             var ev = BtlFrontJson.NewTable();
             FrontEdit.SetScalar(ev, 0, "u16", tile);
             var detail = BtlFrontJson.NewTable();
-            detail.F[0] = FrontEdit.StructFromFbs("BuildingData", val1, buildingId, val2, owner ?? (byte)0, dx ?? (sbyte)0, dy ?? (sbyte)0);
+            detail.F[0] = FrontEdit.StructFromFbs("BuildingInfo", val1, buildingId, val2, owner ?? (byte)0, dx ?? (sbyte)0, dy ?? (sbyte)0);
             detail.F[2] = BtlFrontJson.NewTable();
             detail.F[4] = BtlFrontJson.NewTable();
             if (field6 != null) FrontEdit.SetScalar(detail, 6, "u8", field6);

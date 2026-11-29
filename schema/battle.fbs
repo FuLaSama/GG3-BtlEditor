@@ -1,519 +1,516 @@
-// FlatBuffers Schema for Glory of Generals 3 Campaign BTL Files
-// Reconstructed from decompiled pseudo-C verifiers, getters, and notes.
-// 本文件仅作为btl字段功能的临时记录，随时会更新，取名不具有参考价值。如果发现英文名和注释不一样，就看注释的，英文名都是前期不懂的时候乱写的。
-// *星号开头表示该字段不太确定
+// 将军的荣耀 3 · BTL 格式。字段按用途命名，序列化位置由字段号和内联布局决定。
 
 namespace Btl;
 
 // FlatBuffers 结构层元数据注释（不属于任何 table/struct 的字段）
 struct _Meta {
-  entry_point:uint; // BTL 文件入口指针 (指向 Root Table 的绝对地址)
-  vtable_size:ushort; // Root Table 虚拟表大小 (字段表头长度)
-  vtable_table_size:ushort; // Root Table 实例数据区大小
+  entry_point:uint; // BTL 文件入口指针 (指向 BattleData Table 的绝对地址)
+  vtable_size:ushort; // BattleData Table 虚拟表大小 (字段表头长度)
+  vtable_table_size:ushort; // BattleData Table 实例数据区大小
 }
 
-struct Size {
+struct MapBounds {
   width:ushort; // 地图总宽度
   height:ushort; // 地图总高度
-  left_margin:ushort; // 不可玩区域左侧起点
-  top_margin:ushort; // 不可玩区域顶部起点
+  playable_left:ushort; // 可玩矩形左边界 x，包含该列
+  playable_top:ushort; // 可玩矩形上边界 y，包含该行
   playable_width:ushort; // 可玩区域宽度
   playable_height:ushort; // 可玩区域高度
 }
 
-struct TileAttr {
-  byte0:ubyte; // 地形ID
-  byte1:ubyte; // 变种ID
-  byte2:byte;  // 贴图偏移dx
-  byte3:byte;  // 贴图偏移dy
+struct TerrainLayer {
+  terrain_id:ubyte; // 地形图层的配置编号，对应 def_mapterrain.xml 的 terrain 属性，0 表示空层。
+  sprite_variant:ubyte; // 该地形图层的贴图变种序号，从 0 起，255 表示跳过绘制。
+  offset_x:byte; // 该图层在格内的水平绘制偏移，可为负。
+  offset_y:byte; // 该图层在格内的垂直绘制偏移，可为负。
 }
 
-struct Inline3 {
-  b0:ubyte; // *着火标记
-  b1:ubyte; // *火焰持续计数的递减轮转槽
-  b2:ubyte; // *剩余火焰持续计数
+struct ByteTriplet {
+  byte_0:ubyte; // 地图格的着火标志。 部队的三字节块用途待证。
+  byte_1:ubyte; // 地图格火焰的倒计时轮转槽号。 部队的三字节块用途待证。
+  byte_2:ubyte; // 地图格火焰的剩余持续计数。 部队的三字节块用途待证。
 }
 
 // 地图开放矩形，内联8字节；旧字段名保留兼容，非脚本opcode。
-struct TriggerAction {
-  action_type:ushort; // x_min：最小横坐标
-  param1:ushort; // y_min：最小纵坐标
-  x:ushort; // x_max：最大横坐标，包含边界
-  y:ushort; // y_max：最大纵坐标，包含边界
+struct MapUnlockRect {
+  min_x:ushort; // x_min：最小横坐标
+  min_y:ushort; // y_min：最小纵坐标
+  max_x:ushort; // x_max：最大横坐标，包含边界
+  max_y:ushort; // y_max：最大纵坐标，包含边界
 }
 
-struct AgentInfo {
-  cell_idx:short; // 地块ID
-  faction_id:ushort; // 归属阵营ID
-  agent_id:ushort; // 单位UID
-  unit_id:ushort; // 兵种ID
-  stack_count:ubyte; // 等级
-  unit_level:ubyte; // 编数
-  val5:ubyte; // 兵模朝向
-  move_points:ubyte; // 当前移动力
+struct UnitInfo {
+  cell_index:short; // 部队部署的战术地图格号，负值表示未指定。
+  faction_slot:ushort; // 所属势力槽，对应 FactionProfile.faction_slot。
+  unit_uid:ushort; // 本关全局部队 UID。剧情、驻军名单和联合阵线名册都用它指向具体部队。
+  unit_type_id:ushort; // 兵种配置编号，对应 ArmySettings.Id。
+  unit_level:ubyte; // 兵种等级索引，查 ArmyLevelSettings。
+  formation_size_id:ubyte; // 编制层数配置编号，查 ArmyNumberSettings。
+  facing:ubyte; // 部队模型在地图上的朝向。
+  move_points:ubyte; // 部队移动力。关卡记录初始值，存档记录剩余值。
   hp:ushort; // 当前生命值
   max_hp:ushort; // 最大生命值
-  val8:ushort; // 血率
-  val9:ushort; // 升级进度
+  base_hp_percent:ushort; // 部队基础生命容量百分比，100 为基准。
+  upgrade_experience:ushort; // 部队当前累积的升级经验。
 }
 
-struct FactionMetadata {
-  faction_id:ushort; // 战役ID
-  country_id:ushort; // 国家ID
-  camp:ubyte; // 阵营
-  is_ai:ubyte; // 是否玩家
-  general_limit:ubyte; // 战败条件
-  align_1:ubyte; // *对齐占位符
-  initial_gold:uint; // 初始金币
-  initial_tech:uint; // 初始科技
-  income_modifier:float; // 金钱收入倍率
-  damage_modifier:float; // 科技收入倍率
-  hp_modifier:float; // 部队血率
-  color:uint; // 势力颜色
-  align_2:ushort; // *对齐占位符
-  config_id:short; // 关联地图格号
+struct FactionProfile {
+  faction_slot:ushort; // 本关势力槽号。一个国家可有多个势力槽。
+  country_id:ushort; // 国家配置编号，查 CountrySettings.Id。
+  camp_id:ubyte; // 本势力当前所属阵营编号。
+  is_ai:ubyte; // 控制者标志，0 为玩家，非零为 AI。
+  survival_rule:ubyte; // 本势力的存活条件类型，例如保有建筑、城市或部队。
+  skip_in_turn_order:ubyte; // 行动顺序的跳过标志。非零表示跳过本势力，已核版本保存该状态，读档时不从此处恢复。
+  gold_balance:uint; // 局内金钱余额。新关卡填开局资金，存档记录当前资金。
+  industry_balance:uint; // 本势力的局内工业余额。
+  gold_income_multiplier:float; // 势力的金钱收入倍率。
+  industry_income_multiplier:float; // 集团军模式的工业收入倍率。
+  unit_hp_multiplier:float; // 势力所属部队的生命容量倍率。
+  map_color_abgr:uint; // 战略地图上的势力底色，编码为 0xAABBGGRR。
+  unknown_at_32:ushort; // 原制图用途待证。部分原图有值。已核版本（含 Android 1.7.10）读入势力时跳过此项，保存写 0。
+  linked_cell_index_plus_one:short; // 势力指定的地图格，存格号加 1，0 表示未指定。
 }
 
-// 枚举值描述表 - 关卡目标类型 (StageTarget.target_type)
+// 枚举值描述表 - 关卡目标类型 (MissionObjective.objective_type)
 // 完整编号：0消灭敌军，1到达格，2撤离数量，3保护关键部队数量，4拥有关键区域数量，
 // 5击败关键部队数量，6占领关键区域数量，7击败敌军数量，8击败指定将领，
 // 9占领指定格，10保护指定将领，11守住指定格，12保护指定将领撤离。
-// 主/附加目标由targets数组位置决定；本struct仅为旧说明占位，不用于序列化目标类型。
-struct _Enum_StageTargetType {
+// 目标类型示例，目标顺序由 mission.objectives 决定。
+struct _Enum_MissionObjectiveType {
   type_6:ushort; // 占领N个关键区域；编号本身不表示主目标
   type_8:ushort; // 击败将领
-  type_9:ushort; // 占领指定格；target_value格号、param2城市名称文本Id
+  type_9:ushort; // 占领指定格；objective_value 为格号，name_text_id 为名称文本编号
 }
 
-// 枚举值描述表 - AI部队目标标记类型 (AIAgent.target_type)
-struct _Enum_AITargetType {
-  type_0:ubyte; // 待测试
-  type_2:ubyte; // 待测试
-  type_4:ubyte; // 待测试
+// 部队和地块上的任务标记示例。
+struct _Enum_ObjectiveMarker {
+  type_0:ubyte; // 普通
+  type_2:ubyte; // 附加目标
+  type_4:ubyte; // 隐藏目标
 }
 
 table MapTerrain {
-  size:Size (id: 0); // 地图尺寸
-  val1:ubyte (id: 1); // *默认地质类型
-  tiles:[ushort] (id: 2); // 地块基本属性
-  attributes:[TileAttr] (id: 3); // 地块地形
-  val2:bool (id: 4); // 是否开启战争迷雾
+  bounds:MapBounds (id: 0); // 地图尺寸
+  default_ground_type:ubyte (id: 1); // 全图底层的默认地质编号。
+  cell_terrain_bits:[ushort] (id: 2); // 每格的底图地质、地质交界样式及地块标志，包含海陆、可玩性、图层和区域锁定。
+  terrain_layers:[TerrainLayer] (id: 3); // 按格号排列的图层记录，依次对应该格具备的下层装饰、主地形和上层装饰。
+  full_visibility:bool (id: 4); // 全图可见开关，false 使用局部视野。
 }
 
-table StageTarget {
-  target_type:ushort (id: 0); // 目标类型
-  target_value:short (id: 1); // 目标值
-  param1:ushort (id: 2); // 回合
-  param2:ushort (id: 3); // 目标ID
-  unk:ubyte (id: 4); // @alias(flag) 完成情况
+table MissionObjective {
+  objective_type:ushort (id: 0); // 关卡目标类型编号，0 至 12 的含义见表前注释。
+  objective_value:short (id: 1); // 目标参数。按目标类型存地图格号、数量或指定将领编号。战中将领目标存其部队 UID。
+  deadline_turn:ushort (id: 2); // 单项目标的回合期限。
+  name_text_id:ushort (id: 3); // 目标名称的文本编号，对应将领名或城市名。
+  completion_status:ubyte (id: 4); // 目标完成状态，0 待判、1 失败、2 逾期完成、3 达标。
 }
 
-table StageMetadata {
-  targets:[StageTarget] (id: 0); // 关卡目标
-  round_limit:ushort (id: 1); // 关卡总回合
+table MissionRules {
+  objectives:[MissionObjective] (id: 0); // 有序关卡目标列表，首项为主目标，后续为附加目标。
+  turn_limit:ushort (id: 1); // 全局回合上限，0 表示不设此上限。
 }
 
-table ReinforcePoint {
-  cell_idx:short (id: 0); // 地块ID
-  faction_id:ubyte (id: 1); // 增援部队朝向
-  val1:bool (id: 2); // 是否仅限海军
-  val2:ubyte (id: 3); // 兵种类型限制
+table DeploymentPoint {
+  cell_index:short (id: 0); // 增援或布阵的中心地图格号。
+  spawn_facing:ubyte (id: 1); // 使用该点投放部队时的初始朝向，0 水平翻转。
+  force_navy_only:bool (id: 2); // 强制将此点的兵种限制设为海军的标志。
+  allowed_unit_branch:ubyte (id: 3); // 此点允许的兵种大类，0 不限，1 步兵、2 装甲、3 火炮、4 海军、5 空军。
 }
 
-table BattleInfo {
-  field_0:ubyte (id: 0); // *占位符
-  reinforce_points:[ReinforcePoint] (id: 1); // 增援点
+table DeploymentSettings {
+  unknown_0:ubyte (id: 0); // 用途待证的单字节。已核程序不读取它，保存写 0。原声明为布尔或普通字节尚未确定。
+  deployment_points:[DeploymentPoint] (id: 1); // 增援投放点和挑战模式开局布阵点列表。
 }
 
-table FactionForceEntry {
-  country_id:ushort (id: 0); // 特种部队ID
-  strength:ubyte (id: 1); // 特种部队等级
-  flag:ubyte (id: 2); // 招募冷却回合
+table FactionSpecialUnit {
+  special_unit_id:ushort (id: 0); // 特种团配置编号，对应 ExArmySettings.Id。
+  level:ubyte (id: 1); // 本势力该型号特种团的升级等级。
+  assignment_wait:ubyte (id: 2); // 本势力再次指派该型号特种团前的等待状态。
 }
 
-table FactionAssignEntry {
-  key_id:ushort (id: 0); // 卡牌ID
-  value:ushort (id: 1); // 卡牌剩余冷却回合
+table CardCooldown {
+  card_id:ushort (id: 0); // 卡牌配置编号，对应 CardSettings.Id。
+  cooldown_turns_remaining:ushort (id: 1); // 本势力使用这张卡牌的剩余冷却。
 }
 
-table FactionTargetEntry {
-  key_id:ushort (id: 0); // 目标势力ID
-  value:short (id: 1); // AI倾向值
+table FactionHostility {
+  target_faction_slot:ushort (id: 0); // 作为敌意目标的本关势力槽号。
+  hostility_weight:short (id: 1); // 对该势力的有符号敌意权重。
 }
 
-table FactionArmyLimitEntry {
-  type_id:ubyte (id: 0); // country+220映射键=被击败部队army+168目标标记；主目标用1/3，附加用2/3
-  limit:ushort (id: 1); // 对应目标标记累计击败数；5C9760递增，非兵种上限
+table DefeatedUnitCountByMarker {
+  objective_marker:ubyte (id: 0); // 被击败部队的任务标记。
+  defeated_count:ushort (id: 1); // 已击败多少支带这种标记的部队。
 }
 
-table FactionTechBindEntry {
-  tech_id:ushort (id: 0); // 实际为共用buff配置Id，查全局+4264，非科技Id
-  param_1:ushort (id: 1); // buff剩余持续计数
-  param_2:ushort (id: 2); // 递减轮转槽；匹配时递减计数并在<=0移除
+table FactionBuff {
+  buff_id:ushort (id: 0); // 施加给本势力的效果编号，对应 BuffSettings.Id。
+  remaining_ticks:ushort (id: 1); // 势力效果的剩余持续计数。
+  decrement_turn_slot:ushort (id: 2); // 扣减该效果计数的行动轮转槽号。
 }
 
-table FactionStageNum {
-  stage_id:ushort (id: 0); // 国家行为树btid
-  packed_data:[ubyte] (id: 1); // 可选行为树运行状态
+table FactionBehaviorTree {
+  behavior_tree_id:ushort (id: 0); // 国家行为树编号，与本关共用行为树中的编号对应。
+  task_state:[ubyte] (id: 1); // 国家行为树的任务进度，存为 FlexBuffers Map。
 }
 
 
 // 势力动态/存档状态；原版开局缺省，但加载与消费有效。大概是供存读档使用
-table FactionDetailConfig {
-  general_pool:[ushort] (id: 0); // 将领池GeneralSettings.Id → country+240的28B记录向量
-  field_1:ushort (id: 1); // 本战略回合付费使用卡牌次数 → country+196，新战略回合清零
-  tech_ids:[ushort] (id: 2); // 实际为国家策略覆盖Id列表，查def_strategy.xml的id；非科技
-  field_3:ushort (id: 3); // 已撤离部队计数 → country+212，5C9110递增
-  field_4:ushort (id: 4); // 累计击杀计数 → country+216，5C9760递增并参与战略计分
-  army_limits:[FactionArmyLimitEntry] (id: 5); // 按目标标记分类的累计击败数 → country+220；供4D9FF0/4DA770关键目标判定，非兵种上限
-  field_6:ushort (id: 6); // 行为/特殊消耗状态位 → country+228；bit0特定免费特种团招募，bit1使用卡牌；其他位未确认
-  field_7:ushort (id: 7); // 集团军阵营/选择关系状态 → country+56；完整枚举待核，与camp不同
-  field_8:ushort (id: 8); // 当前加载未读，存档构造器写0；原设计用途未知
-  field_9:ushort (id: 9); // 当前加载未读，存档构造器写0；原设计用途未知
-  field_10:ushort (id: 10); // 外交状态待处理的战略回合 → country+60；到期可由外交面板消费清零，完整语义待核
-  field_11:ushort (id: 11); // 当前加载未读，存档构造器写0；原设计用途未知
-  field_12:bool (id: 12); // 判败/出局通知已处理 → country+69，防重复处理
-  field_13:bool (id: 13); // 当前回合阶段进行中；mode3→country+235战略阶段，其他→+232战术阶段
-  field_14:bool (id: 14); // 已判败标志 → country+68
-  field_15:bool (id: 15); // 战略势力已出局标志 → country+70
-  tech_binds:[FactionTechBindEntry] (id: 16); // 实际为势力buff绑定 → country+28向量；配置/剩余计数/轮转槽
-  field_17:ushort (id: 17); // 当前加载未读，存档构造器写0；原设计用途未知
-  field_18:ubyte (id: 18); // 当前加载未读，存档构造器写0；原设计用途未知
-  field_19:ushort (id: 19); // 已招募受限特种团累计次数 → country+276的CVar，参与招募限额判定
-  field_20:ushort (id: 20); // 科技升级经验/工业进度余量 → country+160；升级会扣NeedTech
-  general_states:[byte] (id: 21); // 与general_pool配对的关联索引；signed byte，缺失项加载为-1；不是存活bool
-  field_22:ubyte (id: 22); // country+200状态参数，具体规则用途未确认
-  field_23:ubyte (id: 23); // 征服回合倒计时A → country+204；mode4正值递减，效果类别未确认
-  field_24:ubyte (id: 24); // 征服回合倒计时B → country+208；mode4正值递减，效果类别未确认
+table FactionRuntimeState {
+  general_ids:[ushort] (id: 0); // 本局势力的将领名单，各项引用 GeneralSettings.Id。
+  cards_played_this_strategic_turn:ushort (id: 1); // 本战略回合已常规使用的谋略卡张数。
+  strategy_override_ids:[ushort] (id: 2); // 要启用的国家策略编号列表，对应 def_strategy.xml 中各策略的 id。
+  evacuated_unit_count:ushort (id: 3); // 本势力已成功撤离的部队数。
+  defeated_unit_count:ushort (id: 4); // 本势力累计击败的部队数。
+  defeated_counts_by_marker:[DefeatedUnitCountByMarker] (id: 5); // 按部队任务标记分组的累计击败数。
+  action_flags:ushort (id: 6); // 势力行为状态位。已识别 bit0 为零费用特种团招募，bit1 为用卡结算。其余位待证。
+  diplomacy_group_id:ushort (id: 7); // 集团军外交分组编号。0 中立、1 轴心、2 同盟，3 和 4 为宣战后可出现的分组，65535 表示未设置。
+  unknown_8:ushort (id: 8); // 用途待证。已核程序不从此项恢复状态，存档写 0。
+  unknown_9:ushort (id: 9); // 用途待证。已核程序不从此项恢复状态，存档写 0。
+  war_entry_notice_turn:ushort (id: 10); // 敌对势力参战提示的预定战略回合，0 表示没有待提示项。
+  unknown_11:ushort (id: 11); // 用途待证。已核程序不从此项恢复状态，存档写 0。
+  defeat_notice_consumed:bool (id: 12); // 势力的判败或出局通知是否已取出。
+  is_taking_turn:bool (id: 13); // 势力当前是否正在行动。
+  is_defeated:bool (id: 14); // 势力在当前战术战斗中的判败标志。
+  is_eliminated_from_strategy:bool (id: 15); // 势力在集团军战略地图上的出局标志。
+  active_buffs:[FactionBuff] (id: 16); // 本势力的持续效果、剩余计数以及递减时的行动顺位。
+  unknown_17:ushort (id: 17); // 用途待证。已核程序不从此项恢复状态，存档写 0。
+  unknown_18:ubyte (id: 18); // 用途待证的开关。已核程序不从此项恢复状态，存档写 false。
+  limited_recruits_used:ushort (id: 19); // 已用的限额特种团招募名额数。
+  legion_research_progress:ushort (id: 20); // 集团军本局科研升级的进度余量。
+  front_general_slots:[byte] (id: 21); // 与 general_pool 逐项对应的战线将领名单席位，从 0 起，-1 表示未匹配。
+  supply_packs_used:ubyte (id: 22); // 本势力已用的战地补给包次数。
+  forced_march_cooldown_turns:ubyte (id: 23); // 征服模式的强行军剩余冷却回合。
+  general_dismissal_cooldown_turns:ubyte (id: 24); // 征服模式的将领卸任剩余冷却回合。
 }
 
 table Faction {
-  info:FactionMetadata (id: 0); // 势力数据
-  tiles:[ubyte] (id: 1); // 兵种科技等级
-  forces:[FactionForceEntry] (id: 2); // *特种部队数据
-  assignments:[FactionAssignEntry] (id: 3); // *卡牌数据
-  detail_config:FactionDetailConfig (id: 4); // 势力动态
-  targets:[FactionTargetEntry] (id: 5); // *势力AI倾向值
-  stage_num:FactionStageNum (id: 6); // 国家行为树ID
-  val1:ubyte (id: 7); // 集团军科技等级
-  val2:ushort (id: 8); // 国家策略ID
-  general_flag:ubyte (id: 9); // 战略AI
+  info:FactionProfile (id: 0); // 势力身份、阵营、判败规则、资源、收入与生命倍率、底色及指定格。
+  branch_tech_levels:[ubyte] (id: 1); // 依次存放步兵、装甲、火炮、海军和空军的基础科技等级。
+  special_units:[FactionSpecialUnit] (id: 2); // 本势力各型号特种团的解锁、升级及招募等待状态。
+  card_cooldowns:[CardCooldown] (id: 3); // 本势力各谋略卡的剩余冷却。
+  runtime_state:FactionRuntimeState (id: 4); // 本势力的战中进度与状态。
+  hostility_weights:[FactionHostility] (id: 5); // 本势力对其他势力的敌意权重列表。
+  behavior_tree:FactionBehaviorTree (id: 6); // 国家行为树的编号及可选任务进度。
+  legion_research_level:ubyte (id: 7); // 集团军本局科研等级。
+  strategy_group_id:ushort (id: 8); // 本势力使用的国家策略组，对应 def_strategy.xml 的 group。
+  strategic_ai_style:ubyte (id: 9); // 集团军战略 AI 风格，0 无个性倍率、1 普通、2 激进、3 保守。
 }
 
-table FactionInfo {
-  factions:[Faction] (id: 0); // 势力列表
+table FactionRoster {
+  factions:[Faction] (id: 0); // 本关势力列表，以各项 info.faction_id 为势力槽号。
 }
 
-struct BuildingExtraData {
-  param0:ushort; // 奖励类型
-  param1:ushort; // 奖励数量
+struct CaptureReward {
+  reward_code:ushort; // 一次性占领奖励编码，0 无，1 金钱，0x1000 至 0x1FFF 的低 12 位为物品编号。
+  amount:ushort; // 一次性占领奖励的数量。
 }
 
-struct BuildingData {
-  val1:ushort; // 归属势力ID
-  building_id:ushort; // 建筑ID
-  val2:ubyte; // *使用雪地贴图
-  owner:ubyte; // 贴图变体
-  dx:byte; // 贴图偏移dx
-  dy:byte; // 贴图偏移dy
+struct BuildingInfo {
+  owner_faction_slot:ushort; // 建筑所有者的本关势力槽号。
+  building_type_id:ushort; // 建筑类型的配置编号，对应 BuildingSettings.Id。
+  sprite_mode:ubyte; // 建筑贴图模式，2 表示优先使用积雪贴图。
+  sprite_variant:ubyte; // 同一建筑类型的贴图变种编号。
+  offset_x:byte; // 建筑贴图的横向偏移。
+  offset_y:byte; // 建筑贴图的纵向偏移。
 }
 
-table TriggerEventSub2 {
-  field_0:ubyte (id: 0); // 生成部队继承的AI类型
-  field_1:short (id: 1); // 生成部队继承的AI积极程度
-  field_2:short = -1 (id: 2); // 生成部队继承的目标地图格号
-  field_3:ubyte (id: 3); // 生成部队继承的移动限制
-  field_4:ubyte (id: 4); // 生成部队继承的警戒半径
-  field_5:ushort (id: 5); // *不确定，从部队的AI参数格式来看，应该是目标部队UID
-  field_6:short (id: 6); // *同上，应该是警戒地块ID
+table SpawnedUnitAiTemplate {
+  ai_style:ubyte (id: 0); // 出兵 AI 类型，决定从这里出兵时采用哪种部队 AI 风格。取值见 UnitAiBehavior.ai_style。
+  score_bias:short (id: 1); // 模板的部队 AI 评分偏置，范围为 -100 至 100。
+  target_cell_index:short = -1 (id: 2); // 模板指定的目标地图格，负值表示沿用部队目标。
+  movement_restriction:ubyte (id: 3); // 出兵模板的移动限制，0 无限制、1 不登陆、2 不下海。
+  guard_radius:ubyte (id: 4); // 出兵警戒范围，即这座建筑给部队设定的警戒半径。
+  target_unit_uid:ushort (id: 5); // 模板中的目标部队 UID。已核建筑模板不传递此项。
+  guard_cell_index:short (id: 6); // 模板中的守卫中心格。已核建筑模板不传递此项，缺省为 -1。
 }
 
-table TriggerEventSub3 {
-  config_id:ushort (id: 0); // *共用 buff ID
-  param_1:ushort (id: 1); // *剩余持续计数
-  param_2:ushort (id: 2); // *递减使用的回合轮转槽下标
+table BuildingBuff {
+  buff_id:ushort (id: 0); // 建筑效果配置编号，对应 BuffSettings.Id。
+  remaining_ticks:ushort (id: 1); // 建筑效果剩余持续计数。
+  decrement_turn_slot:ushort (id: 2); // 扣减建筑效果计数的行动轮转槽号。
 }
 
 // AI 增援落点权重配置：目前只确认 field_1 的评分作用。
-table TriggerEventSub4 {
-  field_0:ubyte (id: 0); // *不知道
-  field_1:short (id: 1); // AI 增援落点评分修正
-  field_2:ubyte (id: 2); // *不知道
+table BuildingExtraSettings {
+  unknown_0:ubyte (id: 0); // 用途待证。原图见 0、1、2，图卜鲁格的一座建筑填 1。
+  ai_score_bias:short (id: 1); // 建筑 AI 评分偏置，范围为 -100 至 100。
+  unknown_2:ubyte (id: 2); // 用途待证。原图见 0、2，stage30502 的瑟堡填 2。
 }
 
 // 建筑行为树 btid 与可选序列化状态，不是固定建筑交互类型。
-table TriggerEventSub5 {
-  agent_type:ushort (id: 0); // 行为树 btid
-  packed_data:[ubyte] (id: 1); // *可选的类型化序列化状态，用于恢复已绑定行为树
+table BuildingBehaviorTree {
+  behavior_tree_id:ushort (id: 0); // 建筑行为树编号，引用本关共用行为树中适用于建筑的条目。
+  task_state:[ubyte] (id: 1); // 建筑行为树的任务进度，存为 FlexBuffers Map。
 }
 
 // 地图格上的建筑完整描述（城市、工厂、港口等），可与工事共存。
-table TriggerEventBldg {
-  building_data:BuildingData (id: 0); // 建筑数据
-  field_1:BuildingExtraData (id: 1); // 占领奖励
-  field_2:TriggerEventSub2 (id: 2); // *从本建筑招募的部队继承的行为参数
-  field_3:[TriggerEventSub3] (id: 3); // *建筑buff标志
-  field_4:TriggerEventSub4 (id: 4); // *AI增援落点配置
-  field_5:TriggerEventSub5 (id: 5); // 建筑行为树btid
-  field_6:ubyte = 1 (id: 6); // *新招募部队的兵模初始朝向
-  field_7:ubyte (id: 7); // 集团军设施
+table Building {
+  info:BuildingInfo (id: 0); // 建筑归属、种类、贴图模式、变体及绘图位置微调。
+  capture_reward:CaptureReward (id: 1); // 一次性占领奖励的编码和数量，见 CaptureReward。
+  spawned_unit_ai:SpawnedUnitAiTemplate (id: 2); // 本建筑提供给部队的 AI 行为模板。
+  active_buffs:[BuildingBuff] (id: 3); // 施加在建筑上的持续效果列表。
+  extra_settings:BuildingExtraSettings (id: 4); // 建筑附加设置，包含 AI 评分偏置和两项用途待证的值。
+  behavior_tree:BuildingBehaviorTree (id: 5); // 建筑自己的行为树及任务进度。
+  spawn_facing:ubyte = 1 (id: 6); // 建筑模板给部队的初始朝向，缺省为 1，0 水平翻转。
+  facility_id:ubyte (id: 7); // 附属设施编号，对应 FacilitySettings.Id。0 无、1 科研中心、2 空军基地、3 重型工厂、4 航母基地。
 }
 
 // 这一格上是「工事」时的描述（雷达、战壕、碉堡、炮台）。
-table TriggerEventFort {
-  fort_id:ubyte (id: 0); // 工事ID
-  field_1:ubyte (id: 1); // *建造倒计时递减轮转槽
-  field_2:ubyte (id: 2); // 剩余建造回合数
-  field_3:ubyte (id: 3); // 贴图朝向
+table Fortification {
+  fort_type_id:ubyte (id: 0); // 工事类型编号，1 雷达、2 战壕、3 地堡、4 要塞炮、5 海岸炮。
+  construction_turn_slot:ubyte (id: 1); // 工事在哪个行动顺位扣减建造倒计时。
+  construction_turns_remaining:ubyte (id: 2); // 工事剩余建造回合，0 表示完工。
+  sprite_facing:ubyte (id: 3); // 工事贴图的朝向。0 水平翻转，非零保持原向。
 }
 
-table TriggerEvent {
-  tile_index:ushort (id: 0); // 地块ID
-  field_1:ushort (id: 1); // 城市名称ID
-  field_2:ubyte (id: 2); // 目标类型
-  detail_bldg:TriggerEventBldg (id: 3); // 建筑数据
-  detail_fort:TriggerEventFort (id: 4); // 工事数据
-  field_5:Inline3 (id: 5); // 着火情况
-  field_6:ubyte (id: 6); // *占领奖励
+table CellState {
+  cell_index:ushort (id: 0); // 这条记录所在的全图格号。
+  city_name_text_id:ushort (id: 1); // 地图格上的城市名称文本编号，0 表示无标签。
+  objective_marker:ubyte (id: 2); // 地图格的目标标记，0 普通、1 主目标、2 附加目标、3 两者兼有、4 隐藏目标、5 到达目标。
+  building:Building (id: 3); // 这格的建筑，如城市、工厂、港口或机场。
+  fortification:Fortification (id: 4); // 这格的工事，可以与同格建筑共存。
+  fire_state:ByteTriplet (id: 5); // 地图格的火焰状态、扣减顺位及剩余持续次数。
+  ground_reward_id:ubyte (id: 6); // 格上的地面奖励编号，对应 UnitedBlessingSettings.Id，0 表示无。
 }
 
-table TriggerNode {
-  field_0:short (id: 0); // *省份锚点格号
-  field_1:ushort (id: 1); // 省份归属
-  field_2:bool (id: 2); // *省份是否有效
-  field_3:ubyte (id: 3); // *间谍buff标志
-  field_4:ubyte (id: 4); // *情报误导buff标志
+table StrategicProvince {
+  anchor_cell_index:short (id: 0); // 战略省份的标识格号，即省份锚点。
+  owner_faction_slot:ushort (id: 1); // 战略省份所有者的本关势力槽号。
+  is_active:bool = true (id: 2); // 战略省份参与邻接关系与目标选择的有效标志。
+  spy_block_turns_remaining:ubyte (id: 3); // 集团军间谍封锁剩余的战略回合数。
+  misdirection_turns_remaining:ubyte (id: 4); // 集团军情报误导剩余的战略回合数。
 }
 
-table TriggerInfo {
-  events:[TriggerEvent] (id: 0); // 建筑和工事数据
-  conditions:[short] (id: 1); // *撤离点动画标记
-  var_values:[short] (id: 2); // 集团军省份划分
-  var_ids:[short] (id: 3); // *集团军图标坐标
-  actions:[TriggerAction] (id: 4); // *地图开放矩形列表
-  enabled:bool (id: 5); // 是否启用省份系统
-  triggers:[TriggerNode] (id: 6); // 集团军省份数据
-  tag:short (id: 7); // *当前已开放的最高矩形序号
+table MapState {
+  cell_states:[CellState] (id: 0); // 有特殊状态的地图格：建筑、工事、城市名称、目标标记、着火和地面奖励。
+  encoded_evacuation_cells:[short] (id: 1); // 撤离格列表。非负值是显示标记的格号，负值将格号存为 -格号-1 并隐藏标记。
+  province_anchor_by_cell:[short] (id: 2); // 每个地图格所属战略省份的锚点格号，负值表示不属任何省份。
+  legion_label_cells:[short] (id: 3); // 集团军名牌在地图上的格号列表。
+  unlock_rects:[MapUnlockRect] (id: 4); // 依次开放的地图矩形范围，包含边界。
+  provinces_enabled:bool (id: 5); // 是否启用战略区域，影响省份状态和驻军的读取与保存。
+  provinces:[StrategicProvince] (id: 6); // 战略省份列表，记录锚点、归属、有效标志和剩余状态回合。
+  last_unlocked_rect_index:short (id: 7); // 已经开放的最高矩形序号，缺省 -1。
 }
 
-table AIAgentBehavior {
-  field_0:ubyte (id: 0); // AI类型
-  field_1:short (id: 1); // AI积极程度
-  field_2:short (id: 2); // 目标地块ID
-  field_3:ubyte (id: 3); // 移动限制：0无该限制/1禁止上陆/2禁止下海
-  field_4:ubyte (id: 4); // 警戒半径
-  field_5:ushort (id: 5); // 目标部队UID
-  field_6:short (id: 6); // 警戒地块ID
+table UnitAiBehavior {
+  ai_style:ubyte (id: 0); // 部队 AI 类型，0 普通、1 激进、2 保守、3 防守、4 躲避。11 和 12 分别是集团军战术攻方和守方。
+  score_bias:short (id: 1); // 部队 AI 评分偏置。
+  target_cell_index:short (id: 2); // 部队当前的目标地图格号，缺省为 -1。
+  movement_restriction:ubyte (id: 3); // 部队移动限制，0 无限制、1 不登陆、2 不下海。
+  guard_radius:ubyte (id: 4); // 部队的警戒半径。
+  target_unit_uid:ushort (id: 5); // 目标部队的全局 UID，对应 UnitInfo.unit_uid，0 表示无。
+  guard_cell_index:short (id: 6); // 固定守卫地点的地图格号，正数表示已指定。
 }
 
-table Table8Entry {
-  config_id:ushort (id: 0); // *技能、状态或加成在表里的 id
-  param_1:ushort (id: 1); // *剩余持续计数，匹配时机递减，归零移除
-  param_2:ushort (id: 2); // *递减时机槽，与当前国家轮转槽比较
+table UnitBuff {
+  buff_id:ushort (id: 0); // 施加在部队上的效果配置编号，对应 BuffSettings.Id。
+  remaining_ticks:ushort (id: 1); // 部队效果的剩余持续计数。
+  decrement_turn_slot:ushort (id: 2); // 扣减部队效果计数的行动轮转槽号。
 }
 
 //这部分好像在btl中都为空，大概是用于存读档
-table AIAgentTable8 {
-  field_0:ubyte (id: 0); // *移动过程计数；当前路径长度写入army+140，结束行动清零
-  field_1:ubyte (id: 1); // *升级次数计数 → army+76，每次升级递增
-  binds:[Table8Entry] (id: 2); // *主动/临时buff持续条目；原版开局样本整块缺省
-  field_3:ubyte (id: 3); // *本回合再动触发次数 → army+184，回合开始清零
-  field_4:ubyte (id: 4); // 航母回合补充计数 → army+192，默认5/上限9；具体消耗语义待确认
-  field_5:int (id: 5); // 回合临时数值 → army+188，回合开始清零；具体用途未确认
-  field_6:ubyte (id: 6); // *战中状态bit组合：补编/恢复禁用等；详见04完整研究
-  field_7:short = -1 (id: 7); // 记忆格号/驻点记录 → army+240，首次落格时若为负则填当前位置；部分确认
+table UnitRuntimeState {
+  move_path_cell_count:ubyte (id: 0); // 本次移动路径的格数，含起点。
+  upgrade_count:ubyte (id: 1); // 本支部队累计升级的次数。
+  active_buffs:[UnitBuff] (id: 2); // 部队当前生效的临时效果列表。
+  extra_actions_this_turn:ubyte (id: 3); // 本回合已触发的再动次数。
+  carrier_sortie_points:ubyte (id: 4); // 航母当前剩余的航空出击点数。
+  aircraft_types_used_mask:int (id: 5); // 航母本回合已经派出的航空兵种位图，按兵种编号占位。
+  action_flags:ubyte (id: 6); // 部队动态状态位，包括已补编、已付费补血、已空降或空运、已建工事、联合阵线特种团及跳过一次战略回血。
+  redeploy_origin_cell_index:short = -1 (id: 7); // 重新部署时使用的原位置格号。
 }
 
-table AIAgentTable10 {
-  field_0:ushort (id: 0); // 特种部队ID
-  field_1:ubyte (id: 1); // 特种部队等级
-  field_2:ushort (id: 2); // 特种部队当前血量
-  field_3:ushort (id: 3); // 特种部队最大血量
-  field_4:ushort (id: 4); // 特种部队血率
-  field_5:ushort (id: 5); // 特种部队升级，bit0生命/bit1攻击/bit3移动
+table AttachedSpecialUnit {
+  special_unit_id:ushort (id: 0); // 挂载的特种团配置编号，对应 ExArmySettings.Id。
+  level:ubyte (id: 1); // 挂载特种团的等级索引。
+  hp:ushort (id: 2); // 挂载特种团的当前生命值。
+  max_hp:ushort (id: 3); // 挂载特种团的最大生命值。
+  base_hp_percent:ushort (id: 4); // 挂载特种团的基础生命容量百分比。
+  promotion_flags:ushort (id: 5); // 特种团晋升属性位图，依次表示生命、攻击、防御、机动和视野。
 }
 
-table AIAgentTable11 {
-  general_id:ushort (id: 0); // 将领ID
-  param1:bool (id: 1); // *激活状态
-  param2:ubyte (id: 2); // 晋升等级
-  field_3:ushort (id: 3); // 勋章ID
+table GeneralState {
+  general_id:ushort (id: 0); // 将领配置编号，对应 GeneralSettings.Id。
+  is_appointed:bool (id: 1); // 部队上将领的任命状态标志。用于玩家将领名单时不读取此标志。
+  promotion_level_id:ubyte (id: 2); // 将领当前的晋升等级配置编号，对应 GeneralLevelSettings.Id，0 表示无等级加成。
+  badge_item_id:ushort (id: 3); // 将领佩戴的徽章编号，对应 ItemSettings.Id，0 表示未佩戴。
 }
 
-table AIAgentTable12 {
-  field_0:ushort (id: 0); // *部队行为树btid
-  cells:[ubyte] (id: 1); // 行为树运行状态的序列化字节流
+table UnitBehaviorTree {
+  behavior_tree_id:ushort (id: 0); // 部队行为树编号，引用本关共用行为树库。
+  task_state:[ubyte] (id: 1); // 部队行为树的任务进度，存为 FlexBuffers Map。
 }
 
-table AIAgent {
-  agent_info:AgentInfo (id: 0); // 部队信息
-  field_1:ushort (id: 1); // 国家兵种加成
-  field_2:ubyte (id: 2); // *关键目标标记
-  field_3:AIAgentBehavior (id: 3); // *部队AI行为
-  field_4:ushort (id: 4); // *不知道
-  field_5:byte (id: 5); // 初始士气
-  field_6:byte (id: 6); // *士气恢复回合数
-  faction_id_extra:ubyte (id: 7); // *行动/攻击缓存/特殊结算状态位
-  extra_table_8:AIAgentTable8 (id: 8); // *动态状态，buff等
-  field_9:Inline3 (id: 9); // *似乎未使用
-  extra_table_10:AIAgentTable10 (id: 10); // 特种部队数据
-  extra_table_11:AIAgentTable11 (id: 11); // 将领数据
-  extra_table_12:AIAgentTable12 (id: 12); // *部队行为树绑定与可选运行状态
-  field_13:ushort (id: 13); // *不知道，都是0
-  field_14:ubyte (id: 14); // 击败奖励
+table Unit {
+  info:UnitInfo (id: 0); // 部队的身份、归属、部署、兵种及基础数值。
+  country_override_id:ushort (id: 1); // 部队覆盖使用的国家配置编号，0 表示沿用所属国家。
+  objective_marker:ubyte (id: 2); // 部队的关卡目标标记。
+  ai_behavior:UnitAiBehavior (id: 3); // 部队的 AI 行为设置。
+  reinforcement_registration_turn:ushort (id: 4); // 部队自动登记增援的绝对游戏回合，0 表示未设自动登记回合。
+  base_morale:byte (id: 5); // 部队的基础士气值。
+  morale_recovery_turns_remaining:byte (id: 6); // 部队从士气崩溃中恢复的剩余回合数。
+  unit_flags:ubyte (id: 7); // 部队状态位。已识别 0x01 已行动、0x02 无可攻击目标的缓存标志、0x40 指定判败规则下未部署部队不计为存活、0x80 撤离资格。0x08 用途待证。
+  runtime_state:UnitRuntimeState (id: 8); // 部队的战中动态状态，含移动、升级、临时效果和回合内操作记录。
+  unknown_9:ByteTriplet (id: 9); // 用途待证的部队三字节记录。已核原图和存档均省略此项，部队加载时也跳过它。
+  special_unit:AttachedSpecialUnit (id: 10); // 部队挂载的特种团。
+  general:GeneralState (id: 11); // 随队将领的编号、任命状态、晋升等级和徽章。
+  behavior_tree:UnitBehaviorTree (id: 12); // 部队行为树绑定与可选运行状态
+  faction_unit_ordinal:ushort (id: 13); // 势力内的部队序号，仅见于 Windows 随包测试图，各势力从 1 起编。已核读档跳过它，制图用途待证。
+  defeat_drop_reward_id:ubyte (id: 14); // 部队被击败时掉落的地面奖励编号，对应 UnitedBlessingSettings.Id。
 }
 
-table AIBehavior {
-  flag:ushort (id: 0); // 部队组ID
-  params:[ushort] (id: 1); // 部队组成员UID
+table ScriptUnitGroup {
+  group_id:ushort (id: 0); // 剧情使用的部队组号。
+  member_unit_uids:[ushort] (id: 1); // 该组各支部队的全局 UID。
 }
 
-table AIRoute {
-  flag:short (id: 0); // *战略驻军容器ID
-  cells:[ushort] (id: 1); // *驻军成员UID列表
+table ProvinceGarrison {
+  province_anchor_cell_index:short (id: 0); // 集团军驻军所在省份的锚点格号。
+  member_unit_uids:[ushort] (id: 1); // 该省驻军部队的全局 UID 有序列表。
 }
 
-table AIInfo {
-  agents:[AIAgent] (id: 0); // 单位列表
-  behaviors:[AIBehavior] (id: 1); // 部队组
-  faction_id:ushort (id: 2); // *最大单位UID+1
-  routes:[AIRoute] (id: 3); // *集团军战略驻军归组
+table UnitRoster {
+  units:[Unit] (id: 0); // 本关部队及其状态列表，含已部署和未部署部队。
+  script_unit_groups:[ScriptUnitGroup] (id: 1); // 按组号登记的部队 UID 名单。
+  next_unit_uid:ushort (id: 2); // 下一支自动创建部队的全局 UID。
+  province_garrisons:[ProvinceGarrison] (id: 3); // 集团军各省份的驻军名单。
 }
 
-// 关卡脚本触发组（旧名 SubRegion）；事件匹配后调用 name 指定的 Lua 函数，并清 flag。
-table SubRegion {
-  id:ushort (id: 0); // 触发组 Id；events 每行第二项绑定此 Id，按键查 map，非向量下标
-  name:string (id: 1); // Lua 回调函数名（如 trigger_handle_1），非地图区域显示名
-  flag:bool (id: 2); // armed：仍可触发；同组任一事件成功后 false；缺省 true，保存当前状态
+// 关卡脚本触发组（旧名 ScriptTriggerGroup）；事件匹配后调用 name 指定的 Lua 函数，并清 flag。
+table ScriptTriggerGroup {
+  group_id:ushort (id: 0); // 触发组编号，剧情事件以这个编号找到所属组。
+  callback_name:string (id: 1); // 触发组对应的 Lua 回调函数名。
+  is_armed:bool (id: 2); // 触发组是否仍可触发，缺省为 true。
 }
 
 // CEntityTrigger 的关卡 Lua 触发状态快照（BTL_LoadRegionInfo）；无地理分区字段。
 // 459 个原版 BTL 均为空壳；events/properties 的 00 00 28 01 是打包空数组 []。
-table RegionInfo {
-  name:string (id: 0); // 保存的关卡脚本逻辑路径；成功加载时写 trigger/stage%d.lua；本字段加载只恢复字符串
-  sub_regions:[SubRegion] (id: 1); // Lua 触发组列表：Id / 回调函数名 / 尚可触发标志
-  events:[ubyte] (id: 2); // 嵌套打包数组：[[事件类型, 触发组Id, 参数...], ...]；类型 1..14，同组为 OR
-  properties:[ubyte] (id: 3); // 待执行动作队列：[[动作类型, 参数...], ...]；类型 0..17，参数含首项编号，无组Id前缀
+table ScriptTriggerState {
+  script_path:string (id: 0); // 关卡剧情脚本的逻辑路径。
+  trigger_groups:[ScriptTriggerGroup] (id: 1); // Lua 触发组列表。
+  registered_events:[ubyte] (id: 2); // 已登记的剧情事件。内层为 FlexBuffers 列表，每条含事件类型、触发组编号及参数。
+  pending_actions:[ubyte] (id: 3); // 待执行的剧情动作。内层为有序的 FlexBuffers 列表，每条含动作类型及参数。
 }
 
-// === StageConfig：CEntityReinforcement 的增援、支援、谋略卡与军需状态快照 ===
+// === ReinforcementState：CEntityReinforcement 的增援、支援、谋略卡与军需状态快照 ===
 // 4F3E10/15BDCC 加载，4F4830 保存；普通战役及集团军战略模式共用。
 // 旧表名和字段名保留；原版459份此表8个字段均缺省，运行记录在进关/战中生成。
 
-// 指定投放格的部队增援队列项（旧名 CardEntry）；无卡牌数量/冷却字段。
-table CardEntry {
-  card_id:short (id: 0);       // 投放目标格号；有符号读取，-1为自动目标编码
-  count:ushort (id: 1);         // 已有部队UID，非数量或兵种配置Id
-  turn_cooldown:ushort (id: 2); // 计划执行的绝对回合；阻塞时可顺延，非冷却时长
+// 指定投放格的部队增援队列项（旧名 CellReinforcementOrder）；无卡牌数量/冷却字段。
+table CellReinforcementOrder {
+  requested_cell_index:short (id: 0); // 登记时保存的目标格。固定格队列以外层 CellReinforcementQueue.deployment_cell_index 为投放格。
+  unit_uid:ushort (id: 1); // 已有部队的全局 UID。
+  scheduled_turn:ushort (id: 2); // 增援计划执行的绝对游戏回合。
 }
 
-// 按投放格分组的部队增援队列（旧名 FactionCardsConfig）。
-table FactionCardsConfig {
-  faction_id:short (id: 0); // 投放/驻军格号，作为增援管理器+20 map的键，非势力Id
-  cards:[CardEntry] (id: 1); // 该格的部队增援待执行列表
+// 按投放格分组的部队增援队列（旧名 CellReinforcementQueue）。
+table CellReinforcementQueue {
+  deployment_cell_index:short (id: 0); // 固定增援队列的投放地图格号。
+  orders:[CellReinforcementOrder] (id: 1); // 该格的部队增援待执行列表
 }
 
-// 按势力自动选投放位置的部队增援队列项（旧名 LimitEntry）。
-table LimitEntry {
-  unit_id:short (id: 0);       // 目标格号
-  max_limit:ushort (id: 1);     // 已有部队UID
-  current_count:ushort (id: 2); // 计划执行的绝对回合
+// 按势力自动选投放位置的部队增援队列项（旧名 FactionReinforcementOrder）。
+table FactionReinforcementOrder {
+  requested_cell_index:short (id: 0); // 登记时保存的目标格，自动选点队列通常填 -1。
+  unit_uid:ushort (id: 1); // 已有部队的全局 UID。
+  scheduled_turn:ushort (id: 2); // 该条增援预约的绝对回合号。
 }
 
-// 按势力分组的部队增援队列（旧名 FactionLimitsConfig）。
-table FactionLimitsConfig {
-  faction_id:ushort (id: 0);  // 局内势力ID
-  limits:[LimitEntry] (id: 1); // 自动投放的部队增援待执行列表
+// 按势力分组的部队增援队列（旧名 FactionReinforcementQueue）。
+table FactionReinforcementQueue {
+  faction_slot:ushort (id: 0); // 接收这些部队的本关势力槽号。
+  orders:[FactionReinforcementOrder] (id: 1); // 本势力待自动投放的部队预约列表。
 }
 
-// 待使用谋略卡队列项（旧名 TechUpgradeEntry）；无科技升级执行链。
-table TechUpgradeEntry {
-  tech_id:ushort (id: 0); // 谋略卡配置Id；492740到回合后生成CUseCardCommand
-  level:ushort (id: 1);   // 附带保存值，业务用途未确认；两版加载读id0两次，未读本字段
-  turn:ushort (id: 2);    // 计划使用卡牌的绝对回合
+// 待使用谋略卡队列项（旧名 ScheduledCardUse）；无科技升级执行链。
+table ScheduledCardUse {
+  card_id:ushort (id: 0); // 预约使用的谋略卡编号，对应 CardSettings.Id。
+  unknown_1:ushort (id: 1); // 原始用途待证。已核版本读档时以本条卡牌编号覆盖该值。
+  scheduled_turn:ushort (id: 2); // 预约可以开始执行的绝对回合。
 }
 
-// 按势力分组的待使用谋略卡队列（旧名 TechUpgradeConfig）。
-table TechUpgradeConfig {
-  faction_id:ushort (id: 0);          // 局内势力Id，增援管理器+44 map的键
-  upgrades:[TechUpgradeEntry] (id: 1); // 待使用谋略卡记录，按turn排序
+// 按势力分组的待使用谋略卡队列（旧名 FactionCardQueue）。
+table FactionCardQueue {
+  faction_slot:ushort (id: 0); // 预约这些谋略卡的本关势力槽号。
+  orders:[ScheduledCardUse] (id: 1); // 本势力预约使用的谋略卡列表。
 }
 
-// 可购买增援条目的运行状态（旧名 GeneralDiplomacyEntry），匹配ReinforcementSettings。
-table GeneralDiplomacyEntry {
-  general_id:ushort (id: 0); // 本关ReinforcementSettings.Id；与BattleIdent合成查配置，非将领Id
-  status:ubyte (id: 1);      // 剩余可投放次数/份数；成功投放递减，非外交状态
-  is_active:bool (id: 2);    // 已支付军需并启用此条目；4F6820设true后投放命令才接受
+// 可购买增援条目的运行状态（旧名 PurchasableReinforcement），匹配ReinforcementSettings。
+table PurchasableReinforcement {
+  reinforcement_id:ushort (id: 0); // 本关可购买增援的条目编号，对应 ReinforcementSettings.Id。
+  deployments_remaining:ubyte (id: 1); // 此项增援剩余的可投放次数。
+  is_paid:bool (id: 2); // 此项增援是否已支付军需并启用。
 }
 
-// 指定机场格的空中支援队列项（旧名 CityStatus）。
-table CityStatus {
-  x:ushort (id: 0);     // 空中支援类型编号，配置管理器+4840的类型索引，非X坐标
-  owner:short (id: 1);  // 支援发起/机场格号；-1为自动选机场编码，非拥有国Id
-  y:ushort (id: 2);     // 发起支援的局内势力Id，非Y坐标
-  level:ushort (id: 3);  // 计划执行绝对回合；失败/阻塞时可顺延，非城市等级
+// 指定机场格的空中支援队列项（旧名 AirfieldSupportOrder）。
+table AirfieldSupportOrder {
+  aircraft_type:ushort (id: 0); // 支援航空兵种编号，对应 ArmySettings.Army。
+  airfield_cell_index:short (id: 1); // 指定机场队列的起飞地图格号。
+  faction_slot:ushort (id: 2); // 发起空中支援的本关势力槽号。
+  scheduled_turn:ushort (id: 3); // 空中支援预约的绝对回合号。
 }
 
-// 按机场/支援发起格分组的空中支援队列（旧名 FactionCityStatus）。
-table FactionCityStatus {
-  faction_id:short (id: 0);       // 支援发起/机场格号，增援管理器+52 map的键，非势力Id
-  status_list:[CityStatus] (id: 1); // 待执行空中支援记录
+// 按机场/支援发起格分组的空中支援队列（旧名 AirfieldSupportQueue）。
+table AirfieldSupportQueue {
+  airfield_cell_index:short (id: 0); // 此队列共用的起飞机场格号。
+  orders:[AirfieldSupportOrder] (id: 1); // 待执行空中支援记录
 }
 
-// 按势力自动选机场的空中支援队列项（旧名 HarborStatus），与CityStatus同形。
-table HarborStatus {
-  x:ushort (id: 0);     // 空中支援类型编号，非X坐标
-  owner:short (id: 1);  // 支援发起/机场格号；-1让执行器选择机场，攻击落点另行计算
-  y:ushort (id: 2);     // 发起支援的局内势力Id，非Y坐标
-  level:ushort (id: 3);  // 计划执行的绝对回合，非港口等级
+// 按势力自动选机场的空中支援队列项（旧名 FactionAirSupportOrder），与AirfieldSupportOrder同形。
+table FactionAirSupportOrder {
+  aircraft_type:ushort (id: 0); // 支援航空兵种编号，对应 ArmySettings.Army。
+  airfield_cell_index:short (id: 1); // 此项支援的起飞格，-1 表示自动选机场，正数指定机场格。
+  faction_slot:ushort (id: 2); // 发起空中支援的本关势力槽号。
+  scheduled_turn:ushort (id: 3); // 空中支援预约的绝对回合号。
 }
 
-// 按势力分组的空中支援队列（旧名 FactionHarborStatus）。
-table FactionHarborStatus {
-  faction_id:ushort (id: 0);         // 局内势力Id，增援管理器+60 map的键
-  status_list:[HarborStatus] (id: 1); // 待执行空中支援记录
+// 按势力分组的空中支援队列（旧名 FactionAirSupportQueue）。
+table FactionAirSupportQueue {
+  faction_slot:ushort (id: 0); // 发起空中支援的本关势力槽号。
+  orders:[FactionAirSupportOrder] (id: 1); // 待执行空中支援记录
 }
 
 // 增援、空中支援、待使用谋略卡、可购买增援及军需的保存表；不是战略地图地理配置。
-table StageConfig {
-  faction_cards:[FactionCardsConfig] (id: 0);       // 按投放格分组的已有部队增援队列，非卡牌
-  faction_limits:[FactionLimitsConfig] (id: 1);     // 按势力分组的已有部队增援队列，非兵力限制
-  tech_upgrades:[TechUpgradeConfig] (id: 2);        // 按势力分组的待使用谋略卡队列，非科技
-  generals_diplomacy:[GeneralDiplomacyEntry] (id: 3); // 本关可购买增援条目的剩余次数和已支付状态
-  field_4:ushort (id: 4);                            // 当前剩余军需Supply；manager+76 CVar，购买增援扣除
-  cities_status:[FactionCityStatus] (id: 5);         // 按机场格分组的空中支援队列，非城市状态
-  harbors_status:[FactionHarborStatus] (id: 6);      // 按势力分组的空中支援队列，非港口状态
-  disabled_skills:[ushort] (id: 7);                  // 本局已使用增援折扣奖章ItemSettings.Id集合，非SkillId
+table ReinforcementState {
+  unit_orders_by_cell:[CellReinforcementQueue] (id: 0); // 按投放格分组的已有部队增援队列。
+  unit_orders_by_faction:[FactionReinforcementQueue] (id: 1); // 按势力分组的已有部队自动增援队列。
+  card_orders_by_faction:[FactionCardQueue] (id: 2); // 按势力分组的谋略卡预约队列。
+  purchasable_reinforcements:[PurchasableReinforcement] (id: 3); // 本关可购买的增援条目及其状态。
+  supply_balance:ushort (id: 4); // 本局当前的军需余额。
+  air_orders_by_airfield:[AirfieldSupportQueue] (id: 5); // 按起飞机场格分组的空中支援队列。
+  air_orders_by_faction:[FactionAirSupportQueue] (id: 6); // 按势力分组的空中支援队列。
+  used_discount_medal_ids:[ushort] (id: 7); // 本局已使用的增援折扣奖章编号集合，对应 ItemSettings.Id。
 }
 
-table Decal {
-  decal_type:ubyte (id: 0); // 天气：0正常/晴，1雨，2雷雨（雨+雷电），3雪；1/2同雨图标和移动惩罚
-  x:ushort (id: 1); // 开始内部GameRound，包含；非地图坐标
-  y:ushort (id: 2); // 持续回合数；生效x<=GameRound<x+y，0不生效；非结束回合
+table WeatherPeriod {
+  weather_type:ubyte (id: 0); // 天气类型，0 晴、1 雨、2 雷雨、3 雪。
+  start_turn:ushort (id: 1); // 天气开始生效的绝对回合。
+  duration_turns:ushort (id: 2); // 天气持续的回合数。
 }
 
-table DecalInfo {
-  decals:[Decal] (id: 0); // 天气列表
+table WeatherSchedule {
+  periods:[WeatherPeriod] (id: 0); // 按顺序登记的天气计划列表。
 }
 
 // 原版459份均缺省，大概是存读档使用
-table ViewBoundary {
-  entries:[AIAgentTable11] (id: 0); // 将领数据
+table PlayerGeneralRoster {
+  generals:[GeneralState] (id: 0); // 本局玩家将领名单，含将领编号、晋升等级和徽章。
 }
 
-table Root {
-  version:ushort (id: 0); // 文件结构版本号 (通常为 1)
-  map_terrain:MapTerrain (id: 1); // 地形
-  stage_metadata:StageMetadata (id: 2); // 关卡
-  battle_info:BattleInfo (id: 3); // 地图增援点
-  faction_info:FactionInfo (id: 4); // 势力
-  trigger_info:TriggerInfo (id: 5); // 建筑、工事、集团军省份
-  ai_info:AIInfo (id: 6); // 部队
-  region_info:RegionInfo (id: 7); // 关卡Lua触发状态。似乎初始为空
-  stage_config:StageConfig (id: 8); // CEntityReinforcement的队列、可购买增援和军需状态，战役/战略共用。似乎初始为空
-  decal_info:DecalInfo (id: 9); // 天气
-  rle_metadata:[ubyte] (id: 10); // *国家/部队/建筑共用行为树定义库；内层FlexBuffers列表，以btid绑定；非RLE，非各对象运行状态，详见14研究
-  view_boundary:ViewBoundary (id: 11); // 本局玩家将领池保存快照。似乎初始为空
+table BattleData {
+  format_version:ushort (id: 0); // BTL 格式版本号，已核原图填 1。
+  terrain:MapTerrain (id: 1); // 地图尺寸、地块属性、分层贴图与全图视野开关。
+  mission:MissionRules (id: 2); // 胜利目标、目标期限和全局回合上限。
+  deployment:DeploymentSettings (id: 3); // 战斗部署配置，含增援与布阵点列表。
+  faction_roster:FactionRoster (id: 4); // 本关势力列表及各自状态。
+  map_state:MapState (id: 5); // 建筑、工事、地图格与战略区域状态
+  unit_roster:UnitRoster (id: 6); // 部队、UID 分组、自动分配 UID 的起点和战略驻军。
+  script_state:ScriptTriggerState (id: 7); // 关卡剧情的触发组、事件和待执行动作。
+  reinforcement_state:ReinforcementState (id: 8); // 部队增援、空中支援、预约卡、可购买增援和军需，战役及战略模式共用。
+  weather_schedule:WeatherSchedule (id: 9); // 天气计划，包含类型、开始回合和持续回合数。
+  behavior_tree_library:[ubyte] (id: 10); // 国家、部队与建筑共用的行为树定义库，以 FlexBuffers 列表保存，按 btid 引用。
+  player_general_roster:PlayerGeneralRoster (id: 11); // 本局玩家将领名单的存档。
 }
 
-root_type Root;
+root_type BattleData;

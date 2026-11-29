@@ -62,7 +62,7 @@ namespace BtlVerifier
                     Console.WriteLine($"Error: File not found: {btlPath}");
                     return;
                 }
-                var stage = BtlBridge.LoadBtl(btlPath);
+                BattleDataModel stage = BtlBridge.LoadBtl(btlPath);
                 var logs = BtlSimLoader.Simulate(stage, out bool hasCrash);
                 Console.WriteLine($"Verification result for {btlPath}: {(hasCrash ? "FAILED" : "PASSED")}");
                 foreach (var log in logs)
@@ -82,7 +82,7 @@ namespace BtlVerifier
             {
                 BtlSchema.AutoLoadDefaultFbs();
                 byte[] data = System.IO.File.ReadAllBytes(btlPath);
-                var stage = BtlBridge.LoadBtl(btlPath);
+                BattleDataModel stage = BtlBridge.LoadBtl(btlPath);
                 var items = BtlBridge.GenerateDisasm(data, stage);
                 
                 using (var writer = new System.IO.StreamWriter(outputPath, false, System.Text.Encoding.UTF8))
@@ -132,13 +132,13 @@ namespace BtlVerifier
                         string name = System.IO.Path.GetFileNameWithoutExtension(file);
                         try
                         {
-                            var stage = BtlBridge.LoadBtl(file);
-                            if (stage?.FactionInfo?.Factions != null)
+                            BattleDataModel stage = BtlBridge.LoadBtl(file);
+                            if (stage?.FactionRoster?.Factions != null)
                             {
-                                for (int i = 0; i < stage.FactionInfo.Factions.Count; i++)
+                                for (int i = 0; i < stage.FactionRoster.Factions.Count; i++)
                                 {
-                                    var f = stage.FactionInfo.Factions[i];
-                                    writer.WriteLine($"{name},{i},{f.Info.FactionId},{f.Info.CountryId},{f.Info.Camp},{f.Info.IsAI},{f.Info.GeneralLimit},{f.Info.InitialGold},{f.Info.InitialTech}");
+                                    var f = stage.FactionRoster.Factions[i];
+                                    writer.WriteLine($"{name},{i},{f.Info.FactionSlot},{f.Info.CountryId},{f.Info.CampId},{f.Info.IsAi},{f.Info.SurvivalRule},{f.Info.GoldBalance},{f.Info.IndustryBalance}");
                                 }
                             }
                         }
@@ -202,7 +202,7 @@ namespace BtlVerifier
                         string name = System.IO.Path.GetFileName(file);
                         try
                         {
-                            var stage = BtlBridge.LoadBtl(file);
+                            BattleDataModel stage = BtlBridge.LoadBtl(file);
                             var logs = BtlSimLoader.Simulate(stage, out bool hasCrash);
 
                             if (hasCrash)

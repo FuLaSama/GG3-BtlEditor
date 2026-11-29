@@ -1,7 +1,7 @@
 /*
  * FrontPath.cs
  *
- * 把 Root.stage_metadata.round_limit 或 # 字段号解析成表和 field id，再调用 FrontEdit。
+ * 把 BattleData.mission.turn_limit 或 # 字段号解析成表和 field id，再调用 FrontEdit。
  * 读不创建节点。写和 ensure 会补齐路径上缺的表、向量，与按钮里的 EnsureTable / EnsureVec 相同。
  */
 using System.Globalization;
@@ -198,7 +198,7 @@ namespace BtlCore.Scripting
             return row;
         }
 
-        /// <summary>把 Root.stage_metadata.targets 这类旧路径收成 /2/0[index]。</summary>
+        /// <summary>把 BattleData.mission.objectives 这类旧路径收成 /2/0[index]。</summary>
         public string IndexedRow(string legacyPath, int index)
         {
             var steps = Segments(legacyPath);
@@ -459,7 +459,7 @@ namespace BtlCore.Scripting
                 throw new FrontEditException("路径无法定位");
             var parts = path.Split('.');
             int start = 0;
-            if (!keepRoot && parts[0].Equals("Root", StringComparison.OrdinalIgnoreCase))
+            if (!keepRoot && (parts[0].Equals(_context.RootType, StringComparison.OrdinalIgnoreCase) || parts[0].Equals("Root", StringComparison.OrdinalIgnoreCase)))
                 start = 1;
             if (start >= parts.Length)
                 throw new FrontEditException("路径无法定位");

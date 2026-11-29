@@ -4,7 +4,7 @@
  * 关卡 JSON（给人看、对照、再打开），不是内存里的 BtlFront 文档格式。
  *
  * 导出两种：
- *   字段名 — 键用 battle.fbs 的字段名（map_terrain、tiles…）
+ *   字段名 — 键用 battle.fbs 的字段名（terrain、cell_terrain_bits…）
  *   字段 ID — 键用 vtable 槽号（"0"、"1"…）
  * 都是普通 JSON：标量直接写数，表/结构是对象，向量是数组。不写 t/f/elem。
  *
@@ -114,7 +114,14 @@ namespace BtlCore.Fb
                     key = members[i].Id.ToString(CultureInfo.InvariantCulture);
                 else
                     key = i.ToString(CultureInfo.InvariantCulture);
-                o[key] = WriteLoose(st.V[i], named, schema, i < members.Count ? schema.ResolveChildType(members[i].Type) : null);
+                if (named && typeName == "UnitInfo" && key is "level_and_formation" or "facing_and_move_points")
+                {
+                    int word = Convert.ToUInt16(st.V[i]);
+                    bool level = key == "level_and_formation";
+                    o[level ? "unit_level" : "facing"] = word & 255;
+                    o[level ? "formation_size_id" : "move_points"] = word >> 8;
+                }
+                else o[key] = WriteLoose(st.V[i], named, schema, i < members.Count ? schema.ResolveChildType(members[i].Type) : null);
             }
             return o;
         }

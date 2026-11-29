@@ -171,10 +171,11 @@ internal static class Program
         var host=Field<ScriptHost>(form,"_stageHost");
         var doc=host.Document;
         var info=FrontNav.ChildStruct((BtlTable)FrontNav.Agents(doc).V[0],0);
-        info.V[6]=(ushort)0; Call(form,"OnDocumentLoaded"); Call(form,"InitHistory");
+        int hp = info.V.Count == 12 ? 8 : 6;
+        info.V[hp]=(ushort)0; Call(form,"OnDocumentLoaded"); Call(form,"InitHistory");
         var before=BtlFrontJson.CloneDocument(doc);
         Call(form,"ExecuteTool","heal_all",new ScriptArgs());
-        if(FrontNav.MemberU16(info,6)!=FrontNav.MemberU16(info,7)) throw new Exception("tool UI commit failed");
+        if(FrontNav.MemberU16(info,hp)!=FrontNav.MemberU16(info,hp+1)) throw new Exception("tool UI commit failed");
         Call(form,"PerformUndoAction");
         if(!BtlFrontJson.ContentEquals(before,host.Document)) throw new Exception("large document undo failed");
         Call(form,"PerformRedoAction");

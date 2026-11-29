@@ -114,7 +114,7 @@ public class ResearchLayoutTests
         {
             var fields=schema.IsStruct(type) ? schema.StructMembers(type) : schema.FieldsOf(type);
             // AgentInfo retains two packed u16 members for existing Lua API compatibility.
-            if(type=="AgentInfo" && fieldName is "unit_level" or "move_points") continue;
+            if(type=="UnitInfo" && fieldName is "unit_level" or "formation_size_id" or "facing" or "move_points") continue;
             Assert.Contains(fields,f=>f.Name==fieldName);
             Assert.InRange(label.Label.Length,1,12);
         }

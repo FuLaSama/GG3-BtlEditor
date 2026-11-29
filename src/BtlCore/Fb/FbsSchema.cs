@@ -36,8 +36,10 @@ namespace BtlCore.Fb
     {
         readonly List<string> _sourceHashes = new();
         /// <summary>所有已解析文本（含 include）的内容指纹，不依赖本机路径。</summary>
-        public string ContentHash => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(string.Join("\n", _sourceHashes))));
+        public string ContentHash => HashSources(_sourceHashes);
+        internal string PreviousNamesHash => HashSources(_sourceHashes.Select(BattleNames.PreviousSourceHash));
+        static string HashSources(IEnumerable<string> sources) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(string.Join("\n", sources))));
         public string SourcePath { get; private set; }
         public string RootType { get; private set; } = "Root";
 
@@ -101,10 +103,16 @@ namespace BtlCore.Fb
                         foreach (string field in match.Groups[3].Value.Split(';', StringSplitOptions.RemoveEmptyEntries))
                             if (!string.IsNullOrWhiteSpace(field) && !Regex.IsMatch(field, @"\(\s*id\s*:\s*\d+\s*\)"))
                                 throw new InvalidDataException("扩展 table 的每个字段必须明确写出 (id: N)");
-                var patch = LoadFromText(definition, "Lua schema");
+                var schemaDefinition = definition;
+                if (result.RootType == "BattleData")
+                {
+                    schemaDefinition = BattleNames.UpgradeDeclarations(definition);
+                }
+                var patch = LoadFromText(schemaDefinition, "Lua schema");
                 result._schemaTextSize = checked(result._schemaTextSize + definition.Length);
                 if (result._schemaTextSize > 8_000_000) throw new InvalidDataException("schema 总文本超过支持的预算");
-                result._sourceHashes.AddRange(patch._sourceHashes);
+                result._sourceHashes.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(definition.Replace("\r\n", "\n")))));
                 foreach (var pair in patch._byId)
                 {
                     string name = pair.Key;
@@ -155,14 +163,14 @@ namespace BtlCore.Fb
                 .FirstOrDefault();
         }
 
-        public bool IsTable(string name) => !string.IsNullOrEmpty(name) && _tables.Contains(name);
-        public bool IsStruct(string name) => !string.IsNullOrEmpty(name) && _structs.Contains(name);
+        public bool IsTable(string name) => !string.IsNullOrEmpty(name) && (_tables.Contains(name) || RootType == "BattleData" && _tables.Contains(BattleNames.TypeName(name)));
+        public bool IsStruct(string name) => !string.IsNullOrEmpty(name) && (_structs.Contains(name) || RootType == "BattleData" && _structs.Contains(BattleNames.TypeName(name)));
 
         public bool TryGetField(string typeName, int fieldId, out FbsField field)
         {
             field = null;
             if (string.IsNullOrEmpty(typeName)) return false;
-            if (!_byId.TryGetValue(typeName, out var map)) return false;
+            if (!_byId.TryGetValue(typeName, out var map) && (RootType != "BattleData" || !_byId.TryGetValue(BattleNames.TypeName(typeName), out map))) return false;
             return map.TryGetValue(fieldId, out field);
         }
 
@@ -192,6 +200,11 @@ namespace BtlCore.Fb
         {
             field = null;
             if (string.IsNullOrEmpty(typeName) || string.IsNullOrEmpty(fieldName)) return false;
+            if (RootType == "BattleData" && typeName == "AgentInfo")
+            {
+                // In the split legacy struct this name referred to the high byte.
+                fieldName = BattleNames.FieldName(typeName, fieldName);
+            }
             FbsField aliasHit = null;
             foreach (var f in FieldsOf(typeName))
             {
@@ -213,12 +226,22 @@ namespace BtlCore.Fb
                 field = aliasHit;
                 return true;
             }
+            if (RootType == "BattleData")
+            {
+                var current = BattleNames.FieldName(typeName, fieldName);
+                if (current != fieldName)
+                {
+                    field = FieldsOf(typeName).FirstOrDefault(f => f.Name == current);
+                    return field != null;
+                }
+            }
             return false;
         }
 
         public IReadOnlyList<FbsField> StructMembers(string structName)
         {
-            if (structName != null && _structOrder.TryGetValue(structName, out var list))
+            if (structName != null && (_structOrder.TryGetValue(structName, out var list) ||
+                RootType == "BattleData" && _structOrder.TryGetValue(BattleNames.TypeName(structName), out list)))
                 return list;
             return Array.Empty<FbsField>();
         }
@@ -285,6 +308,9 @@ namespace BtlCore.Fb
             // 先剥 /* */，避免注释里的 table 关键字干扰。行注释在 ParseType 里按行切。
             content = Regex.Replace(content ?? "", @"/\*.*?\*/", "", RegexOptions.Singleline);
             content = Regex.Replace(content, @"(?m)^\s*//[^\r\n]*", "");
+            if (Regex.IsMatch(content, @"\broot_type\s+Root\s*;") && Regex.IsMatch(content, @"\bstruct\s+AgentInfo\b") &&
+                Regex.IsMatch(content, @"\btable\s+AIAgent\b") && Regex.IsMatch(content, @"\btable\s+StageTarget\b"))
+                content = BattleNames.UpgradeDeclarations(content);
             string declarations = Regex.Replace(content, @"//[^\r\n]*", m => new string(' ', m.Length));
 
             if (!string.IsNullOrEmpty(dir))

@@ -28,7 +28,7 @@ namespace BtlVerifier
         [ThreadStatic]
         private static Dictionary<int, AttrMappingInfo> _currentAttrMapping;
 
-        public static StageModel LoadBtl(string btlFilePath)
+        public static BattleDataModel LoadBtl(string btlFilePath)
         {
             if (!File.Exists(btlFilePath))
                 throw new FileNotFoundException("BTL 文件未找到", btlFilePath);
@@ -54,7 +54,7 @@ namespace BtlVerifier
 
             // 通过序列化/反序列化为 StageModel 强类型结构
             string jsonContent = JsonSerializer.Serialize(rootDict);
-            StageModel stage = JsonSerializer.Deserialize<StageModel>(jsonContent);
+            BattleDataModel stage = JsonSerializer.Deserialize<BattleDataModel>(jsonContent);
             stage.File = btlFilePath;
 
             using (JsonDocument doc = JsonDocument.Parse(rawJson))
@@ -62,13 +62,13 @@ namespace BtlVerifier
                 stage.RawRoot = doc.RootElement.Clone();
             }
 
-            // 解析 stage_config 里的城市和港口状态数据，方便渲染引擎快速定位
-            var cities = new Dictionary<string, CityStatusModel>();
-            var harbors = new Dictionary<string, CityStatusModel>();
+            // 解析 reinforcement_state 里的城市和港口状态数据，方便渲染引擎快速定位
+            var cities = new Dictionary<string, AirfieldSupportOrderModel>();
+            var harbors = new Dictionary<string, AirfieldSupportOrderModel>();
 
-            if (stage.StageConfig.HasValue && stage.StageConfig.Value.ValueKind == JsonValueKind.Object)
+            if (stage.ReinforcementState.HasValue && stage.ReinforcementState.Value.ValueKind == JsonValueKind.Object)
             {
-                var config = stage.StageConfig.Value;
+                var config = stage.ReinforcementState.Value;
                 if (config.TryGetProperty("cities_status", out var citiesProp) && citiesProp.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var cityVal in citiesProp.EnumerateArray())
@@ -79,7 +79,7 @@ namespace BtlVerifier
                         if (cityVal.TryGetProperty("owner", out var ownerProp)) owner = ownerProp.GetUInt16();
                         if (cityVal.TryGetProperty("level", out var lvlProp)) level = lvlProp.GetUInt16();
 
-                        var model = new CityStatusModel { X = x, Y = y, Owner = owner, Level = level };
+                        AirfieldSupportOrderModel model = new AirfieldSupportOrderModel { X = x, Y = y, Owner = owner, Level = level };
                         cities[$"{x},{y}"] = model;
                     }
                 }
@@ -94,7 +94,7 @@ namespace BtlVerifier
                         if (harborVal.TryGetProperty("owner", out var ownerProp)) owner = ownerProp.GetUInt16();
                         if (harborVal.TryGetProperty("level", out var lvlProp)) level = lvlProp.GetUInt16();
 
-                        var model = new CityStatusModel { X = x, Y = y, Owner = owner, Level = level };
+                        AirfieldSupportOrderModel model = new AirfieldSupportOrderModel { X = x, Y = y, Owner = owner, Level = level };
                         harbors[$"{x},{y}"] = model;
                     }
                 }
@@ -103,8 +103,8 @@ namespace BtlVerifier
             stage.CitiesStatus = cities;
             stage.HarborsStatus = harbors;
 
-            // 解析 trigger_info.events 中的建筑和工事数据（直接从二进制读取）
-            stage.TriggerEvents = ParseTriggerEvents(data, stage.MapTerrain?.Size?.Width ?? 28);
+            // 解析 map_state.events 中的建筑和工事数据（直接从二进制读取）
+            stage.TriggerEvents = ParseTriggerEvents(data, stage.Terrain?.Bounds?.Width ?? 28);
 
             // 提取关键向量数据的物理起始文件偏移量
             stage.TilesOffset = decompiler.TilesOffset;
@@ -112,9 +112,9 @@ namespace BtlVerifier
             stage.ReinforcePointsOffset = decompiler.ReinforcePointsOffset;
 
             // 解析每个增员点（ReinforcePoint）在二进制文件中的绝对位置
-            if (stage.BattleInfo?.ReinforcePoints != null)
+            if (stage.Deployment?.DeploymentPoints != null)
             {
-                foreach (var rp in stage.BattleInfo.ReinforcePoints)
+                foreach (DeploymentPointModel rp in stage.Deployment.DeploymentPoints)
                 {
                     if (!string.IsNullOrEmpty(rp.PosStr) && rp.PosStr.StartsWith("0x"))
                     {
@@ -131,9 +131,9 @@ namespace BtlVerifier
             }
 
             // 解析每个挑战目标（StageTarget）的绝对位置
-            if (stage.StageMetadata?.Targets != null)
+            if (stage.Mission?.Objectives != null)
             {
-                foreach (var target in stage.StageMetadata.Targets)
+                foreach (MissionObjectiveModel target in stage.Mission.Objectives)
                 {
                     if (!string.IsNullOrEmpty(target.PosStr) && target.PosStr.StartsWith("0x"))
                     {
@@ -150,9 +150,9 @@ namespace BtlVerifier
             }
 
             // 解析每个 AI 代理部队（AIAgent）的物理绝对位置
-            if (stage.AIInfo?.Agents != null)
+            if (stage.UnitRoster?.Units != null)
             {
-                foreach (var agent in stage.AIInfo.Agents)
+                foreach (UnitModel agent in stage.UnitRoster.Units)
                 {
                     if (!string.IsNullOrEmpty(agent.PosStr) && agent.PosStr.StartsWith("0x"))
                     {
@@ -169,9 +169,9 @@ namespace BtlVerifier
             }
 
             // 建立触发器事件到格子索引的快速映射
-            var triggerBldgByCell = new Dictionary<int, TriggerEventModel>();
-            var triggerFortByCell = new Dictionary<int, TriggerEventModel>();
-            foreach (var evt in stage.TriggerEvents)
+            var triggerBldgByCell = new Dictionary<int, CellStateModel>();
+            var triggerFortByCell = new Dictionary<int, CellStateModel>();
+            foreach (CellStateModel evt in stage.TriggerEvents)
             {
                 if (evt.BuildingId > 0)
                     triggerBldgByCell[evt.TileIndex] = evt;
@@ -180,21 +180,21 @@ namespace BtlVerifier
             }
 
             // 获取数据列表以供重构
-            ushort width = stage.MapTerrain.Size.Width;
-            ushort height = stage.MapTerrain.Size.Height;
-            List<ushort> tiles = stage.MapTerrain.Tiles;
-            List<List<byte>> attributes = stage.MapTerrain.Attributes;
+            ushort width = stage.Terrain.Bounds.Width;
+            ushort height = stage.Terrain.Bounds.Height;
+            List<ushort> tiles = stage.Terrain.CellTerrainBits;
+            List<List<byte>> attributes = stage.Terrain.TerrainLayers;
 
             // 建立单元格到 AI 代理的快速索引映射
-            var agentsByCell = new Dictionary<int, (AIAgentModel agent, int index)>();
-            if (stage.AIInfo?.Agents != null)
+            var agentsByCell = new Dictionary<int, (UnitModel agent, int index)>();
+            if (stage.UnitRoster?.Units != null)
             {
-                for (int idx = 0; idx < stage.AIInfo.Agents.Count; idx++)
+                for (int idx = 0; idx < stage.UnitRoster.Units.Count; idx++)
                 {
-                    var agent = stage.AIInfo.Agents[idx];
-                    if (agent.AgentInfo != null)
+                    UnitModel agent = stage.UnitRoster.Units[idx];
+                    if (agent.Info != null)
                     {
-                        agentsByCell[agent.AgentInfo.CellIdx] = (agent, idx);
+                        agentsByCell[agent.Info.CellIndex] = (agent, idx);
                     }
                 }
             }
@@ -248,24 +248,24 @@ namespace BtlVerifier
                 }
 
                 // 从 AI 代理数据中查找部署的部队
-                UnitModel cellUnit = null;
+                CellUnitView cellUnit = null;
                 int unitTableOffset = 0;
 
                 if (agentsByCell.TryGetValue(i, out var pair))
                 {
-                    var agent = pair.agent;
-                    ushort generalId = agent.ExtraTable != null ? agent.ExtraTable.GeneralId : (ushort)65535;
-                    cellUnit = new UnitModel
+                    UnitModel agent = pair.agent;
+                    ushort generalId = agent.General != null ? agent.General.GeneralId : (ushort)65535;
+                    cellUnit = new CellUnitView
                     {
-                        UnitId = agent.AgentInfo.UnitId,
-                        CellIdx = agent.AgentInfo.CellIdx,
-                        FactionId = (byte)agent.AgentInfo.FactionId,
+                        UnitTypeId = agent.Info.UnitTypeId,
+                        CellIndex = agent.Info.CellIndex,
+                        FactionSlot = (byte)agent.Info.FactionSlot,
                         Flag = (byte)(generalId != 65535 ? 1 : 0),
-                        State = (byte)agent.AgentInfo.StackCount, // 原有State用来存放编队数
+                        State = agent.Info.FormationSizeId,
                         GeneralId = generalId,
-                        StackCount = agent.AgentInfo.StackCount,
-                        HP = agent.AgentInfo.HP,
-                        MaxHP = agent.AgentInfo.MaxHP,
+                        FormationSizeId = agent.Info.FormationSizeId,
+                        HP = agent.Info.Hp,
+                        MaxHP = agent.Info.MaxHp,
                         Offset = agent.Offset,
                         AgentIndex = pair.index,
                         DisplayIndex = unitDisplayIndex++
@@ -274,8 +274,8 @@ namespace BtlVerifier
                 }
 
                 // 从触发器事件映射中查找关联的建筑和工事
-                TriggerEventModel cellBldg = null;
-                TriggerEventModel cellFort = null;
+                CellStateModel cellBldg = null;
+                CellStateModel cellFort = null;
                 triggerBldgByCell.TryGetValue(i, out cellBldg);
                 triggerFortByCell.TryGetValue(i, out cellFort);
 
@@ -306,10 +306,10 @@ namespace BtlVerifier
             return stage;
         }
 
-        // 从原始二进制数据中直接解析 TriggerInfo.events 的建筑/工事数据
-        private static List<TriggerEventModel> ParseTriggerEvents(byte[] data, int mapWidth)
+        // 从原始二进制数据中直接解析 MapState.cell_states 的建筑/工事数据
+        private static List<CellStateModel> ParseTriggerEvents(byte[] data, int mapWidth)
         {
-            var result = new List<TriggerEventModel>();
+            var result = new List<CellStateModel>();
             if (data == null || data.Length < 4 || mapWidth <= 0)
                 return result;
 
@@ -319,12 +319,12 @@ namespace BtlVerifier
                 if (rootPos <= 0 || rootPos >= data.Length)
                     return result;
 
-                // Root.trigger_info (field_5, vtable slot = 4 + 5*2 = 14)
+                // BattleData.map_state (field_5, vtable slot = 4 + 5*2 = 14)
                 int triggerInfoPos = GetTableFieldPointer(data, rootPos, 14);
                 if (triggerInfoPos <= 0 || triggerInfoPos >= data.Length)
                     return result;
 
-                // TriggerInfo.events (field_0, vtable slot = 4)
+                // MapState.cell_states (field_0, vtable slot = 4)
                 int eventsVecPos = GetTableFieldPointer(data, triggerInfoPos, 4);
                 if (eventsVecPos <= 0 || eventsVecPos + 4 > data.Length)
                     return result;
@@ -347,7 +347,7 @@ namespace BtlVerifier
 
                     ushort evtVtableSize = BitConverter.ToUInt16(data, evtVtablePos);
 
-                    var evt = new TriggerEventModel();
+                    CellStateModel evt = new CellStateModel();
                     evt.FileOffset = eventPos;
 
                     // field_0: tile_index (uint16), vtable slot 4
@@ -465,13 +465,13 @@ namespace BtlVerifier
         }
 
         // 生成 IDA 风格的反汇编属性视图行数据 (通用动态 FBS Walking 版本)
-        public static List<DisasmItem> GenerateDisasm(byte[] data, StageModel stage)
+        public static List<DisasmItem> GenerateDisasm(byte[] data, BattleDataModel stage)
         {
             _currentAttrMapping = new Dictionary<int, AttrMappingInfo>();
-            if (stage != null && stage.MapTerrain?.Tiles != null && stage.MapTerrain?.Size != null)
+            if (stage != null && stage.Terrain?.CellTerrainBits != null && stage.Terrain?.Bounds != null)
             {
-                var tiles = stage.MapTerrain.Tiles;
-                int width = stage.MapTerrain.Size.Width;
+                var tiles = stage.Terrain.CellTerrainBits;
+                int width = stage.Terrain.Bounds.Width;
                 int attrIdx = 0;
                 for (int tileIdx = 0; tileIdx < tiles.Count; tileIdx++)
                 {
@@ -546,7 +546,7 @@ namespace BtlVerifier
                 });
 
                 var queue = new Queue<WalkTask>();
-                queue.Enqueue(new WalkTask { Offset = root_pos, TypeName = "Root", Path = "Root" });
+                queue.Enqueue(new WalkTask { Offset = root_pos, TypeName = "BattleData", Path = "BattleData" });
 
                 while (queue.Count > 0)
                 {
@@ -630,7 +630,7 @@ namespace BtlVerifier
                                 }
                             }
 
-                            bool isAgentSub = blockName.Contains("agents[") || blockName.Contains("AIAgent");
+                            bool isAgentSub = blockName.Contains("agents[") || blockName.Contains("Unit");
                             if (isAgentSub)
                             {
                                 sepItems.Add(new DisasmItem
@@ -989,15 +989,15 @@ namespace BtlVerifier
                 string fieldPath = $"{path}.{fieldName}";
 
                 // 物理向量地址动态追踪 (基于路径，不再依赖硬编码字段ID)
-                if (fieldPath.Equals("Root.map_terrain.tiles", StringComparison.OrdinalIgnoreCase))
+                if (fieldPath.Equals("BattleData.terrain.cell_terrain_bits", StringComparison.OrdinalIgnoreCase))
                 {
                     tilesOffset = GetFieldPointer(data, pos, vtableFieldOffset);
                 }
-                else if (fieldPath.Equals("Root.map_terrain.attributes", StringComparison.OrdinalIgnoreCase))
+                else if (fieldPath.Equals("BattleData.terrain.terrain_layers", StringComparison.OrdinalIgnoreCase))
                 {
                     attributesOffset = GetFieldPointer(data, pos, vtableFieldOffset);
                 }
-                else if (fieldPath.Equals("Root.battle_info.reinforce_points", StringComparison.OrdinalIgnoreCase))
+                else if (fieldPath.Equals("BattleData.deployment.deployment_points", StringComparison.OrdinalIgnoreCase))
                 {
                     reinforcePointsOffset = GetFieldPointer(data, pos, vtableFieldOffset);
                 }
@@ -1203,7 +1203,7 @@ namespace BtlVerifier
                 object val = ReadScalar(data, fieldAbsPos, fieldType);
                 
                 // 对 StackCount 进行 RLE 高位偏移还原适配 (对应 AgentInfo)
-                if (structType == "AgentInfo" && fieldName == "stack_count" && val is ushort)
+                if (structType == "UnitInfo" && fieldName == "level_and_formation" && val is ushort)
                 {
                     val = (ushort)((ushort)val >> 8);
                 }
@@ -1359,7 +1359,7 @@ namespace BtlVerifier
 
                     object val = ReadScalar(data, scalarPos, elemType);
                     string description;
-                    if (fieldPath.Equals("Root.map_terrain.tiles", StringComparison.OrdinalIgnoreCase) && val != null)
+                    if (fieldPath.Equals("BattleData.terrain.cell_terrain_bits", StringComparison.OrdinalIgnoreCase) && val != null)
                     {
                         ushort usVal = Convert.ToUInt16(val);
                         byte low = (byte)(usVal & 0xFF);
@@ -1449,7 +1449,7 @@ namespace BtlVerifier
         // 根据当前的路径和偏移动态推导代码区段
         public static string GetSectionPrefix(int offset, string path)
         {
-            if (offset < 0x50 || path.Contains("entry_point") || path == "Root")
+            if (offset < 0x50 || path.Contains("entry_point") || path == "BattleData")
                 return ".header";
 
             string topField = "";
@@ -1467,31 +1467,7 @@ namespace BtlVerifier
             if (string.IsNullOrEmpty(topField))
                 return ".unknown";
 
-            switch (topField.ToLower())
-            {
-                case "map_terrain":
-                    return ".terrain";
-                case "stage_metadata":
-                    return ".metadata";
-                case "battle_info":
-                    return ".battle";
-                case "faction_info":
-                    return ".faction";
-                case "trigger_info":
-                    return ".trigger";
-                case "ai_info":
-                    return ".ai";
-                case "region_info":
-                    return ".region";
-                case "stage_config":
-                    return ".rules";
-                case "decal_info":
-                    return ".decal";
-                case "view_boundary":
-                    return ".boundary";
-                default:
-                    return "." + topField.ToLower();
-            }
+            return "." + topField;
         }
 
         // 提取反汇编块助记名
@@ -1623,7 +1599,7 @@ namespace BtlVerifier
 
             // 2. BFS 遍历所有表
             var queue = new Queue<(int pos, string typeName)>();
-            queue.Enqueue((rootPos, "Root"));
+            queue.Enqueue((rootPos, "BattleData"));
 
             while (queue.Count > 0)
             {
@@ -1835,10 +1811,10 @@ namespace BtlVerifier
             string cleanPath = System.Text.RegularExpressions.Regex.Replace(pathAndField, @"\[\d+\]", "");
             string[] parts = cleanPath.Split('.');
 
-            if (parts.Length == 0 || parts[0] != "Root")
+            if (parts.Length == 0 || parts[0] != "BattleData")
                 return;
 
-            string currentType = "Root";
+            string currentType = "BattleData";
             for (int i = 1; i < parts.Length; i++)
             {
                 string fieldName = parts[i];

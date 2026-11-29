@@ -16,14 +16,14 @@ namespace BtlCore.Front
         {
             var tbl = BtlFrontJson.NewTable();
             context ??= BtlCore.Fb.SoftSchema.DefaultContext;
-            object cell=context.TryStructMembers("AgentInfo",out var members) && members[0].T=="i16" ? (object)unchecked((short)cellIdx) : cellIdx;
+            object cell=context.TryStructMembers("UnitInfo",out var members) && members[0].T=="i16" ? (object)unchecked((short)cellIdx) : cellIdx;
             if(members?.Length==12 && members.Skip(4).Take(4).All(m=>m.T=="u8") && members.Skip(8).All(m=>m.T=="u16"))
             {
-                tbl.F[0]=FrontEdit.StructFromFbs(context,"AgentInfo",cell,faction,agentId,unitId,
+                tbl.F[0]=FrontEdit.StructFromFbs(context,"UnitInfo",cell,faction,agentId,unitId,
                     (byte)stack,(byte)(stack>>8),(byte)val5,(byte)(val5>>8),hp,maxHp);
                 return tbl;
             }
-            tbl.F[0] = FrontEdit.StructFromFbs(context,"AgentInfo", cell, faction, agentId, unitId, stack, val5, hp, maxHp);
+            tbl.F[0] = FrontEdit.StructFromFbs(context,"UnitInfo", cell, faction, agentId, unitId, stack, val5, hp, maxHp);
             return tbl;
         }
 
@@ -102,14 +102,14 @@ namespace BtlCore.Front
         {
             if (agent.F.TryGetValue(0, out var node) && node is BtlStruct st)
             {
-                if (context.TryStructMembers("AgentInfo", out var members))
+                if (context.TryStructMembers("UnitInfo", out var members))
                 {
                     while (st.V.Count < members.Length)
                         st.V.Add(BtlCore.Fb.SoftSchema.DefaultValue(members[st.V.Count].T));
                 }
                 return st;
             }
-            st = FrontEdit.StructFromFbs(context, "AgentInfo");
+            st = FrontEdit.StructFromFbs(context, "UnitInfo");
             FrontEdit.SetField(agent, 0, st);
             return st;
         }

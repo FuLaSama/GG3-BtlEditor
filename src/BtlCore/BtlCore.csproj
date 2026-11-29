@@ -10,6 +10,7 @@
   </PropertyGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="..\..\schema\legacy-names.json" LogicalName="BtlCore.LegacyNames.json" />
       <None Include="..\..\schema\battle.fbs" Link="battle.fbs" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('..\..\schema\battle.fbs')" />
     </ItemGroup>
 

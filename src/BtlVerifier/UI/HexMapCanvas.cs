@@ -28,7 +28,7 @@ namespace BtlVerifier
     // 只读地图网格画布控件 (中文注释版)
     public class HexMapCanvas : Panel
     {
-        private StageModel _stage;
+        private BattleDataModel _stage;
         private int _selectedCellIndex = -1;
         private int _radius = 25; // 默认六边形半径
         private MapRenderMode _renderMode = MapRenderMode.All;
@@ -47,7 +47,7 @@ namespace BtlVerifier
             }
         }
 
-        public StageModel Stage
+        public BattleDataModel Stage
         {
             get => _stage;
             set
@@ -97,8 +97,8 @@ namespace BtlVerifier
                 return;
             }
 
-            int cols = _stage.MapTerrain.Size.Width;
-            int rows = _stage.MapTerrain.Size.Height;
+            int cols = _stage.Terrain.Bounds.Width;
+            int rows = _stage.Terrain.Bounds.Height;
 
             float hDist = _radius * 1.5f;
             float vDist = (float)Math.Sqrt(3) * _radius;
@@ -160,11 +160,11 @@ namespace BtlVerifier
                     {
                         // 检查本格子是否是增兵点
                         bool isReinforce = false;
-                        if (_stage.BattleInfo?.ReinforcePoints != null)
+                        if (_stage.Deployment?.DeploymentPoints != null)
                         {
-                            foreach (var rp in _stage.BattleInfo.ReinforcePoints)
+                            foreach (DeploymentPointModel rp in _stage.Deployment.DeploymentPoints)
                             {
-                                if (rp.CellIdx == cell.Index)
+                                if (rp.CellIndex == cell.Index)
                                 {
                                     isReinforce = true;
                                     break;
@@ -261,8 +261,8 @@ namespace BtlVerifier
                     // 如果是河流且当前模式不是仅显示部队，则绘制中心连接线
                     if (_renderMode != MapRenderMode.UnitsOnly && _renderMode != MapRenderMode.Reinforcements && IsRiver(cell))
                     {
-                        int w = _stage.MapTerrain.Size.Width;
-                        int h = _stage.MapTerrain.Size.Height;
+                        int w = _stage.Terrain.Bounds.Width;
+                        int h = _stage.Terrain.Bounds.Height;
                         Point[] neighbors = GetNeighbors(cell.X, cell.Y);
 
                         using (var riverPen = new Pen(Color.FromArgb(34, 211, 238), 3.5f))
@@ -434,12 +434,12 @@ namespace BtlVerifier
                     // 绘制增员部署点徽章
                     if (_renderMode == MapRenderMode.Reinforcements)
                     {
-                        ReinforcePointModel cellRP = null;
-                        if (_stage.BattleInfo?.ReinforcePoints != null)
+                        DeploymentPointModel cellRP = null;
+                        if (_stage.Deployment?.DeploymentPoints != null)
                         {
-                            foreach (var rp in _stage.BattleInfo.ReinforcePoints)
+                            foreach (DeploymentPointModel rp in _stage.Deployment.DeploymentPoints)
                             {
-                                if (rp.CellIdx == cell.Index)
+                                if (rp.CellIndex == cell.Index)
                                 {
                                     cellRP = rp;
                                     break;
@@ -460,7 +460,7 @@ namespace BtlVerifier
                             }
 
                             // 绘制增兵点阵营号，例如 "R1"
-                            string rText = $"R{cellRP.FactionId}";
+                            string rText = $"R{cellRP.SpawnFacing}";
                             using (var rFont = new Font("Segoe UI", 7.5f, FontStyle.Bold))
                             using (var rBrush = new SolidBrush(Color.White))
                             {
@@ -469,7 +469,7 @@ namespace BtlVerifier
                             }
 
                             // 如果是关键增兵点，额外在其上方绘制星号标记
-                            if (cellRP.IsKeyUnit)
+                            if (cellRP.ForceNavyOnly)
                             {
                                 using (var starFont = new Font("Segoe UI", 9, FontStyle.Bold))
                                 using (var starBrush = new SolidBrush(Color.FromArgb(234, 179, 8))) // 金黄色 #eab308
@@ -483,13 +483,13 @@ namespace BtlVerifier
             }
         }
 
-        private void DrawUnit(Graphics g, UnitModel unit, float cx, float cy, Font font)
+        private void DrawUnit(Graphics g, CellUnitView unit, float cx, float cy, Font font)
         {
             float uRadius = _radius * 0.65f;
             RectangleF unitRect = new RectangleF(cx - uRadius, cy - uRadius, uRadius * 2, uRadius * 2);
 
             using (var unitBaseBrush = new SolidBrush(Color.FromArgb(200, 10, 13, 24)))
-            using (var factionPen = new Pen(GetFactionColor(unit.FactionId), 2.5f))
+            using (var factionPen = new Pen(GetFactionColor(unit.FactionSlot), 2.5f))
             {
                 g.FillEllipse(unitBaseBrush, unitRect);
                 g.DrawEllipse(factionPen, unitRect);

@@ -1,154 +1,154 @@
 {
   "version": 1,
-  "revision": "research.2026-10-15",
-  "source_sha256": "11e9cc530836b7c4ebdddaf69a3acb727742e4321ba5f068696dc78dde476ef1",
+  "revision": "semantic-names.2026-11-29",
+  "source_sha256": "8feae93c06ba15249ce02a41e11110da5b1973c20e0e3adaef290cc05b1de094",
   "types": {
-    "Size": {
-      "label": "地图尺寸",
+    "MapBounds": {
+      "label": "地图与可玩范围",
       "fields": {
         "width": {
-          "label": "总宽",
+          "label": "地图总宽",
           "tip": "地图总宽度",
           "uncertain": false
         },
         "height": {
-          "label": "总高",
+          "label": "地图总高",
           "tip": "地图总高度",
           "uncertain": false
         },
-        "left_margin": {
-          "label": "左侧留白",
-          "tip": "不可玩区域左侧起点",
+        "playable_left": {
+          "label": "可玩区左界",
+          "tip": "可玩矩形左边界 x，包含该列",
           "uncertain": false
         },
-        "top_margin": {
-          "label": "顶部留白",
-          "tip": "不可玩区域顶部起点",
+        "playable_top": {
+          "label": "可玩区上界",
+          "tip": "可玩矩形上边界 y，包含该行",
           "uncertain": false
         },
         "playable_width": {
-          "label": "可玩宽度",
+          "label": "可玩区宽度",
           "tip": "可玩区域宽度",
           "uncertain": false
         },
         "playable_height": {
-          "label": "可玩高度",
+          "label": "可玩区高度",
           "tip": "可玩区域高度",
           "uncertain": false
         }
       }
     },
-    "TileAttr": {
-      "label": "地形贴图",
+    "TerrainLayer": {
+      "label": "单条地形图层记录",
       "fields": {
-        "byte0": {
-          "label": "地形",
-          "tip": "地形ID",
+        "terrain_id": {
+          "label": "地形配置编号",
+          "tip": "地形图层的配置编号，对应 def_mapterrain.xml 的 terrain 属性，0 表示空层。",
           "uncertain": false
         },
-        "byte1": {
-          "label": "变种",
-          "tip": "变种ID",
+        "sprite_variant": {
+          "label": "贴图变种",
+          "tip": "该地形图层的贴图变种序号，从 0 起，255 表示跳过绘制。",
           "uncertain": false
         },
-        "byte2": {
-          "label": "横向偏移",
-          "tip": "贴图偏移dx",
+        "offset_x": {
+          "label": "水平偏移",
+          "tip": "该图层在格内的水平绘制偏移，可为负。",
           "uncertain": false
         },
-        "byte3": {
-          "label": "纵向偏移",
-          "tip": "贴图偏移dy",
+        "offset_y": {
+          "label": "垂直偏移",
+          "tip": "该图层在格内的垂直绘制偏移，可为负。",
           "uncertain": false
         }
       }
     },
-    "Inline3": {
-      "label": "三字节状态",
+    "ByteTriplet": {
+      "label": "共用三字节内联结构",
       "fields": {
-        "b0": {
-          "label": "着火标记",
-          "tip": "*着火标记",
-          "uncertain": true
+        "byte_0": {
+          "label": "地块火焰标志",
+          "tip": "地图格的着火标志。 部队的三字节块用途待证。",
+          "uncertain": false
         },
-        "b1": {
-          "label": "轮转槽",
-          "tip": "*火焰持续计数的递减轮转槽",
-          "uncertain": true
+        "byte_1": {
+          "label": "地块火焰递减顺位",
+          "tip": "地图格火焰的倒计时轮转槽号。 部队的三字节块用途待证。",
+          "uncertain": false
         },
-        "b2": {
-          "label": "剩余计数",
-          "tip": "*剩余火焰持续计数",
-          "uncertain": true
+        "byte_2": {
+          "label": "地块火焰剩余计数",
+          "tip": "地图格火焰的剩余持续计数。 部队的三字节块用途待证。",
+          "uncertain": false
         }
       }
     },
-    "TriggerAction": {
-      "label": "开放矩形",
+    "MapUnlockRect": {
+      "label": "地图开放矩形",
       "fields": {
-        "action_type": {
-          "label": "最小横坐标",
+        "min_x": {
+          "label": "左界",
           "tip": "x_min：最小横坐标",
           "uncertain": false
         },
-        "param1": {
-          "label": "最小纵坐标",
+        "min_y": {
+          "label": "上界",
           "tip": "y_min：最小纵坐标",
           "uncertain": false
         },
-        "x": {
-          "label": "最大横坐标",
+        "max_x": {
+          "label": "右界（含）",
           "tip": "x_max：最大横坐标，包含边界",
           "uncertain": false
         },
-        "y": {
-          "label": "最大纵坐标",
+        "max_y": {
+          "label": "下界（含）",
           "tip": "y_max：最大纵坐标，包含边界",
           "uncertain": false
         }
       }
     },
-    "AgentInfo": {
-      "label": "部队信息",
+    "UnitInfo": {
+      "label": "部队基本资料",
       "fields": {
-        "cell_idx": {
-          "label": "地图格",
-          "tip": "地块ID",
+        "cell_index": {
+          "label": "部署格号",
+          "tip": "部队部署的战术地图格号，负值表示未指定。",
           "uncertain": false
         },
-        "faction_id": {
-          "label": "势力",
-          "tip": "归属阵营ID",
+        "faction_slot": {
+          "label": "所属势力槽",
+          "tip": "所属势力槽，对应 FactionProfile.faction_slot。",
           "uncertain": false
         },
-        "agent_id": {
-          "label": "单位UID",
-          "tip": "单位UID",
+        "unit_uid": {
+          "label": "本关部队UID",
+          "tip": "本关全局部队 UID。剧情、驻军名单和联合阵线名册都用它指向具体部队。",
           "uncertain": false
         },
-        "unit_id": {
-          "label": "兵种",
-          "tip": "兵种ID",
-          "uncertain": false
-        },
-        "stack_count": {
-          "label": "经验与编数",
-          "tip": "16 位合并值：低 8 位为经验，高 8 位为编数。日常编辑可用基础栏的分项输入。",
+        "unit_type_id": {
+          "label": "兵种配置编号",
+          "tip": "兵种配置编号，对应 ArmySettings.Id。",
           "uncertain": false
         },
         "unit_level": {
-          "label": "编数",
-          "tip": "编数",
+          "label": "兵种等级",
+          "tip": "兵种等级索引，查 ArmyLevelSettings。",
           "uncertain": false
         },
-        "val5": {
-          "label": "朝向与移动力",
-          "tip": "16 位合并值：低 8 位为朝向，高 8 位为移动力。日常编辑可用基础栏的分项输入。",
+        "formation_size_id": {
+          "label": "编制层数配置编号",
+          "tip": "编制层数配置编号，查 ArmyNumberSettings。",
+          "uncertain": false
+        },
+        "facing": {
+          "label": "模型朝向",
+          "tip": "部队模型在地图上的朝向。",
           "uncertain": false
         },
         "move_points": {
           "label": "移动力",
-          "tip": "当前移动力",
+          "tip": "部队移动力。关卡记录初始值，存档记录剩余值。",
           "uncertain": false
         },
         "hp": {
@@ -161,1544 +161,1554 @@
           "tip": "最大生命值",
           "uncertain": false
         },
-        "val8": {
-          "label": "血率",
-          "tip": "血率",
+        "base_hp_percent": {
+          "label": "基础生命容量百分比",
+          "tip": "部队基础生命容量百分比，100 为基准。",
           "uncertain": false
         },
-        "val9": {
-          "label": "升级进度",
-          "tip": "升级进度",
+        "upgrade_experience": {
+          "label": "累计升级经验",
+          "tip": "部队当前累积的升级经验。",
+          "uncertain": false
+        },
+        "level_and_formation": {
+          "label": "等级与编制",
+          "tip": "低字节为兵种等级，高字节为编制层数配置编号。",
+          "uncertain": false
+        },
+        "facing_and_move_points": {
+          "label": "朝向与移动力",
+          "tip": "低字节为朝向，高字节为移动力。",
           "uncertain": false
         }
       }
     },
-    "FactionMetadata": {
-      "label": "势力信息",
+    "FactionProfile": {
+      "label": "势力身份与资源",
       "fields": {
-        "faction_id": {
-          "label": "战役ID",
-          "tip": "战役ID",
+        "faction_slot": {
+          "label": "本关势力槽",
+          "tip": "本关势力槽号。一个国家可有多个势力槽。",
           "uncertain": false
         },
         "country_id": {
-          "label": "国家",
-          "tip": "国家ID",
+          "label": "国家配置编号",
+          "tip": "国家配置编号，查 CountrySettings.Id。",
           "uncertain": false
         },
-        "camp": {
-          "label": "阵营",
-          "tip": "阵营",
+        "camp_id": {
+          "label": "当前阵营",
+          "tip": "本势力当前所属阵营编号。",
           "uncertain": false
         },
         "is_ai": {
-          "label": "玩家控制",
-          "tip": "是否玩家",
+          "label": "电脑控制",
+          "tip": "控制者标志，0 为玩家，非零为 AI。",
           "uncertain": false
         },
-        "general_limit": {
-          "label": "战败条件",
-          "tip": "战败条件",
+        "survival_rule": {
+          "label": "势力存活条件",
+          "tip": "本势力的存活条件类型，例如保有建筑、城市或部队。",
           "uncertain": false
         },
-        "align_1": {
-          "label": "占位1",
-          "tip": "*对齐占位符",
+        "skip_in_turn_order": {
+          "label": "行动顺序跳过标志",
+          "tip": "行动顺序的跳过标志。非零表示跳过本势力，已核版本保存该状态，读档时不从此处恢复。",
+          "uncertain": false
+        },
+        "gold_balance": {
+          "label": "金钱余额",
+          "tip": "局内金钱余额。新关卡填开局资金，存档记录当前资金。",
+          "uncertain": false
+        },
+        "industry_balance": {
+          "label": "工业余额",
+          "tip": "本势力的局内工业余额。",
+          "uncertain": false
+        },
+        "gold_income_multiplier": {
+          "label": "金钱收入倍率",
+          "tip": "势力的金钱收入倍率。",
+          "uncertain": false
+        },
+        "industry_income_multiplier": {
+          "label": "工业收入倍率",
+          "tip": "集团军模式的工业收入倍率。",
+          "uncertain": false
+        },
+        "unit_hp_multiplier": {
+          "label": "部队生命容量倍率",
+          "tip": "势力所属部队的生命容量倍率。",
+          "uncertain": false
+        },
+        "map_color_abgr": {
+          "label": "势力底色",
+          "tip": "战略地图上的势力底色，编码为 0xAABBGGRR。",
+          "uncertain": false
+        },
+        "unknown_at_32": {
+          "label": "未知值（偏移32）",
+          "tip": "原制图用途待证。部分原图有值。已核版本（含 Android 1.7.10）读入势力时跳过此项，保存写 0。",
           "uncertain": true
         },
-        "initial_gold": {
-          "label": "金币",
-          "tip": "初始金币",
-          "uncertain": false
-        },
-        "initial_tech": {
-          "label": "科技",
-          "tip": "初始科技",
-          "uncertain": false
-        },
-        "income_modifier": {
-          "label": "金钱收入",
-          "tip": "金钱收入倍率",
-          "uncertain": false
-        },
-        "damage_modifier": {
-          "label": "科技收入",
-          "tip": "科技收入倍率",
-          "uncertain": false
-        },
-        "hp_modifier": {
-          "label": "部队血率",
-          "tip": "部队血率",
-          "uncertain": false
-        },
-        "color": {
-          "label": "势力颜色",
-          "tip": "势力颜色",
-          "uncertain": false
-        },
-        "align_2": {
-          "label": "占位2",
-          "tip": "*对齐占位符",
-          "uncertain": true
-        },
-        "config_id": {
-          "label": "关联地图格",
-          "tip": "关联地图格号",
+        "linked_cell_index_plus_one": {
+          "label": "关联格号加一",
+          "tip": "势力指定的地图格，存格号加 1，0 表示未指定。",
           "uncertain": false
         }
       }
     },
     "MapTerrain": {
-      "label": "地形",
+      "label": "地图地形",
       "fields": {
-        "size": {
-          "label": "地图尺寸",
+        "bounds": {
+          "label": "地图与可玩范围",
           "tip": "地图尺寸",
           "uncertain": false
         },
-        "val1": {
+        "default_ground_type": {
           "label": "默认地质",
-          "tip": "*默认地质类型",
-          "uncertain": true
-        },
-        "tiles": {
-          "label": "地块属性",
-          "tip": "地块基本属性",
+          "tip": "全图底层的默认地质编号。",
           "uncertain": false
         },
-        "attributes": {
-          "label": "地形贴图",
-          "tip": "地块地形",
+        "cell_terrain_bits": {
+          "label": "逐格地形编码",
+          "tip": "每格的底图地质、地质交界样式及地块标志，包含海陆、可玩性、图层和区域锁定。",
           "uncertain": false
         },
-        "val2": {
-          "label": "战争迷雾",
-          "tip": "是否开启战争迷雾",
+        "terrain_layers": {
+          "label": "地形图层记录",
+          "tip": "按格号排列的图层记录，依次对应该格具备的下层装饰、主地形和上层装饰。",
+          "uncertain": false
+        },
+        "full_visibility": {
+          "label": "全图可见",
+          "tip": "全图可见开关，false 使用局部视野。",
           "uncertain": false
         }
       }
     },
-    "StageTarget": {
-      "label": "关卡目标",
+    "MissionObjective": {
+      "label": "单项任务目标",
       "fields": {
-        "target_type": {
+        "objective_type": {
           "label": "目标类型",
-          "tip": "目标类型",
+          "tip": "关卡目标类型编号，0 至 12 的含义见表前注释。",
           "uncertain": false
         },
-        "target_value": {
-          "label": "目标值",
-          "tip": "目标值",
+        "objective_value": {
+          "label": "目标参数",
+          "tip": "目标参数。按目标类型存地图格号、数量或指定将领编号。战中将领目标存其部队 UID。",
           "uncertain": false
         },
-        "param1": {
-          "label": "回合",
-          "tip": "回合",
+        "deadline_turn": {
+          "label": "目标期限回合",
+          "tip": "单项目标的回合期限。",
           "uncertain": false
         },
-        "param2": {
-          "label": "目标ID",
-          "tip": "目标ID",
+        "name_text_id": {
+          "label": "名称文本编号",
+          "tip": "目标名称的文本编号，对应将领名或城市名。",
           "uncertain": false
         },
-        "unk": {
-          "label": "完成情况",
-          "tip": "完成情况",
+        "completion_status": {
+          "label": "完成状态",
+          "tip": "目标完成状态，0 待判、1 失败、2 逾期完成、3 达标。",
           "uncertain": false
         }
       }
     },
-    "StageMetadata": {
-      "label": "关卡",
+    "MissionRules": {
+      "label": "战役规则",
       "fields": {
-        "targets": {
-          "label": "关卡目标",
-          "tip": "关卡目标",
+        "objectives": {
+          "label": "有序任务目标",
+          "tip": "有序关卡目标列表，首项为主目标，后续为附加目标。",
           "uncertain": false
         },
-        "round_limit": {
-          "label": "总回合",
-          "tip": "关卡总回合",
+        "turn_limit": {
+          "label": "全关回合上限",
+          "tip": "全局回合上限，0 表示不设此上限。",
           "uncertain": false
         }
       }
     },
-    "ReinforcePoint": {
-      "label": "增援点",
+    "DeploymentPoint": {
+      "label": "增援与布阵点",
       "fields": {
-        "cell_idx": {
-          "label": "地图格",
-          "tip": "地块ID",
+        "cell_index": {
+          "label": "投放中心格",
+          "tip": "增援或布阵的中心地图格号。",
           "uncertain": false
         },
-        "faction_id": {
-          "label": "朝向",
-          "tip": "增援部队朝向",
+        "spawn_facing": {
+          "label": "投放朝向",
+          "tip": "使用该点投放部队时的初始朝向，0 水平翻转。",
           "uncertain": false
         },
-        "val1": {
-          "label": "仅限海军",
-          "tip": "是否仅限海军",
+        "force_navy_only": {
+          "label": "强制仅限海军",
+          "tip": "强制将此点的兵种限制设为海军的标志。",
           "uncertain": false
         },
-        "val2": {
-          "label": "兵种限制",
-          "tip": "兵种类型限制",
+        "allowed_unit_branch": {
+          "label": "允许的兵种大类",
+          "tip": "此点允许的兵种大类，0 不限，1 步兵、2 装甲、3 火炮、4 海军、5 空军。",
           "uncertain": false
         }
       }
     },
-    "BattleInfo": {
-      "label": "增援点",
+    "DeploymentSettings": {
+      "label": "地图部署配置",
       "fields": {
-        "field_0": {
-          "label": "占位参数",
-          "tip": "*占位符",
+        "unknown_0": {
+          "label": "用途待证",
+          "tip": "用途待证的单字节。已核程序不读取它，保存写 0。原声明为布尔或普通字节尚未确定。",
           "uncertain": true
         },
-        "reinforce_points": {
-          "label": "增援点列表",
-          "tip": "增援点",
+        "deployment_points": {
+          "label": "增援与布阵点",
+          "tip": "增援投放点和挑战模式开局布阵点列表。",
           "uncertain": false
         }
       }
     },
-    "FactionForceEntry": {
-      "label": "特种部队",
+    "FactionSpecialUnit": {
+      "label": "势力特种团记录",
       "fields": {
-        "country_id": {
-          "label": "部队ID",
-          "tip": "特种部队ID",
+        "special_unit_id": {
+          "label": "特种团配置编号",
+          "tip": "特种团配置编号，对应 ExArmySettings.Id。",
           "uncertain": false
         },
-        "strength": {
-          "label": "等级",
-          "tip": "特种部队等级",
+        "level": {
+          "label": "本势力持有等级",
+          "tip": "本势力该型号特种团的升级等级。",
           "uncertain": false
         },
-        "flag": {
-          "label": "招募冷却",
-          "tip": "招募冷却回合",
+        "assignment_wait": {
+          "label": "再次指派前的等待状态",
+          "tip": "本势力再次指派该型号特种团前的等待状态。",
           "uncertain": false
         }
       }
     },
-    "FactionAssignEntry": {
-      "label": "卡牌状态",
+    "CardCooldown": {
+      "label": "谋略卡冷却",
       "fields": {
-        "key_id": {
-          "label": "卡牌ID",
-          "tip": "卡牌ID",
+        "card_id": {
+          "label": "卡牌编号",
+          "tip": "卡牌配置编号，对应 CardSettings.Id。",
           "uncertain": false
         },
-        "value": {
-          "label": "剩余冷却",
-          "tip": "卡牌剩余冷却回合",
+        "cooldown_turns_remaining": {
+          "label": "剩余冷却回合",
+          "tip": "本势力使用这张卡牌的剩余冷却。",
           "uncertain": false
         }
       }
     },
-    "FactionTargetEntry": {
-      "label": "AI倾向",
+    "FactionHostility": {
+      "label": "对指定势力的敌意",
       "fields": {
-        "key_id": {
-          "label": "目标势力",
-          "tip": "目标势力ID",
+        "target_faction_slot": {
+          "label": "目标势力槽",
+          "tip": "作为敌意目标的本关势力槽号。",
           "uncertain": false
         },
-        "value": {
-          "label": "AI倾向值",
-          "tip": "AI倾向值",
+        "hostility_weight": {
+          "label": "敌意权重",
+          "tip": "对该势力的有符号敌意权重。",
           "uncertain": false
         }
       }
     },
-    "FactionArmyLimitEntry": {
-      "label": "击败统计",
+    "DefeatedUnitCountByMarker": {
+      "label": "分类击败统计",
       "fields": {
-        "type_id": {
-          "label": "目标标记",
-          "tip": "country+220映射键=被击败部队army+168目标标记；主目标用1/3，附加用2/3",
+        "objective_marker": {
+          "label": "被击败部队的任务标记",
+          "tip": "被击败部队的任务标记。",
           "uncertain": false
         },
-        "limit": {
-          "label": "累计击败",
-          "tip": "对应目标标记累计击败数；5C9760递增，非兵种上限",
+        "defeated_count": {
+          "label": "已击败数量",
+          "tip": "已击败多少支带这种标记的部队。",
           "uncertain": false
         }
       }
     },
-    "FactionTechBindEntry": {
-      "label": "势力加成",
+    "FactionBuff": {
+      "label": "势力持续效果",
       "fields": {
-        "tech_id": {
-          "label": "加成ID",
-          "tip": "实际为共用buff配置Id，查全局+4264，非科技Id",
+        "buff_id": {
+          "label": "效果配置编号",
+          "tip": "施加给本势力的效果编号，对应 BuffSettings.Id。",
           "uncertain": false
         },
-        "param_1": {
+        "remaining_ticks": {
           "label": "剩余计数",
-          "tip": "buff剩余持续计数",
+          "tip": "势力效果的剩余持续计数。",
           "uncertain": false
         },
-        "param_2": {
-          "label": "轮转槽",
-          "tip": "递减轮转槽；匹配时递减计数并在<=0移除",
+        "decrement_turn_slot": {
+          "label": "递减轮转槽",
+          "tip": "扣减该效果计数的行动轮转槽号。",
           "uncertain": false
         }
       }
     },
-    "FactionStageNum": {
-      "label": "国家行为树",
+    "FactionBehaviorTree": {
+      "label": "国家行为树绑定",
       "fields": {
-        "stage_id": {
+        "behavior_tree_id": {
           "label": "行为树编号",
-          "tip": "国家行为树btid",
+          "tip": "国家行为树编号，与本关共用行为树中的编号对应。",
           "uncertain": false
         },
-        "packed_data": {
-          "label": "运行状态",
-          "tip": "可选行为树运行状态",
+        "task_state": {
+          "label": "行为树任务进度",
+          "tip": "国家行为树的任务进度，存为 FlexBuffers Map。",
           "uncertain": false
         }
       }
     },
-    "FactionDetailConfig": {
-      "label": "势力动态",
+    "FactionRuntimeState": {
+      "label": "势力战中状态",
       "fields": {
-        "general_pool": {
-          "label": "将领池",
-          "tip": "将领池GeneralSettings.Id",
+        "general_ids": {
+          "label": "本势力将领名单",
+          "tip": "本局势力的将领名单，各项引用 GeneralSettings.Id。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "卡牌使用数",
-          "tip": "本战略回合付费使用卡牌次数",
+        "cards_played_this_strategic_turn": {
+          "label": "本战略回合常规用卡数",
+          "tip": "本战略回合已常规使用的谋略卡张数。",
           "uncertain": false
         },
-        "tech_ids": {
-          "label": "策略覆盖",
-          "tip": "实际为国家策略覆盖Id列表，查def_strategy.xml的id；非科技",
+        "strategy_override_ids": {
+          "label": "国家策略覆盖编号",
+          "tip": "要启用的国家策略编号列表，对应 def_strategy.xml 中各策略的 id。",
           "uncertain": false
         },
-        "field_3": {
-          "label": "已撤离数",
-          "tip": "已撤离部队计数",
+        "evacuated_unit_count": {
+          "label": "已撤离部队数",
+          "tip": "本势力已成功撤离的部队数。",
           "uncertain": false
         },
-        "field_4": {
-          "label": "累计击杀",
-          "tip": "累计击杀计数",
+        "defeated_unit_count": {
+          "label": "累计击败部队数",
+          "tip": "本势力累计击败的部队数。",
           "uncertain": false
         },
-        "army_limits": {
-          "label": "击败分类",
-          "tip": "按目标标记分类的累计击败数",
+        "defeated_counts_by_marker": {
+          "label": "按任务标记的击败统计",
+          "tip": "按部队任务标记分组的累计击败数。",
           "uncertain": false
         },
-        "field_6": {
-          "label": "消耗状态",
-          "tip": "行为/特殊消耗状态位",
+        "action_flags": {
+          "label": "势力行为状态位",
+          "tip": "势力行为状态位。已识别 bit0 为零费用特种团招募，bit1 为用卡结算。其余位待证。",
+          "uncertain": false
+        },
+        "diplomacy_group_id": {
+          "label": "集团军外交分组",
+          "tip": "集团军外交分组编号。0 中立、1 轴心、2 同盟，3 和 4 为宣战后可出现的分组，65535 表示未设置。",
+          "uncertain": false
+        },
+        "unknown_8": {
+          "label": "用途待证",
+          "tip": "用途待证。已核程序不从此项恢复状态，存档写 0。",
           "uncertain": true
         },
-        "field_7": {
-          "label": "选择关系",
-          "tip": "集团军阵营/选择关系状态",
-          "uncertain": false
-        },
-        "field_8": {
-          "label": "未知8",
-          "tip": "当前加载未读，存档构造器写0；原设计用途未知",
+        "unknown_9": {
+          "label": "用途待证",
+          "tip": "用途待证。已核程序不从此项恢复状态，存档写 0。",
           "uncertain": true
         },
-        "field_9": {
-          "label": "未知9",
-          "tip": "当前加载未读，存档构造器写0；原设计用途未知",
+        "war_entry_notice_turn": {
+          "label": "参战提示的预定战略回合",
+          "tip": "敌对势力参战提示的预定战略回合，0 表示没有待提示项。",
+          "uncertain": false
+        },
+        "unknown_11": {
+          "label": "用途待证",
+          "tip": "用途待证。已核程序不从此项恢复状态，存档写 0。",
           "uncertain": true
         },
-        "field_10": {
-          "label": "外交待办",
-          "tip": "外交状态待处理的战略回合",
+        "defeat_notice_consumed": {
+          "label": "判败或出局通知已取出",
+          "tip": "势力的判败或出局通知是否已取出。",
           "uncertain": false
         },
-        "field_11": {
-          "label": "未知11",
-          "tip": "当前加载未读，存档构造器写0；原设计用途未知",
-          "uncertain": true
-        },
-        "field_12": {
-          "label": "判败已通知",
-          "tip": "判败/出局通知已处理",
+        "is_taking_turn": {
+          "label": "正在行动",
+          "tip": "势力当前是否正在行动。",
           "uncertain": false
         },
-        "field_13": {
-          "label": "回合进行中",
-          "tip": "当前回合阶段进行中；mode3",
+        "is_defeated": {
+          "label": "战术判败",
+          "tip": "势力在当前战术战斗中的判败标志。",
           "uncertain": false
         },
-        "field_14": {
-          "label": "已判败",
-          "tip": "已判败标志",
-          "uncertain": false
-        },
-        "field_15": {
+        "is_eliminated_from_strategy": {
           "label": "战略出局",
-          "tip": "战略势力已出局标志",
+          "tip": "势力在集团军战略地图上的出局标志。",
           "uncertain": false
         },
-        "tech_binds": {
-          "label": "势力加成",
-          "tip": "实际为势力buff绑定",
+        "active_buffs": {
+          "label": "生效中的势力效果",
+          "tip": "本势力的持续效果、剩余计数以及递减时的行动顺位。",
           "uncertain": false
         },
-        "field_17": {
-          "label": "未知17",
-          "tip": "当前加载未读，存档构造器写0；原设计用途未知",
+        "unknown_17": {
+          "label": "用途待证",
+          "tip": "用途待证。已核程序不从此项恢复状态，存档写 0。",
           "uncertain": true
         },
-        "field_18": {
-          "label": "未知18",
-          "tip": "当前加载未读，存档构造器写0；原设计用途未知",
+        "unknown_18": {
+          "label": "用途待证",
+          "tip": "用途待证的开关。已核程序不从此项恢复状态，存档写 false。",
           "uncertain": true
         },
-        "field_19": {
-          "label": "受限招募数",
-          "tip": "已招募受限特种团累计次数",
+        "limited_recruits_used": {
+          "label": "已用限额特种团招募名额",
+          "tip": "已用的限额特种团招募名额数。",
           "uncertain": false
         },
-        "field_20": {
-          "label": "科技进度",
-          "tip": "科技升级经验/工业进度余量",
+        "legion_research_progress": {
+          "label": "集团军科研进度余量",
+          "tip": "集团军本局科研升级的进度余量。",
           "uncertain": false
         },
-        "general_states": {
-          "label": "将领关联索引",
-          "tip": "与general_pool配对的关联索引；signed byte，缺失项加载为-1；不是存活bool",
+        "front_general_slots": {
+          "label": "战线将领名单对应席位",
+          "tip": "与 general_pool 逐项对应的战线将领名单席位，从 0 起，-1 表示未匹配。",
           "uncertain": false
         },
-        "field_22": {
-          "label": "状态参数",
-          "tip": "country+200状态参数，具体规则用途未确认",
-          "uncertain": true
+        "supply_packs_used": {
+          "label": "已用战地补给包次数",
+          "tip": "本势力已用的战地补给包次数。",
+          "uncertain": false
         },
-        "field_23": {
-          "label": "征服计时A",
-          "tip": "征服回合倒计时A",
-          "uncertain": true
+        "forced_march_cooldown_turns": {
+          "label": "强行军剩余冷却回合",
+          "tip": "征服模式的强行军剩余冷却回合。",
+          "uncertain": false
         },
-        "field_24": {
-          "label": "征服计时B",
-          "tip": "征服回合倒计时B",
-          "uncertain": true
+        "general_dismissal_cooldown_turns": {
+          "label": "将领卸任剩余冷却回合",
+          "tip": "征服模式的将领卸任剩余冷却回合。",
+          "uncertain": false
         }
       }
     },
     "Faction": {
-      "label": "势力",
+      "label": "势力记录",
       "fields": {
         "info": {
-          "label": "基础信息",
-          "tip": "势力数据",
+          "label": "势力基本资料",
+          "tip": "势力身份、阵营、判败规则、资源、收入与生命倍率、底色及指定格。",
           "uncertain": false
         },
-        "tiles": {
-          "label": "兵种科技",
-          "tip": "兵种科技等级",
+        "branch_tech_levels": {
+          "label": "五类兵种科技等级",
+          "tip": "依次存放步兵、装甲、火炮、海军和空军的基础科技等级。",
           "uncertain": false
         },
-        "forces": {
-          "label": "特种部队",
-          "tip": "*特种部队数据",
-          "uncertain": true
-        },
-        "assignments": {
-          "label": "卡牌状态",
-          "tip": "*卡牌数据",
-          "uncertain": true
-        },
-        "detail_config": {
-          "label": "动态状态",
-          "tip": "势力动态",
+        "special_units": {
+          "label": "特种团解锁与等级",
+          "tip": "本势力各型号特种团的解锁、升级及招募等待状态。",
           "uncertain": false
         },
-        "targets": {
-          "label": "AI倾向",
-          "tip": "*势力AI倾向值",
-          "uncertain": true
+        "card_cooldowns": {
+          "label": "谋略卡冷却",
+          "tip": "本势力各谋略卡的剩余冷却。",
+          "uncertain": false
         },
-        "stage_num": {
+        "runtime_state": {
+          "label": "战中状态",
+          "tip": "本势力的战中进度与状态。",
+          "uncertain": false
+        },
+        "hostility_weights": {
+          "label": "对其他势力的敌意权重",
+          "tip": "本势力对其他势力的敌意权重列表。",
+          "uncertain": false
+        },
+        "behavior_tree": {
           "label": "国家行为树",
-          "tip": "国家行为树ID",
+          "tip": "国家行为树的编号及可选任务进度。",
           "uncertain": false
         },
-        "val1": {
-          "label": "集团军科技",
-          "tip": "集团军科技等级",
+        "legion_research_level": {
+          "label": "集团军科研等级",
+          "tip": "集团军本局科研等级。",
           "uncertain": false
         },
-        "val2": {
-          "label": "国家策略",
-          "tip": "国家策略ID",
+        "strategy_group_id": {
+          "label": "国家策略组编号",
+          "tip": "本势力使用的国家策略组，对应 def_strategy.xml 的 group。",
           "uncertain": false
         },
-        "general_flag": {
-          "label": "战略AI",
-          "tip": "战略AI",
+        "strategic_ai_style": {
+          "label": "战略AI风格",
+          "tip": "集团军战略 AI 风格，0 无个性倍率、1 普通、2 激进、3 保守。",
           "uncertain": false
         }
       }
     },
-    "FactionInfo": {
-      "label": "势力",
+    "FactionRoster": {
+      "label": "势力名册",
       "fields": {
         "factions": {
-          "label": "势力列表",
-          "tip": "势力列表",
+          "label": "本关势力列表",
+          "tip": "本关势力列表，以各项 info.faction_id 为势力槽号。",
           "uncertain": false
         }
       }
     },
-    "BuildingExtraData": {
-      "label": "占领奖励",
+    "CaptureReward": {
+      "label": "一次性占领奖励",
       "fields": {
-        "param0": {
-          "label": "奖励类型",
-          "tip": "奖励类型",
+        "reward_code": {
+          "label": "奖励编码",
+          "tip": "一次性占领奖励编码，0 无，1 金钱，0x1000 至 0x1FFF 的低 12 位为物品编号。",
           "uncertain": false
         },
-        "param1": {
+        "amount": {
           "label": "奖励数量",
-          "tip": "奖励数量",
+          "tip": "一次性占领奖励的数量。",
           "uncertain": false
         }
       }
     },
-    "BuildingData": {
-      "label": "建筑信息",
+    "BuildingInfo": {
+      "label": "建筑基本资料",
       "fields": {
-        "val1": {
-          "label": "所属势力",
-          "tip": "归属势力ID",
+        "owner_faction_slot": {
+          "label": "所属势力槽",
+          "tip": "建筑所有者的本关势力槽号。",
           "uncertain": false
         },
-        "building_id": {
-          "label": "建筑ID",
-          "tip": "建筑ID",
+        "building_type_id": {
+          "label": "建筑配置编号",
+          "tip": "建筑类型的配置编号，对应 BuildingSettings.Id。",
           "uncertain": false
         },
-        "val2": {
-          "label": "雪地贴图",
-          "tip": "*使用雪地贴图",
-          "uncertain": true
-        },
-        "owner": {
-          "label": "贴图变体",
-          "tip": "贴图变体",
+        "sprite_mode": {
+          "label": "贴图模式",
+          "tip": "建筑贴图模式，2 表示优先使用积雪贴图。",
           "uncertain": false
         },
-        "dx": {
-          "label": "横向偏移",
-          "tip": "贴图偏移dx",
+        "sprite_variant": {
+          "label": "贴图变种",
+          "tip": "同一建筑类型的贴图变种编号。",
           "uncertain": false
         },
-        "dy": {
-          "label": "纵向偏移",
-          "tip": "贴图偏移dy",
+        "offset_x": {
+          "label": "水平偏移",
+          "tip": "建筑贴图的横向偏移。",
+          "uncertain": false
+        },
+        "offset_y": {
+          "label": "垂直偏移",
+          "tip": "建筑贴图的纵向偏移。",
           "uncertain": false
         }
       }
     },
-    "TriggerEventSub2": {
-      "label": "招募部队AI",
+    "SpawnedUnitAiTemplate": {
+      "label": "建筑出兵行为模板",
       "fields": {
-        "field_0": {
-          "label": "AI类型",
-          "tip": "生成部队继承的AI类型",
+        "ai_style": {
+          "label": "部队AI风格",
+          "tip": "出兵 AI 类型，决定从这里出兵时采用哪种部队 AI 风格。取值见 UnitAiBehavior.ai_style。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "积极程度",
-          "tip": "生成部队继承的AI积极程度",
+        "score_bias": {
+          "label": "评分偏置",
+          "tip": "模板的部队 AI 评分偏置，范围为 -100 至 100。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "目标地图格",
-          "tip": "生成部队继承的目标地图格号",
+        "target_cell_index": {
+          "label": "目标格",
+          "tip": "模板指定的目标地图格，负值表示沿用部队目标。",
           "uncertain": false
         },
-        "field_3": {
+        "movement_restriction": {
           "label": "移动限制",
-          "tip": "生成部队继承的移动限制",
+          "tip": "出兵模板的移动限制，0 无限制、1 不登陆、2 不下海。",
           "uncertain": false
         },
-        "field_4": {
+        "guard_radius": {
           "label": "警戒半径",
-          "tip": "生成部队继承的警戒半径",
+          "tip": "出兵警戒范围，即这座建筑给部队设定的警戒半径。",
           "uncertain": false
         },
-        "field_5": {
-          "label": "目标单位UID",
-          "tip": "*不确定，从部队的AI参数格式来看，应该是目标部队UID",
-          "uncertain": true
+        "target_unit_uid": {
+          "label": "模板目标部队UID",
+          "tip": "模板中的目标部队 UID。已核建筑模板不传递此项。",
+          "uncertain": false
         },
-        "field_6": {
-          "label": "警戒地图格",
-          "tip": "*同上，应该是警戒地块ID",
-          "uncertain": true
+        "guard_cell_index": {
+          "label": "模板守卫中心格",
+          "tip": "模板中的守卫中心格。已核建筑模板不传递此项，缺省为 -1。",
+          "uncertain": false
         }
       }
     },
-    "TriggerEventSub3": {
-      "label": "建筑加成",
+    "BuildingBuff": {
+      "label": "建筑持续效果",
       "fields": {
-        "config_id": {
-          "label": "加成ID",
-          "tip": "*共用 buff ID",
-          "uncertain": true
+        "buff_id": {
+          "label": "效果配置编号",
+          "tip": "建筑效果配置编号，对应 BuffSettings.Id。",
+          "uncertain": false
         },
-        "param_1": {
+        "remaining_ticks": {
           "label": "剩余计数",
-          "tip": "*剩余持续计数",
-          "uncertain": true
-        },
-        "param_2": {
-          "label": "轮转槽",
-          "tip": "*递减使用的回合轮转槽下标",
-          "uncertain": true
-        }
-      }
-    },
-    "TriggerEventSub4": {
-      "label": "增援落点",
-      "fields": {
-        "field_0": {
-          "label": "未知0",
-          "tip": "*不知道",
-          "uncertain": true
-        },
-        "field_1": {
-          "label": "评分修正",
-          "tip": "AI 增援落点评分修正",
+          "tip": "建筑效果剩余持续计数。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "未知2",
-          "tip": "*不知道",
+        "decrement_turn_slot": {
+          "label": "递减轮转槽",
+          "tip": "扣减建筑效果计数的行动轮转槽号。",
+          "uncertain": false
+        }
+      }
+    },
+    "BuildingExtraSettings": {
+      "label": "建筑附加设置",
+      "fields": {
+        "unknown_0": {
+          "label": "用途待证",
+          "tip": "用途待证。原图见 0、1、2，图卜鲁格的一座建筑填 1。",
+          "uncertain": true
+        },
+        "ai_score_bias": {
+          "label": "建筑AI评分偏置",
+          "tip": "建筑 AI 评分偏置，范围为 -100 至 100。",
+          "uncertain": false
+        },
+        "unknown_2": {
+          "label": "用途待证",
+          "tip": "用途待证。原图见 0、2，stage30502 的瑟堡填 2。",
           "uncertain": true
         }
       }
     },
-    "TriggerEventSub5": {
-      "label": "建筑行为树",
+    "BuildingBehaviorTree": {
+      "label": "建筑行为树绑定",
       "fields": {
-        "agent_type": {
+        "behavior_tree_id": {
           "label": "行为树编号",
-          "tip": "行为树 btid",
+          "tip": "建筑行为树编号，引用本关共用行为树中适用于建筑的条目。",
           "uncertain": false
         },
-        "packed_data": {
-          "label": "运行状态",
-          "tip": "*可选的类型化序列化状态，用于恢复已绑定行为树",
-          "uncertain": true
+        "task_state": {
+          "label": "行为树任务进度",
+          "tip": "建筑行为树的任务进度，存为 FlexBuffers Map。",
+          "uncertain": false
         }
       }
     },
-    "TriggerEventBldg": {
+    "Building": {
       "label": "建筑",
       "fields": {
-        "building_data": {
-          "label": "基础信息",
-          "tip": "建筑数据",
+        "info": {
+          "label": "建筑基本资料",
+          "tip": "建筑归属、种类、贴图模式、变体及绘图位置微调。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "占领奖励",
-          "tip": "占领奖励",
+        "capture_reward": {
+          "label": "一次性占领奖励",
+          "tip": "一次性占领奖励的编码和数量，见 CaptureReward。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "招募部队AI",
-          "tip": "*从本建筑招募的部队继承的行为参数",
-          "uncertain": true
+        "spawned_unit_ai": {
+          "label": "出兵行为模板",
+          "tip": "本建筑提供给部队的 AI 行为模板。",
+          "uncertain": false
         },
-        "field_3": {
-          "label": "建筑加成",
-          "tip": "*建筑buff标志",
-          "uncertain": true
+        "active_buffs": {
+          "label": "生效中的建筑效果",
+          "tip": "施加在建筑上的持续效果列表。",
+          "uncertain": false
         },
-        "field_4": {
-          "label": "增援落点",
-          "tip": "*AI增援落点配置",
-          "uncertain": true
+        "extra_settings": {
+          "label": "建筑附加设置",
+          "tip": "建筑附加设置，包含 AI 评分偏置和两项用途待证的值。",
+          "uncertain": false
         },
-        "field_5": {
+        "behavior_tree": {
           "label": "建筑行为树",
-          "tip": "建筑行为树btid",
+          "tip": "建筑自己的行为树及任务进度。",
           "uncertain": false
         },
-        "field_6": {
-          "label": "招募朝向",
-          "tip": "*新招募部队的兵模初始朝向",
-          "uncertain": true
+        "spawn_facing": {
+          "label": "出兵朝向",
+          "tip": "建筑模板给部队的初始朝向，缺省为 1，0 水平翻转。",
+          "uncertain": false
         },
-        "field_7": {
-          "label": "集团军设施",
-          "tip": "集团军设施",
+        "facility_id": {
+          "label": "附属设施编号",
+          "tip": "附属设施编号，对应 FacilitySettings.Id。0 无、1 科研中心、2 空军基地、3 重型工厂、4 航母基地。",
           "uncertain": false
         }
       }
     },
-    "TriggerEventFort": {
+    "Fortification": {
       "label": "工事",
       "fields": {
-        "fort_id": {
-          "label": "工事ID",
-          "tip": "工事ID",
+        "fort_type_id": {
+          "label": "工事类型编号",
+          "tip": "工事类型编号，1 雷达、2 战壕、3 地堡、4 要塞炮、5 海岸炮。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "建造轮转槽",
-          "tip": "*建造倒计时递减轮转槽",
-          "uncertain": true
+        "construction_turn_slot": {
+          "label": "建造倒计时轮转槽",
+          "tip": "工事在哪个行动顺位扣减建造倒计时。",
+          "uncertain": false
         },
-        "field_2": {
+        "construction_turns_remaining": {
           "label": "剩余建造回合",
-          "tip": "剩余建造回合数",
+          "tip": "工事剩余建造回合，0 表示完工。",
           "uncertain": false
         },
-        "field_3": {
+        "sprite_facing": {
           "label": "贴图朝向",
-          "tip": "贴图朝向",
+          "tip": "工事贴图的朝向。0 水平翻转，非零保持原向。",
           "uncertain": false
         }
       }
     },
-    "TriggerEvent": {
-      "label": "地块事件",
+    "CellState": {
+      "label": "特殊地块记录",
       "fields": {
-        "tile_index": {
-          "label": "地图格",
-          "tip": "地块ID",
+        "cell_index": {
+          "label": "地图格号",
+          "tip": "这条记录所在的全图格号。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "城市名称",
-          "tip": "城市名称ID",
+        "city_name_text_id": {
+          "label": "城市名称文本编号",
+          "tip": "地图格上的城市名称文本编号，0 表示无标签。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "目标标记",
-          "tip": "目标类型",
+        "objective_marker": {
+          "label": "任务标记",
+          "tip": "地图格的目标标记，0 普通、1 主目标、2 附加目标、3 两者兼有、4 隐藏目标、5 到达目标。",
           "uncertain": false
         },
-        "detail_bldg": {
+        "building": {
           "label": "建筑",
-          "tip": "建筑数据",
+          "tip": "这格的建筑，如城市、工厂、港口或机场。",
           "uncertain": false
         },
-        "detail_fort": {
+        "fortification": {
           "label": "工事",
-          "tip": "工事数据",
+          "tip": "这格的工事，可以与同格建筑共存。",
           "uncertain": false
         },
-        "field_5": {
-          "label": "着火状态",
-          "tip": "着火情况",
+        "fire_state": {
+          "label": "火焰状态",
+          "tip": "地图格的火焰状态、扣减顺位及剩余持续次数。",
           "uncertain": false
         },
-        "field_6": {
-          "label": "占领奖励",
-          "tip": "*占领奖励",
-          "uncertain": true
+        "ground_reward_id": {
+          "label": "地面奖励编号",
+          "tip": "格上的地面奖励编号，对应 UnitedBlessingSettings.Id，0 表示无。",
+          "uncertain": false
         }
       }
     },
-    "TriggerNode": {
-      "label": "省份",
+    "StrategicProvince": {
+      "label": "战略省份",
       "fields": {
-        "field_0": {
-          "label": "锚点地图格",
-          "tip": "*省份锚点格号",
-          "uncertain": true
-        },
-        "field_1": {
-          "label": "所属势力",
-          "tip": "省份归属",
+        "anchor_cell_index": {
+          "label": "省份锚点格",
+          "tip": "战略省份的标识格号，即省份锚点。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "是否有效",
-          "tip": "*省份是否有效",
-          "uncertain": true
+        "owner_faction_slot": {
+          "label": "所属势力槽",
+          "tip": "战略省份所有者的本关势力槽号。",
+          "uncertain": false
         },
-        "field_3": {
-          "label": "间谍标记",
-          "tip": "*间谍buff标志",
-          "uncertain": true
+        "is_active": {
+          "label": "参与邻接和选点",
+          "tip": "战略省份参与邻接关系与目标选择的有效标志。",
+          "uncertain": false
         },
-        "field_4": {
-          "label": "情报误导",
-          "tip": "*情报误导buff标志",
-          "uncertain": true
+        "spy_block_turns_remaining": {
+          "label": "间谍封锁剩余战略回合",
+          "tip": "集团军间谍封锁剩余的战略回合数。",
+          "uncertain": false
+        },
+        "misdirection_turns_remaining": {
+          "label": "情报误导剩余战略回合",
+          "tip": "集团军情报误导剩余的战略回合数。",
+          "uncertain": false
         }
       }
     },
-    "TriggerInfo": {
-      "label": "地标与省份",
+    "MapState": {
+      "label": "地图格与区域状态",
       "fields": {
-        "events": {
-          "label": "地块事件",
-          "tip": "建筑和工事数据",
+        "cell_states": {
+          "label": "特殊地块记录",
+          "tip": "有特殊状态的地图格：建筑、工事、城市名称、目标标记、着火和地面奖励。",
           "uncertain": false
         },
-        "conditions": {
-          "label": "撤离动画",
-          "tip": "*撤离点动画标记",
-          "uncertain": true
-        },
-        "var_values": {
-          "label": "省份划分",
-          "tip": "集团军省份划分",
+        "encoded_evacuation_cells": {
+          "label": "撤离格与显隐编码",
+          "tip": "撤离格列表。非负值是显示标记的格号，负值将格号存为 -格号-1 并隐藏标记。",
           "uncertain": false
         },
-        "var_ids": {
-          "label": "图标坐标",
-          "tip": "*集团军图标坐标",
-          "uncertain": true
-        },
-        "actions": {
-          "label": "开放矩形",
-          "tip": "*地图开放矩形列表",
-          "uncertain": true
-        },
-        "enabled": {
-          "label": "启用省份",
-          "tip": "是否启用省份系统",
+        "province_anchor_by_cell": {
+          "label": "各格所属省份锚点",
+          "tip": "每个地图格所属战略省份的锚点格号，负值表示不属任何省份。",
           "uncertain": false
         },
-        "triggers": {
-          "label": "省份数据",
-          "tip": "集团军省份数据",
+        "legion_label_cells": {
+          "label": "集团军名牌格",
+          "tip": "集团军名牌在地图上的格号列表。",
           "uncertain": false
         },
-        "tag": {
-          "label": "开放序号",
-          "tip": "*当前已开放的最高矩形序号",
-          "uncertain": true
+        "unlock_rects": {
+          "label": "依次开放的矩形",
+          "tip": "依次开放的地图矩形范围，包含边界。",
+          "uncertain": false
+        },
+        "provinces_enabled": {
+          "label": "启用战略省份",
+          "tip": "是否启用战略区域，影响省份状态和驻军的读取与保存。",
+          "uncertain": false
+        },
+        "provinces": {
+          "label": "战略省份记录",
+          "tip": "战略省份列表，记录锚点、归属、有效标志和剩余状态回合。",
+          "uncertain": false
+        },
+        "last_unlocked_rect_index": {
+          "label": "已开放的最高矩形序号",
+          "tip": "已经开放的最高矩形序号，缺省 -1。",
+          "uncertain": false
         }
       }
     },
-    "AIAgentBehavior": {
-      "label": "部队AI",
+    "UnitAiBehavior": {
+      "label": "部队AI行为",
       "fields": {
-        "field_0": {
-          "label": "AI类型",
-          "tip": "AI类型",
+        "ai_style": {
+          "label": "部队AI风格",
+          "tip": "部队 AI 类型，0 普通、1 激进、2 保守、3 防守、4 躲避。11 和 12 分别是集团军战术攻方和守方。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "积极程度",
-          "tip": "AI积极程度",
+        "score_bias": {
+          "label": "评分偏置",
+          "tip": "部队 AI 评分偏置。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "目标地图格",
-          "tip": "目标地块ID",
+        "target_cell_index": {
+          "label": "目标格",
+          "tip": "部队当前的目标地图格号，缺省为 -1。",
           "uncertain": false
         },
-        "field_3": {
+        "movement_restriction": {
           "label": "移动限制",
-          "tip": "移动限制：0无该限制/1禁止上陆/2禁止下海",
+          "tip": "部队移动限制，0 无限制、1 不登陆、2 不下海。",
           "uncertain": false
         },
-        "field_4": {
+        "guard_radius": {
           "label": "警戒半径",
-          "tip": "警戒半径",
+          "tip": "部队的警戒半径。",
           "uncertain": false
         },
-        "field_5": {
-          "label": "目标单位UID",
-          "tip": "目标部队UID",
+        "target_unit_uid": {
+          "label": "目标部队UID",
+          "tip": "目标部队的全局 UID，对应 UnitInfo.unit_uid，0 表示无。",
           "uncertain": false
         },
-        "field_6": {
-          "label": "警戒地图格",
-          "tip": "警戒地块ID",
+        "guard_cell_index": {
+          "label": "守卫中心格",
+          "tip": "固定守卫地点的地图格号，正数表示已指定。",
           "uncertain": false
         }
       }
     },
-    "Table8Entry": {
-      "label": "部队加成",
+    "UnitBuff": {
+      "label": "部队持续效果",
       "fields": {
-        "config_id": {
-          "label": "加成ID",
-          "tip": "*技能、状态或加成在表里的 id",
-          "uncertain": true
+        "buff_id": {
+          "label": "效果配置编号",
+          "tip": "施加在部队上的效果配置编号，对应 BuffSettings.Id。",
+          "uncertain": false
         },
-        "param_1": {
+        "remaining_ticks": {
           "label": "剩余计数",
-          "tip": "*剩余持续计数，匹配时机递减，归零移除",
-          "uncertain": true
+          "tip": "部队效果的剩余持续计数。",
+          "uncertain": false
         },
-        "param_2": {
-          "label": "轮转槽",
-          "tip": "*递减时机槽，与当前国家轮转槽比较",
-          "uncertain": true
+        "decrement_turn_slot": {
+          "label": "递减轮转槽",
+          "tip": "扣减部队效果计数的行动轮转槽号。",
+          "uncertain": false
         }
       }
     },
-    "AIAgentTable8": {
-      "label": "部队动态",
+    "UnitRuntimeState": {
+      "label": "部队战中状态",
       "fields": {
-        "field_0": {
-          "label": "移动计数",
-          "tip": "*移动过程计数；当前路径长度写入army+140，结束行动清零",
-          "uncertain": true
+        "move_path_cell_count": {
+          "label": "本次移动路径格数",
+          "tip": "本次移动路径的格数，含起点。",
+          "uncertain": false
         },
-        "field_1": {
+        "upgrade_count": {
           "label": "升级次数",
-          "tip": "*升级次数计数",
-          "uncertain": true
-        },
-        "binds": {
-          "label": "临时加成",
-          "tip": "*主动/临时buff持续条目；原版开局样本整块缺省",
-          "uncertain": true
-        },
-        "field_3": {
-          "label": "再动次数",
-          "tip": "*本回合再动触发次数",
-          "uncertain": true
-        },
-        "field_4": {
-          "label": "航母补充",
-          "tip": "航母回合补充计数",
+          "tip": "本支部队累计升级的次数。",
           "uncertain": false
         },
-        "field_5": {
-          "label": "回合临时值",
-          "tip": "回合临时数值",
-          "uncertain": true
+        "active_buffs": {
+          "label": "生效中的部队效果",
+          "tip": "部队当前生效的临时效果列表。",
+          "uncertain": false
         },
-        "field_6": {
-          "label": "状态位",
-          "tip": "*战中状态bit组合：补编/恢复禁用等；详见04完整研究",
-          "uncertain": true
+        "extra_actions_this_turn": {
+          "label": "本回合再动次数",
+          "tip": "本回合已触发的再动次数。",
+          "uncertain": false
         },
-        "field_7": {
-          "label": "记忆地图格",
-          "tip": "记忆格号/驻点记录",
+        "carrier_sortie_points": {
+          "label": "航母剩余出击点",
+          "tip": "航母当前剩余的航空出击点数。",
+          "uncertain": false
+        },
+        "aircraft_types_used_mask": {
+          "label": "本回合已派航空兵种位图",
+          "tip": "航母本回合已经派出的航空兵种位图，按兵种编号占位。",
+          "uncertain": false
+        },
+        "action_flags": {
+          "label": "战中操作状态位",
+          "tip": "部队动态状态位，包括已补编、已付费补血、已空降或空运、已建工事、联合阵线特种团及跳过一次战略回血。",
+          "uncertain": false
+        },
+        "redeploy_origin_cell_index": {
+          "label": "重新部署原位置",
+          "tip": "重新部署时使用的原位置格号。",
           "uncertain": false
         }
       }
     },
-    "AIAgentTable10": {
-      "label": "特种配置",
+    "AttachedSpecialUnit": {
+      "label": "挂载特种团",
       "fields": {
-        "field_0": {
-          "label": "特种部队",
-          "tip": "特种部队ID",
+        "special_unit_id": {
+          "label": "特种团配置编号",
+          "tip": "挂载的特种团配置编号，对应 ExArmySettings.Id。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "等级",
-          "tip": "特种部队等级",
+        "level": {
+          "label": "特种团等级",
+          "tip": "挂载特种团的等级索引。",
           "uncertain": false
         },
-        "field_2": {
+        "hp": {
           "label": "当前生命",
-          "tip": "特种部队当前血量",
+          "tip": "挂载特种团的当前生命值。",
           "uncertain": false
         },
-        "field_3": {
+        "max_hp": {
           "label": "最大生命",
-          "tip": "特种部队最大血量",
+          "tip": "挂载特种团的最大生命值。",
           "uncertain": false
         },
-        "field_4": {
-          "label": "血率",
-          "tip": "特种部队血率",
+        "base_hp_percent": {
+          "label": "基础生命容量百分比",
+          "tip": "挂载特种团的基础生命容量百分比。",
           "uncertain": false
         },
-        "field_5": {
-          "label": "升级标记",
-          "tip": "特种部队升级，bit0生命/bit1攻击/bit3移动",
+        "promotion_flags": {
+          "label": "晋升属性位图",
+          "tip": "特种团晋升属性位图，依次表示生命、攻击、防御、机动和视野。",
           "uncertain": false
         }
       }
     },
-    "AIAgentTable11": {
-      "label": "将领配置",
+    "GeneralState": {
+      "label": "将领状态",
       "fields": {
         "general_id": {
-          "label": "将领ID",
-          "tip": "将领ID",
+          "label": "将领配置编号",
+          "tip": "将领配置编号，对应 GeneralSettings.Id。",
           "uncertain": false
         },
-        "param1": {
-          "label": "激活状态",
-          "tip": "*激活状态",
-          "uncertain": true
-        },
-        "param2": {
-          "label": "晋升等级",
-          "tip": "晋升等级",
+        "is_appointed": {
+          "label": "任命状态",
+          "tip": "部队上将领的任命状态标志。用于玩家将领名单时不读取此标志。",
           "uncertain": false
         },
-        "field_3": {
-          "label": "勋章ID",
-          "tip": "勋章ID",
+        "promotion_level_id": {
+          "label": "晋升等级编号",
+          "tip": "将领当前的晋升等级配置编号，对应 GeneralLevelSettings.Id，0 表示无等级加成。",
+          "uncertain": false
+        },
+        "badge_item_id": {
+          "label": "佩戴徽章的物品编号",
+          "tip": "将领佩戴的徽章编号，对应 ItemSettings.Id，0 表示未佩戴。",
           "uncertain": false
         }
       }
     },
-    "AIAgentTable12": {
-      "label": "部队行为树",
+    "UnitBehaviorTree": {
+      "label": "部队行为树绑定",
       "fields": {
-        "field_0": {
+        "behavior_tree_id": {
           "label": "行为树编号",
-          "tip": "*部队行为树btid",
-          "uncertain": true
+          "tip": "部队行为树编号，引用本关共用行为树库。",
+          "uncertain": false
         },
-        "cells": {
-          "label": "运行状态",
-          "tip": "行为树运行状态的序列化字节流",
+        "task_state": {
+          "label": "行为树任务进度",
+          "tip": "部队行为树的任务进度，存为 FlexBuffers Map。",
           "uncertain": false
         }
       }
     },
-    "AIAgent": {
-      "label": "部队",
+    "Unit": {
+      "label": "部队记录",
       "fields": {
-        "agent_info": {
-          "label": "基础信息",
-          "tip": "部队信息",
+        "info": {
+          "label": "部队基本资料",
+          "tip": "部队的身份、归属、部署、兵种及基础数值。",
           "uncertain": false
         },
-        "field_1": {
-          "label": "国家兵种加成",
-          "tip": "国家兵种加成",
+        "country_override_id": {
+          "label": "覆盖使用的国家编号",
+          "tip": "部队覆盖使用的国家配置编号，0 表示沿用所属国家。",
           "uncertain": false
         },
-        "field_2": {
-          "label": "关键目标",
-          "tip": "*关键目标标记",
-          "uncertain": true
-        },
-        "field_3": {
-          "label": "部队AI",
-          "tip": "*部队AI行为",
-          "uncertain": true
-        },
-        "field_4": {
-          "label": "未知4",
-          "tip": "*不知道",
-          "uncertain": true
-        },
-        "field_5": {
-          "label": "初始士气",
-          "tip": "初始士气",
+        "objective_marker": {
+          "label": "任务标记",
+          "tip": "部队的关卡目标标记。",
           "uncertain": false
         },
-        "field_6": {
-          "label": "士气恢复",
-          "tip": "*士气恢复回合数",
-          "uncertain": true
-        },
-        "faction_id_extra": {
-          "label": "结算状态",
-          "tip": "*行动/攻击缓存/特殊结算状态位",
-          "uncertain": true
-        },
-        "extra_table_8": {
-          "label": "动态状态",
-          "tip": "*动态状态，buff等",
-          "uncertain": true
-        },
-        "field_9": {
-          "label": "未用状态",
-          "tip": "*似乎未使用",
-          "uncertain": true
-        },
-        "extra_table_10": {
-          "label": "特种配置",
-          "tip": "特种部队数据",
+        "ai_behavior": {
+          "label": "部队AI行为",
+          "tip": "部队的 AI 行为设置。",
           "uncertain": false
         },
-        "extra_table_11": {
-          "label": "将领配置",
-          "tip": "将领数据",
+        "reinforcement_registration_turn": {
+          "label": "增援登记回合",
+          "tip": "部队自动登记增援的绝对游戏回合，0 表示未设自动登记回合。",
           "uncertain": false
         },
-        "extra_table_12": {
+        "base_morale": {
+          "label": "基础士气",
+          "tip": "部队的基础士气值。",
+          "uncertain": false
+        },
+        "morale_recovery_turns_remaining": {
+          "label": "士气崩溃恢复剩余回合",
+          "tip": "部队从士气崩溃中恢复的剩余回合数。",
+          "uncertain": false
+        },
+        "unit_flags": {
+          "label": "部队状态位",
+          "tip": "部队状态位。已识别 0x01 已行动、0x02 无可攻击目标的缓存标志、0x40 指定判败规则下未部署部队不计为存活、0x80 撤离资格。0x08 用途待证。",
+          "uncertain": false
+        },
+        "runtime_state": {
+          "label": "部队战中状态",
+          "tip": "部队的战中动态状态，含移动、升级、临时效果和回合内操作记录。",
+          "uncertain": false
+        },
+        "unknown_9": {
+          "label": "用途待证的三字节块",
+          "tip": "用途待证的部队三字节记录。已核原图和存档均省略此项，部队加载时也跳过它。",
+          "uncertain": true
+        },
+        "special_unit": {
+          "label": "挂载特种团",
+          "tip": "部队挂载的特种团。",
+          "uncertain": false
+        },
+        "general": {
+          "label": "随队将领",
+          "tip": "随队将领的编号、任命状态、晋升等级和徽章。",
+          "uncertain": false
+        },
+        "behavior_tree": {
           "label": "部队行为树",
-          "tip": "*部队行为树绑定与可选运行状态",
+          "tip": "部队行为树绑定与可选运行状态",
+          "uncertain": false
+        },
+        "faction_unit_ordinal": {
+          "label": "势力内部队序号",
+          "tip": "势力内的部队序号，仅见于 Windows 随包测试图，各势力从 1 起编。已核读档跳过它，制图用途待证。",
           "uncertain": true
         },
-        "field_13": {
-          "label": "未知13",
-          "tip": "*不知道，都是0",
-          "uncertain": true
-        },
-        "field_14": {
-          "label": "击败奖励",
-          "tip": "击败奖励",
+        "defeat_drop_reward_id": {
+          "label": "击败掉落奖励编号",
+          "tip": "部队被击败时掉落的地面奖励编号，对应 UnitedBlessingSettings.Id。",
           "uncertain": false
         }
       }
     },
-    "AIBehavior": {
-      "label": "部队组",
+    "ScriptUnitGroup": {
+      "label": "剧情部队组",
       "fields": {
-        "flag": {
-          "label": "组ID",
-          "tip": "部队组ID",
+        "group_id": {
+          "label": "剧情组号",
+          "tip": "剧情使用的部队组号。",
           "uncertain": false
         },
-        "params": {
-          "label": "成员UID",
-          "tip": "部队组成员UID",
+        "member_unit_uids": {
+          "label": "成员部队UID",
+          "tip": "该组各支部队的全局 UID。",
           "uncertain": false
         }
       }
     },
-    "AIRoute": {
-      "label": "战略驻军组",
+    "ProvinceGarrison": {
+      "label": "省份驻军",
       "fields": {
-        "flag": {
-          "label": "容器ID",
-          "tip": "*战略驻军容器ID",
-          "uncertain": true
+        "province_anchor_cell_index": {
+          "label": "省份锚点格",
+          "tip": "集团军驻军所在省份的锚点格号。",
+          "uncertain": false
         },
-        "cells": {
-          "label": "成员UID",
-          "tip": "*驻军成员UID列表",
-          "uncertain": true
+        "member_unit_uids": {
+          "label": "有序驻军UID",
+          "tip": "该省驻军部队的全局 UID 有序列表。",
+          "uncertain": false
         }
       }
     },
-    "AIInfo": {
-      "label": "部队",
+    "UnitRoster": {
+      "label": "部队名册",
       "fields": {
-        "agents": {
-          "label": "单位列表",
-          "tip": "单位列表",
+        "units": {
+          "label": "全部部队",
+          "tip": "本关部队及其状态列表，含已部署和未部署部队。",
           "uncertain": false
         },
-        "behaviors": {
-          "label": "部队组",
-          "tip": "部队组",
+        "script_unit_groups": {
+          "label": "剧情部队组",
+          "tip": "按组号登记的部队 UID 名单。",
           "uncertain": false
         },
-        "faction_id": {
-          "label": "下个单位UID",
-          "tip": "*最大单位UID+1",
-          "uncertain": true
+        "next_unit_uid": {
+          "label": "下一自动分配部队UID",
+          "tip": "下一支自动创建部队的全局 UID。",
+          "uncertain": false
         },
-        "routes": {
-          "label": "战略驻军组",
-          "tip": "*集团军战略驻军归组",
-          "uncertain": true
+        "province_garrisons": {
+          "label": "各省驻军",
+          "tip": "集团军各省份的驻军名单。",
+          "uncertain": false
         }
       }
     },
-    "SubRegion": {
-      "label": "Lua触发组",
+    "ScriptTriggerGroup": {
+      "label": "单个剧情触发组",
       "fields": {
-        "id": {
-          "label": "触发组ID",
-          "tip": "触发组 Id；events 每行第二项绑定此 Id，按键查 map，非向量下标",
+        "group_id": {
+          "label": "触发组编号",
+          "tip": "触发组编号，剧情事件以这个编号找到所属组。",
           "uncertain": false
         },
-        "name": {
-          "label": "回调函数",
-          "tip": "Lua 回调函数名（如 trigger_handle_1），非地图区域显示名",
+        "callback_name": {
+          "label": "Lua回调函数名",
+          "tip": "触发组对应的 Lua 回调函数名。",
           "uncertain": false
         },
-        "flag": {
+        "is_armed": {
           "label": "仍可触发",
-          "tip": "armed：仍可触发；同组任一事件成功后 false；缺省 true，保存当前状态",
+          "tip": "触发组是否仍可触发，缺省为 true。",
           "uncertain": false
         }
       }
     },
-    "RegionInfo": {
-      "label": "Lua触发状态",
+    "ScriptTriggerState": {
+      "label": "剧情触发状态",
       "fields": {
-        "name": {
-          "label": "脚本路径",
-          "tip": "保存的关卡脚本逻辑路径；成功加载时写 trigger/stage%d.lua；本字段加载只恢复字符串",
+        "script_path": {
+          "label": "剧情脚本逻辑路径",
+          "tip": "关卡剧情脚本的逻辑路径。",
           "uncertain": false
         },
-        "sub_regions": {
+        "trigger_groups": {
           "label": "触发组",
-          "tip": "Lua 触发组列表：Id / 回调函数名 / 尚可触发标志",
+          "tip": "Lua 触发组列表。",
           "uncertain": false
         },
-        "events": {
-          "label": "事件数据",
-          "tip": "嵌套打包数组：[[事件类型, 触发组Id, 参数...], ...]；类型 1..14，同组为 OR",
+        "registered_events": {
+          "label": "已登记的剧情事件",
+          "tip": "已登记的剧情事件。内层为 FlexBuffers 列表，每条含事件类型、触发组编号及参数。",
           "uncertain": false
         },
-        "properties": {
-          "label": "待执行动作",
-          "tip": "待执行动作队列：[[动作类型, 参数...], ...]；类型 0..17，参数含首项编号，无组Id前缀",
+        "pending_actions": {
+          "label": "待执行的剧情动作",
+          "tip": "待执行的剧情动作。内层为有序的 FlexBuffers 列表，每条含动作类型及参数。",
           "uncertain": false
         }
       }
     },
-    "CardEntry": {
-      "label": "指定格增援",
+    "CellReinforcementOrder": {
+      "label": "按格预约的增援",
       "fields": {
-        "card_id": {
-          "label": "目标地图格",
-          "tip": "投放目标格号；有符号读取，-1为自动目标编码",
+        "requested_cell_index": {
+          "label": "登记时的目标格",
+          "tip": "登记时保存的目标格。固定格队列以外层 CellReinforcementQueue.deployment_cell_index 为投放格。",
           "uncertain": false
         },
-        "count": {
-          "label": "单位UID",
-          "tip": "已有部队UID，非数量或兵种配置Id",
+        "unit_uid": {
+          "label": "已有部队UID",
+          "tip": "已有部队的全局 UID。",
           "uncertain": false
         },
-        "turn_cooldown": {
-          "label": "执行回合",
-          "tip": "计划执行的绝对回合；阻塞时可顺延，非冷却时长",
+        "scheduled_turn": {
+          "label": "预定执行回合",
+          "tip": "增援计划执行的绝对游戏回合。",
           "uncertain": false
         }
       }
     },
-    "FactionCardsConfig": {
-      "label": "按格增援",
+    "CellReinforcementQueue": {
+      "label": "按投放格分组的增援队列",
       "fields": {
-        "faction_id": {
-          "label": "投放地图格",
-          "tip": "投放/驻军格号，作为增援管理器+20 map的键，非势力Id",
+        "deployment_cell_index": {
+          "label": "此队列的固定投放格",
+          "tip": "固定增援队列的投放地图格号。",
           "uncertain": false
         },
-        "cards": {
-          "label": "待执行增援",
+        "orders": {
+          "label": "待执行的部队增援",
           "tip": "该格的部队增援待执行列表",
           "uncertain": false
         }
       }
     },
-    "LimitEntry": {
-      "label": "自动增援",
+    "FactionReinforcementOrder": {
+      "label": "按势力预约的增援",
       "fields": {
-        "unit_id": {
-          "label": "目标地图格",
-          "tip": "目标格号",
+        "requested_cell_index": {
+          "label": "登记时的目标格",
+          "tip": "登记时保存的目标格，自动选点队列通常填 -1。",
           "uncertain": false
         },
-        "max_limit": {
-          "label": "单位UID",
-          "tip": "已有部队UID",
+        "unit_uid": {
+          "label": "已有部队UID",
+          "tip": "已有部队的全局 UID。",
           "uncertain": false
         },
-        "current_count": {
-          "label": "执行回合",
-          "tip": "计划执行的绝对回合",
+        "scheduled_turn": {
+          "label": "预定执行回合",
+          "tip": "该条增援预约的绝对回合号。",
           "uncertain": false
         }
       }
     },
-    "FactionLimitsConfig": {
-      "label": "按势力增援",
+    "FactionReinforcementQueue": {
+      "label": "按势力分组的增援队列",
       "fields": {
-        "faction_id": {
-          "label": "势力",
-          "tip": "局内势力ID",
+        "faction_slot": {
+          "label": "接收增援的势力槽",
+          "tip": "接收这些部队的本关势力槽号。",
           "uncertain": false
         },
-        "limits": {
-          "label": "待执行增援",
-          "tip": "自动投放的部队增援待执行列表",
+        "orders": {
+          "label": "待执行的部队增援",
+          "tip": "本势力待自动投放的部队预约列表。",
           "uncertain": false
         }
       }
     },
-    "TechUpgradeEntry": {
-      "label": "待用卡牌",
+    "ScheduledCardUse": {
+      "label": "预约使用谋略卡",
       "fields": {
-        "tech_id": {
-          "label": "卡牌ID",
-          "tip": "谋略卡配置Id；492740到回合后生成CUseCardCommand",
+        "card_id": {
+          "label": "卡牌配置编号",
+          "tip": "预约使用的谋略卡编号，对应 CardSettings.Id。",
           "uncertain": false
         },
-        "level": {
-          "label": "保留值",
-          "tip": "附带保存值，业务用途未确认；两版加载读id0两次，未读本字段",
+        "unknown_1": {
+          "label": "用途待证的附带值",
+          "tip": "原始用途待证。已核版本读档时以本条卡牌编号覆盖该值。",
           "uncertain": true
         },
-        "turn": {
-          "label": "使用回合",
-          "tip": "计划使用卡牌的绝对回合",
+        "scheduled_turn": {
+          "label": "预定使用回合",
+          "tip": "预约可以开始执行的绝对回合。",
           "uncertain": false
         }
       }
     },
-    "TechUpgradeConfig": {
-      "label": "卡牌队列",
+    "FactionCardQueue": {
+      "label": "势力谋略卡预约队列",
       "fields": {
-        "faction_id": {
-          "label": "势力",
-          "tip": "局内势力Id，增援管理器+44 map的键",
+        "faction_slot": {
+          "label": "预约势力槽",
+          "tip": "预约这些谋略卡的本关势力槽号。",
           "uncertain": false
         },
-        "upgrades": {
-          "label": "待用卡牌",
-          "tip": "待使用谋略卡记录，按turn排序",
+        "orders": {
+          "label": "待使用卡牌",
+          "tip": "本势力预约使用的谋略卡列表。",
           "uncertain": false
         }
       }
     },
-    "GeneralDiplomacyEntry": {
+    "PurchasableReinforcement": {
       "label": "可购买增援",
       "fields": {
-        "general_id": {
-          "label": "增援配置ID",
-          "tip": "本关ReinforcementSettings.Id；与BattleIdent合成查配置，非将领Id",
+        "reinforcement_id": {
+          "label": "增援配置条目编号",
+          "tip": "本关可购买增援的条目编号，对应 ReinforcementSettings.Id。",
           "uncertain": false
         },
-        "status": {
-          "label": "剩余次数",
-          "tip": "剩余可投放次数/份数；成功投放递减，非外交状态",
+        "deployments_remaining": {
+          "label": "剩余可投放次数",
+          "tip": "此项增援剩余的可投放次数。",
           "uncertain": false
         },
-        "is_active": {
-          "label": "已支付",
-          "tip": "已支付军需并启用此条目；4F6820设true后投放命令才接受",
+        "is_paid": {
+          "label": "军需已支付",
+          "tip": "此项增援是否已支付军需并启用。",
           "uncertain": false
         }
       }
     },
-    "CityStatus": {
-      "label": "空中支援",
+    "AirfieldSupportOrder": {
+      "label": "按机场登记的空中支援",
       "fields": {
-        "x": {
-          "label": "支援类型",
-          "tip": "空中支援类型编号，配置管理器+4840的类型索引，非X坐标",
+        "aircraft_type": {
+          "label": "支援航空兵种",
+          "tip": "支援航空兵种编号，对应 ArmySettings.Army。",
           "uncertain": false
         },
-        "owner": {
-          "label": "发起机场",
-          "tip": "支援发起/机场格号；-1为自动选机场编码，非拥有国Id",
+        "airfield_cell_index": {
+          "label": "起飞格",
+          "tip": "指定机场队列的起飞地图格号。",
           "uncertain": false
         },
-        "y": {
-          "label": "势力",
-          "tip": "发起支援的局内势力Id，非Y坐标",
+        "faction_slot": {
+          "label": "发起势力槽",
+          "tip": "发起空中支援的本关势力槽号。",
           "uncertain": false
         },
-        "level": {
-          "label": "执行回合",
-          "tip": "计划执行绝对回合；失败/阻塞时可顺延，非城市等级",
+        "scheduled_turn": {
+          "label": "预定回合",
+          "tip": "空中支援预约的绝对回合号。",
           "uncertain": false
         }
       }
     },
-    "FactionCityStatus": {
-      "label": "按机场支援",
+    "AirfieldSupportQueue": {
+      "label": "按机场格分组的支援队列",
       "fields": {
-        "faction_id": {
-          "label": "发起机场",
-          "tip": "支援发起/机场格号，增援管理器+52 map的键，非势力Id",
+        "airfield_cell_index": {
+          "label": "此队列的起飞机场格",
+          "tip": "此队列共用的起飞机场格号。",
           "uncertain": false
         },
-        "status_list": {
-          "label": "待执行支援",
+        "orders": {
+          "label": "待执行空中支援",
           "tip": "待执行空中支援记录",
           "uncertain": false
         }
       }
     },
-    "HarborStatus": {
-      "label": "自动支援",
+    "FactionAirSupportOrder": {
+      "label": "按势力登记的空中支援",
       "fields": {
-        "x": {
-          "label": "支援类型",
-          "tip": "空中支援类型编号，非X坐标",
+        "aircraft_type": {
+          "label": "支援航空兵种",
+          "tip": "支援航空兵种编号，对应 ArmySettings.Army。",
           "uncertain": false
         },
-        "owner": {
-          "label": "发起机场",
-          "tip": "支援发起/机场格号；-1让执行器选择机场，攻击落点另行计算",
+        "airfield_cell_index": {
+          "label": "起飞格",
+          "tip": "此项支援的起飞格，-1 表示自动选机场，正数指定机场格。",
           "uncertain": false
         },
-        "y": {
-          "label": "势力",
-          "tip": "发起支援的局内势力Id，非Y坐标",
+        "faction_slot": {
+          "label": "发起势力槽",
+          "tip": "发起空中支援的本关势力槽号。",
           "uncertain": false
         },
-        "level": {
-          "label": "执行回合",
-          "tip": "计划执行的绝对回合，非港口等级",
+        "scheduled_turn": {
+          "label": "预定回合",
+          "tip": "空中支援预约的绝对回合号。",
           "uncertain": false
         }
       }
     },
-    "FactionHarborStatus": {
-      "label": "按势力支援",
+    "FactionAirSupportQueue": {
+      "label": "按势力分组的空中支援队列",
       "fields": {
-        "faction_id": {
-          "label": "势力",
-          "tip": "局内势力Id，增援管理器+60 map的键",
+        "faction_slot": {
+          "label": "发起势力槽",
+          "tip": "发起空中支援的本关势力槽号。",
           "uncertain": false
         },
-        "status_list": {
-          "label": "待执行支援",
+        "orders": {
+          "label": "待执行空中支援",
           "tip": "待执行空中支援记录",
           "uncertain": false
         }
       }
     },
-    "StageConfig": {
-      "label": "增援与军需",
+    "ReinforcementState": {
+      "label": "增援与支援状态",
       "fields": {
-        "faction_cards": {
-          "label": "按格增援",
-          "tip": "按投放格分组的已有部队增援队列，非卡牌",
+        "unit_orders_by_cell": {
+          "label": "按格分组的部队增援",
+          "tip": "按投放格分组的已有部队增援队列。",
           "uncertain": false
         },
-        "faction_limits": {
-          "label": "按势力增援",
-          "tip": "按势力分组的已有部队增援队列，非兵力限制",
+        "unit_orders_by_faction": {
+          "label": "按势力分组的部队增援",
+          "tip": "按势力分组的已有部队自动增援队列。",
           "uncertain": false
         },
-        "tech_upgrades": {
-          "label": "卡牌队列",
-          "tip": "按势力分组的待使用谋略卡队列，非科技",
+        "card_orders_by_faction": {
+          "label": "按势力分组的预约卡牌",
+          "tip": "按势力分组的谋略卡预约队列。",
           "uncertain": false
         },
-        "generals_diplomacy": {
-          "label": "可购买增援",
-          "tip": "本关可购买增援条目的剩余次数和已支付状态",
+        "purchasable_reinforcements": {
+          "label": "可购买增援条目",
+          "tip": "本关可购买的增援条目及其状态。",
           "uncertain": false
         },
-        "field_4": {
-          "label": "剩余军需",
-          "tip": "当前剩余军需Supply；manager+76 CVar，购买增援扣除",
+        "supply_balance": {
+          "label": "军需余额",
+          "tip": "本局当前的军需余额。",
           "uncertain": false
         },
-        "cities_status": {
-          "label": "按机场支援",
-          "tip": "按机场格分组的空中支援队列，非城市状态",
+        "air_orders_by_airfield": {
+          "label": "按机场格分组的空中支援",
+          "tip": "按起飞机场格分组的空中支援队列。",
           "uncertain": false
         },
-        "harbors_status": {
-          "label": "按势力支援",
-          "tip": "按势力分组的空中支援队列，非港口状态",
+        "air_orders_by_faction": {
+          "label": "按势力分组的空中支援",
+          "tip": "按势力分组的空中支援队列。",
           "uncertain": false
         },
-        "disabled_skills": {
-          "label": "已用折扣奖章",
-          "tip": "本局已使用增援折扣奖章ItemSettings.Id集合，非SkillId",
+        "used_discount_medal_ids": {
+          "label": "已用增援折扣奖章编号",
+          "tip": "本局已使用的增援折扣奖章编号集合，对应 ItemSettings.Id。",
           "uncertain": false
         }
       }
     },
-    "Decal": {
-      "label": "天气",
+    "WeatherPeriod": {
+      "label": "天气时段",
       "fields": {
-        "decal_type": {
+        "weather_type": {
           "label": "天气类型",
-          "tip": "天气：0正常/晴，1雨，2雷雨（雨+雷电），3雪；1/2同雨图标和移动惩罚",
+          "tip": "天气类型，0 晴、1 雨、2 雷雨、3 雪。",
           "uncertain": false
         },
-        "x": {
+        "start_turn": {
           "label": "开始回合",
-          "tip": "开始内部GameRound，包含；非地图坐标",
+          "tip": "天气开始生效的绝对回合。",
           "uncertain": false
         },
-        "y": {
-          "label": "持续回合",
-          "tip": "持续回合数；生效x<=GameRound<x+y，0不生效；非结束回合",
+        "duration_turns": {
+          "label": "持续回合数",
+          "tip": "天气持续的回合数。",
           "uncertain": false
         }
       }
     },
-    "DecalInfo": {
-      "label": "天气",
+    "WeatherSchedule": {
+      "label": "天气计划",
       "fields": {
-        "decals": {
-          "label": "天气列表",
-          "tip": "天气列表",
+        "periods": {
+          "label": "天气时段列表",
+          "tip": "按顺序登记的天气计划列表。",
           "uncertain": false
         }
       }
     },
-    "ViewBoundary": {
-      "label": "玩家将领池",
+    "PlayerGeneralRoster": {
+      "label": "本局玩家将领名册",
       "fields": {
-        "entries": {
-          "label": "将领列表",
-          "tip": "将领数据",
+        "generals": {
+          "label": "将领记录",
+          "tip": "本局玩家将领名单，含将领编号、晋升等级和徽章。",
           "uncertain": false
         }
       }
     },
-    "Root": {
-      "label": "关卡",
+    "BattleData": {
+      "label": "BTL 根表",
       "fields": {
-        "version": {
-          "label": "结构版本",
-          "tip": "文件结构版本号 (通常为 1)",
+        "format_version": {
+          "label": "格式版本",
+          "tip": "BTL 格式版本号，已核原图填 1。",
           "uncertain": false
         },
-        "map_terrain": {
-          "label": "地形",
-          "tip": "地形",
+        "terrain": {
+          "label": "地图地形",
+          "tip": "地图尺寸、地块属性、分层贴图与全图视野开关。",
           "uncertain": false
         },
-        "stage_metadata": {
-          "label": "关卡",
-          "tip": "关卡",
+        "mission": {
+          "label": "战役目标与回合",
+          "tip": "胜利目标、目标期限和全局回合上限。",
           "uncertain": false
         },
-        "battle_info": {
-          "label": "增援点",
-          "tip": "地图增援点",
+        "deployment": {
+          "label": "部署点配置",
+          "tip": "战斗部署配置，含增援与布阵点列表。",
           "uncertain": false
         },
-        "faction_info": {
-          "label": "势力",
-          "tip": "势力",
+        "faction_roster": {
+          "label": "势力名册",
+          "tip": "本关势力列表及各自状态。",
           "uncertain": false
         },
-        "trigger_info": {
-          "label": "地标与省份",
-          "tip": "建筑、工事、集团军省份",
+        "map_state": {
+          "label": "地图格与区域状态",
+          "tip": "建筑、工事、地图格与战略区域状态",
           "uncertain": false
         },
-        "ai_info": {
-          "label": "部队",
-          "tip": "部队",
+        "unit_roster": {
+          "label": "部队名册",
+          "tip": "部队、UID 分组、自动分配 UID 的起点和战略驻军。",
           "uncertain": false
         },
-        "region_info": {
-          "label": "Lua触发状态",
-          "tip": "关卡Lua触发状态。似乎初始为空",
+        "script_state": {
+          "label": "剧情触发状态",
+          "tip": "关卡剧情的触发组、事件和待执行动作。",
           "uncertain": false
         },
-        "stage_config": {
-          "label": "增援与军需",
-          "tip": "CEntityReinforcement的队列、可购买增援和军需状态，战役/战略共用。似乎初始为空",
+        "reinforcement_state": {
+          "label": "增援与支援状态",
+          "tip": "部队增援、空中支援、预约卡、可购买增援和军需，战役及战略模式共用。",
           "uncertain": false
         },
-        "decal_info": {
-          "label": "天气",
-          "tip": "天气",
+        "weather_schedule": {
+          "label": "天气计划",
+          "tip": "天气计划，包含类型、开始回合和持续回合数。",
           "uncertain": false
         },
-        "rle_metadata": {
-          "label": "共用行为树",
-          "tip": "*国家/部队/建筑共用行为树定义库；内层FlexBuffers列表，以btid绑定；非RLE，非各对象运行状态，详见14研究",
-          "uncertain": true
+        "behavior_tree_library": {
+          "label": "共用行为树定义库",
+          "tip": "国家、部队与建筑共用的行为树定义库，以 FlexBuffers 列表保存，按 btid 引用。",
+          "uncertain": false
         },
-        "view_boundary": {
-          "label": "玩家将领池",
-          "tip": "本局玩家将领池保存快照。似乎初始为空",
+        "player_general_roster": {
+          "label": "玩家将领名册",
+          "tip": "本局玩家将领名单的存档。",
           "uncertain": false
         }
       }

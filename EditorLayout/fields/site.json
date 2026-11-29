@@ -1,19 +1,19 @@
 {
   "version": 1,
   "revision": "2026-10-15.site.research",
-  "evidence": "battle - 人工命名版.fbs 的注释；见 fields/research-labels.json 的研究快照。AgentInfo 保留等宽合并成员，位段映射不变。",
+  "evidence": "battle - 人工命名版.fbs 的注释；见 fields/research-labels.json 的研究快照。UnitInfo 保留等宽合并成员，位段映射不变。",
   "fields": [
     {
-      "id": "event.cell_index",
-      "owner": "TriggerEvent",
+      "id": "cell_state.cell_index",
+      "owner": "CellState",
       "path": "/0",
       "kind": "value",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。"
     },
     {
-      "id": "event.parameter_1",
-      "owner": "TriggerEvent",
+      "id": "cell_state.city_name_text_id",
+      "owner": "CellState",
       "path": "/1",
       "kind": "value",
       "confidence": "tentative",
@@ -21,15 +21,15 @@
     },
     {
       "id": "building",
-      "owner": "TriggerEvent",
+      "owner": "CellState",
       "path": "/3",
       "kind": "table",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。"
     },
     {
-      "id": "building.data",
-      "owner": "TriggerEvent",
+      "id": "building.info",
+      "owner": "CellState",
       "path": "/0",
       "kind": "struct",
       "confidence": "tentative",
@@ -37,62 +37,87 @@
       "parent": "building"
     },
     {
-      "id": "building.flag",
-      "owner": "TriggerEvent",
+      "id": "building.owner_faction_slot",
+      "owner": "CellState",
       "path": ".0",
       "kind": "value",
       "confidence": "tentative",
       "note": "建筑所属势力ID；名称根据人工注释修订，保留现有 API 标识以兼容脚本。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.type_id",
-      "owner": "TriggerEvent",
+      "id": "building.building_type_id",
+      "owner": "CellState",
       "path": ".1",
       "kind": "value",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.extra",
-      "owner": "TriggerEvent",
+      "id": "building.sprite_mode",
+      "owner": "CellState",
       "path": ".2",
       "kind": "value",
       "confidence": "tentative",
       "note": "雪地贴图标记，暂定；名称根据人工注释修订，保留现有 API 标识以兼容脚本。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.owner",
-      "owner": "TriggerEvent",
+      "id": "building.sprite_variant",
+      "owner": "CellState",
       "path": ".3",
       "kind": "value",
       "confidence": "tentative",
       "note": "贴图变体；名称根据人工注释修订，保留现有 API 标识以兼容脚本。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.dx",
-      "owner": "TriggerEvent",
+      "id": "building.offset_x",
+      "owner": "CellState",
       "path": ".4",
       "kind": "value",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.dy",
-      "owner": "TriggerEvent",
+      "id": "building.offset_y",
+      "owner": "CellState",
       "path": ".5",
       "kind": "value",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。",
-      "parent": "building.data"
+      "parent": "building.info"
     },
     {
-      "id": "building.parameter_6",
-      "owner": "TriggerEvent",
+      "id": "building.capture_reward",
+      "owner": "CellState",
+      "parent": "building",
+      "path": "/1",
+      "kind": "struct",
+      "confidence": "confirmed",
+      "note": "一次性占领奖励，由两个无符号短整数组成。"
+    },
+    {
+      "id": "building.capture_reward.reward_code",
+      "owner": "CellState",
+      "parent": "building.capture_reward",
+      "path": ".0",
+      "confidence": "confirmed",
+      "note": "1 表示局内金钱，其他奖励保留游戏编码。"
+    },
+    {
+      "id": "building.capture_reward.amount",
+      "owner": "CellState",
+      "parent": "building.capture_reward",
+      "path": ".1",
+      "confidence": "confirmed",
+      "note": "占领时发放的数量。"
+    },
+    {
+      "id": "building.spawn_facing",
+      "owner": "CellState",
       "path": "/6",
       "kind": "value",
       "confidence": "tentative",
@@ -100,30 +125,30 @@
       "parent": "building"
     },
     {
-      "id": "fort",
-      "owner": "TriggerEvent",
+      "id": "fortification",
+      "owner": "CellState",
       "path": "/4",
       "kind": "table",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。"
     },
     {
-      "id": "fort.id",
-      "owner": "TriggerEvent",
+      "id": "fortification.fort_type_id",
+      "owner": "CellState",
       "path": "/0",
       "kind": "value",
       "confidence": "tentative",
       "note": "沿用现有编辑器映射；不表示本轮新增游戏内验证。",
-      "parent": "fort"
+      "parent": "fortification"
     },
     {
-      "id": "fort.parameter_3",
-      "owner": "TriggerEvent",
+      "id": "fortification.sprite_facing",
+      "owner": "CellState",
       "path": "/3",
       "kind": "value",
       "confidence": "tentative",
       "note": "工事贴图朝向；名称根据人工注释修订，保留现有 API 标识以兼容脚本。",
-      "parent": "fort"
+      "parent": "fortification"
     }
   ]
 }

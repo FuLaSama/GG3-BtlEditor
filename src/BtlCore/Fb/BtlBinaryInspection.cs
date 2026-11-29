@@ -76,7 +76,7 @@ public sealed class BtlBinaryInspection
             uint offset = U32(0);
             Root = offset < 4 || offset > int.MaxValue
                 ? Invalid("/", "Root", 0, 4, "Root 偏移无效")
-                : Table((int)offset, schema?.RootType, "/", "Root", Array.Empty<int>(), 0);
+                : Table((int)offset, schema?.RootType, "/", schema?.RootType ?? "BattleData", Array.Empty<int>(), 0);
         }
     }
 

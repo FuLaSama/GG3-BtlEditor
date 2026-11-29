@@ -25,7 +25,7 @@ dotnet build BtldMapEditor.sln -c Release
 | `src/BtldMapEditor` | 地图编辑器（WinForms） |
 | `src/BtlCore` | `.btl` 读写与 JSON 导入导出 |
 | `src/BtlVerifier` | 独立校验 / 反编译 GUI |
-| `schema/battle.fbs` | 关卡字段定义 |
+| `schema/battle.fbs` | 关卡字段定义，见 [全部字段的新旧名称与含义](docs/BTL字段命名.md) |
 | `EditorLayout/脚本编写.md` | Lua 开发手册：工具、对象、格式扩展、XML、事务与排错 |
 | `EditorLayout/对象扩展.md` | 对象工厂、集合、配置辅助方法与模块迁移 |
 | `EditorLayout/格式扩展.md` | 字段类型声明、载荷编解码与二进制接口 |

@@ -138,7 +138,7 @@ namespace BtlCore.Front
 
             context ??= SoftSchema.DefaultContext;
             string fingerprint = obj["interpretation"]?["schema_sha256"]?.GetValue<string>();
-            if (fingerprint != null && fingerprint != context.Fingerprint)
+            if (fingerprint != null && fingerprint != context.Fingerprint && fingerprint != context.Schema.PreviousNamesHash)
                 throw new InvalidDataException("Front 文档的 schema 版本不匹配，请提供原解释上下文或从原文件重新解释。");
             var doc = new BtlFrontDocument
             {

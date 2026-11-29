@@ -138,10 +138,10 @@ namespace BtldMapEditor.Front
             if (agent == null) return null;
             if (agent.F.TryGetValue(0, out var n) && n is BtlStruct st)
             {
-                PadStruct(st, "AgentInfo");
+                PadStruct(st, "UnitInfo");
                 return st;
             }
-            st = StructFromFbs("AgentInfo");
+            st = StructFromFbs("UnitInfo");
             agent.F[0] = st;
             return st;
         }
@@ -209,10 +209,10 @@ namespace BtldMapEditor.Front
             if (faction == null) return null;
             if (faction.F.TryGetValue(0, out var n) && n is BtlStruct st)
             {
-                PadStruct(st, "FactionMetadata");
+                PadStruct(st, "FactionProfile");
                 return st;
             }
-            st = StructFromFbs("FactionMetadata");
+            st = StructFromFbs("FactionProfile");
             faction.F[0] = st;
             return st;
         }
@@ -232,7 +232,7 @@ namespace BtldMapEditor.Front
         public static sbyte AttrI8(BtlStruct st, int i) => unchecked((sbyte)(byte)MemberI64(st, i));
 
         public static BtlStruct NewAttr(byte b0, byte b1, sbyte dx, sbyte dy) =>
-            StructFromFbs("TileAttr", b0, b1, dx, dy);
+            StructFromFbs("TerrainLayer", b0, b1, dx, dy);
 
         public static BtlTable NewAgent(ushort cellIdx, ushort faction, ushort agentId, ushort unitId,
             ushort stack, ushort val5, ushort hp, ushort maxHp)
@@ -273,7 +273,7 @@ namespace BtldMapEditor.Front
             for (int i = 0; i < n; i++) tiles.V.Add((ushort)0);
 
             var map = BtlFrontJson.NewTable();
-            map.F[0] = FrontEdit.StructFromFbs(context,"Size", w, h, lm, tm, pw, ph);
+            map.F[0] = FrontEdit.StructFromFbs(context,"MapBounds", w, h, lm, tm, pw, ph);
             map.F[1] = BtlFrontJson.Scalar("u8", (byte)1);
             map.F[2] = tiles;
             map.F[3] = BtlFrontJson.NewVector("struct");

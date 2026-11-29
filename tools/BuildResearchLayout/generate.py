@@ -1,73 +1,72 @@
 """Build tracked labels/schema overlay from the research FBS. Run from repository root.
-python tools/BuildResearchLayout/generate.py <annotated.fbs>
+python tools/BuildResearchLayout/generate.py
 The input is read only; UI names below are deliberately concise.
 """
-import hashlib,json,re,sys
+import hashlib,json,re
 from pathlib import Path
 
 labels={
-'Size':('地图尺寸','总宽 总高 左侧留白 顶部留白 可玩宽度 可玩高度'),
-'TileAttr':('地形贴图','地形 变种 横向偏移 纵向偏移'),
-'Inline3':('三字节状态','着火标记 轮转槽 剩余计数'),
-'TriggerAction':('开放矩形','最小横坐标 最小纵坐标 最大横坐标 最大纵坐标'),
-'AgentInfo':('部队信息','地图格 势力 单位UID 兵种 经验 编数 朝向 移动力 当前生命 最大生命 血率 升级进度'),
-'FactionMetadata':('势力信息','战役ID 国家 阵营 玩家控制 战败条件 占位1 金币 科技 金钱收入 科技收入 部队血率 势力颜色 占位2 关联地图格'),
-'MapTerrain':('地形','地图尺寸 默认地质 地块属性 地形贴图 战争迷雾'),
-'StageTarget':('关卡目标','目标类型 目标值 回合 目标ID 完成情况'),
-'StageMetadata':('关卡','关卡目标 总回合'),
-'ReinforcePoint':('增援点','地图格 朝向 仅限海军 兵种限制'),
-'BattleInfo':('增援点','占位参数 增援点列表'),
-'FactionForceEntry':('特种部队','部队ID 等级 招募冷却'),
-'FactionAssignEntry':('卡牌状态','卡牌ID 剩余冷却'),
-'FactionTargetEntry':('AI倾向','目标势力 AI倾向值'),
-'FactionArmyLimitEntry':('击败统计','目标标记 累计击败'),
-'FactionTechBindEntry':('势力加成','加成ID 剩余计数 轮转槽'),
-'FactionStageNum':('国家行为树','行为树编号 运行状态'),
-'FactionDetailConfig':('势力动态','将领池 卡牌使用数 策略覆盖 已撤离数 累计击杀 击败分类 消耗状态 选择关系 未知8 未知9 外交待办 未知11 判败已通知 回合进行中 已判败 战略出局 势力加成 未知17 未知18 受限招募数 科技进度 将领关联索引 状态参数 征服计时A 征服计时B'),
-'Faction':('势力','基础信息 兵种科技 特种部队 卡牌状态 动态状态 AI倾向 国家行为树 集团军科技 国家策略 战略AI'),
-'FactionInfo':('势力','势力列表'),
-'BuildingExtraData':('占领奖励','奖励类型 奖励数量'),
-'BuildingData':('建筑信息','所属势力 建筑ID 雪地贴图 贴图变体 横向偏移 纵向偏移'),
-'TriggerEventSub2':('招募部队AI','AI类型 积极程度 目标地图格 移动限制 警戒半径 目标单位UID 警戒地图格'),
-'TriggerEventSub3':('建筑加成','加成ID 剩余计数 轮转槽'),
-'TriggerEventSub4':('增援落点','未知0 评分修正 未知2'),
-'TriggerEventSub5':('建筑行为树','行为树编号 运行状态'),
-'TriggerEventBldg':('建筑','基础信息 占领奖励 招募部队AI 建筑加成 增援落点 建筑行为树 招募朝向 集团军设施'),
-'TriggerEventFort':('工事','工事ID 建造轮转槽 剩余建造回合 贴图朝向'),
-'TriggerEvent':('地块事件','地图格 城市名称 目标标记 建筑 工事 着火状态 占领奖励'),
-'TriggerNode':('省份','锚点地图格 所属势力 是否有效 间谍标记 情报误导'),
-'TriggerInfo':('地标与省份','地块事件 撤离动画 省份划分 图标坐标 开放矩形 启用省份 省份数据 开放序号'),
-'AIAgentBehavior':('部队AI','AI类型 积极程度 目标地图格 移动限制 警戒半径 目标单位UID 警戒地图格'),
-'Table8Entry':('部队加成','加成ID 剩余计数 轮转槽'),
-'AIAgentTable8':('部队动态','移动计数 升级次数 临时加成 再动次数 航母补充 回合临时值 状态位 记忆地图格'),
-'AIAgentTable10':('特种配置','特种部队 等级 当前生命 最大生命 血率 升级标记'),
-'AIAgentTable11':('将领配置','将领ID 激活状态 晋升等级 勋章ID'),
-'AIAgentTable12':('部队行为树','行为树编号 运行状态'),
-'AIAgent':('部队','基础信息 国家兵种加成 关键目标 部队AI 未知4 初始士气 士气恢复 结算状态 动态状态 未用状态 特种配置 将领配置 部队行为树 未知13 击败奖励'),
-'AIBehavior':('部队组','组ID 成员UID'),
-'AIRoute':('战略驻军组','容器ID 成员UID'),
-'AIInfo':('部队','单位列表 部队组 下个单位UID 战略驻军组'),
-'SubRegion':('Lua触发组','触发组ID 回调函数 仍可触发'),
-'RegionInfo':('Lua触发状态','脚本路径 触发组 事件数据 待执行动作'),
-'CardEntry':('指定格增援','目标地图格 单位UID 执行回合'),
-'FactionCardsConfig':('按格增援','投放地图格 待执行增援'),
-'LimitEntry':('自动增援','目标地图格 单位UID 执行回合'),
-'FactionLimitsConfig':('按势力增援','势力 待执行增援'),
-'TechUpgradeEntry':('待用卡牌','卡牌ID 保留值 使用回合'),
-'TechUpgradeConfig':('卡牌队列','势力 待用卡牌'),
-'GeneralDiplomacyEntry':('可购买增援','增援配置ID 剩余次数 已支付'),
-'CityStatus':('空中支援','支援类型 发起机场 势力 执行回合'),
-'FactionCityStatus':('按机场支援','发起机场 待执行支援'),
-'HarborStatus':('自动支援','支援类型 发起机场 势力 执行回合'),
-'FactionHarborStatus':('按势力支援','势力 待执行支援'),
-'StageConfig':('增援与军需','按格增援 按势力增援 卡牌队列 可购买增援 剩余军需 按机场支援 按势力支援 已用折扣奖章'),
-'Decal':('天气','天气类型 开始回合 持续回合'),
-'DecalInfo':('天气','天气列表'),
-'ViewBoundary':('玩家将领池','将领列表'),
-'Root':('关卡','结构版本 地形 关卡 增援点 势力 地标与省份 部队 Lua触发状态 增援与军需 天气 共用行为树 玩家将领池'),
+    'BattleData': ('BTL 根表', '格式版本 地图地形 战役目标与回合 部署点配置 势力名册 地图格与区域状态 部队名册 剧情触发状态 增援与支援状态 天气计划 共用行为树定义库 玩家将领名册'),
+    'MissionRules': ('战役规则', '有序任务目标 全关回合上限'),
+    'MissionObjective': ('单项任务目标', '目标类型 目标参数 目标期限回合 名称文本编号 完成状态'),
+    'WeatherSchedule': ('天气计划', '天气时段列表'),
+    'WeatherPeriod': ('天气时段', '天气类型 开始回合 持续回合数'),
+    'MapTerrain': ('地图地形', '地图与可玩范围 默认地质 逐格地形编码 地形图层记录 全图可见'),
+    'MapBounds': ('地图与可玩范围', '地图总宽 地图总高 可玩区左界 可玩区上界 可玩区宽度 可玩区高度'),
+    'TerrainLayer': ('单条地形图层记录', '地形配置编号 贴图变种 水平偏移 垂直偏移'),
+    'MapState': ('地图格与区域状态', '特殊地块记录 撤离格与显隐编码 各格所属省份锚点 集团军名牌格 依次开放的矩形 启用战略省份 战略省份记录 已开放的最高矩形序号'),
+    'CellState': ('特殊地块记录', '地图格号 城市名称文本编号 任务标记 建筑 工事 火焰状态 地面奖励编号'),
+    'ByteTriplet': ('共用三字节内联结构', '地块火焰标志 地块火焰递减顺位 地块火焰剩余计数'),
+    'MapUnlockRect': ('地图开放矩形', '左界 上界 右界（含） 下界（含）'),
+    'StrategicProvince': ('战略省份', '省份锚点格 所属势力槽 参与邻接和选点 间谍封锁剩余战略回合 情报误导剩余战略回合'),
+    'Building': ('建筑', '建筑基本资料 一次性占领奖励 出兵行为模板 生效中的建筑效果 建筑附加设置 建筑行为树 出兵朝向 附属设施编号'),
+    'BuildingInfo': ('建筑基本资料', '所属势力槽 建筑配置编号 贴图模式 贴图变种 水平偏移 垂直偏移'),
+    'CaptureReward': ('一次性占领奖励', '奖励编码 奖励数量'),
+    'SpawnedUnitAiTemplate': ('建筑出兵行为模板', '部队AI风格 评分偏置 目标格 移动限制 警戒半径 模板目标部队UID 模板守卫中心格'),
+    'BuildingBuff': ('建筑持续效果', '效果配置编号 剩余计数 递减轮转槽'),
+    'BuildingExtraSettings': ('建筑附加设置', '用途待证 建筑AI评分偏置 用途待证'),
+    'BuildingBehaviorTree': ('建筑行为树绑定', '行为树编号 行为树任务进度'),
+    'Fortification': ('工事', '工事类型编号 建造倒计时轮转槽 剩余建造回合 贴图朝向'),
+    'UnitRoster': ('部队名册', '全部部队 剧情部队组 下一自动分配部队UID 各省驻军'),
+    'Unit': ('部队记录', '部队基本资料 覆盖使用的国家编号 任务标记 部队AI行为 增援登记回合 基础士气 士气崩溃恢复剩余回合 部队状态位 部队战中状态 用途待证的三字节块 挂载特种团 随队将领 部队行为树 势力内部队序号 击败掉落奖励编号'),
+    'UnitInfo': ('部队基本资料', '部署格号 所属势力槽 本关部队UID 兵种配置编号 兵种等级 编制层数配置编号 模型朝向 移动力 当前生命 最大生命 基础生命容量百分比 累计升级经验'),
+    'UnitAiBehavior': ('部队AI行为', '部队AI风格 评分偏置 目标格 移动限制 警戒半径 目标部队UID 守卫中心格'),
+    'UnitRuntimeState': ('部队战中状态', '本次移动路径格数 升级次数 生效中的部队效果 本回合再动次数 航母剩余出击点 本回合已派航空兵种位图 战中操作状态位 重新部署原位置'),
+    'UnitBuff': ('部队持续效果', '效果配置编号 剩余计数 递减轮转槽'),
+    'AttachedSpecialUnit': ('挂载特种团', '特种团配置编号 特种团等级 当前生命 最大生命 基础生命容量百分比 晋升属性位图'),
+    'GeneralState': ('将领状态', '将领配置编号 任命状态 晋升等级编号 佩戴徽章的物品编号'),
+    'UnitBehaviorTree': ('部队行为树绑定', '行为树编号 行为树任务进度'),
+    'ScriptUnitGroup': ('剧情部队组', '剧情组号 成员部队UID'),
+    'ProvinceGarrison': ('省份驻军', '省份锚点格 有序驻军UID'),
+    'PlayerGeneralRoster': ('本局玩家将领名册', '将领记录'),
+    'FactionRoster': ('势力名册', '本关势力列表'),
+    'Faction': ('势力记录', '势力基本资料 五类兵种科技等级 特种团解锁与等级 谋略卡冷却 战中状态 对其他势力的敌意权重 国家行为树 集团军科研等级 国家策略组编号 战略AI风格'),
+    'FactionProfile': ('势力身份与资源', '本关势力槽 国家配置编号 当前阵营 电脑控制 势力存活条件 行动顺序跳过标志 金钱余额 工业余额 金钱收入倍率 工业收入倍率 部队生命容量倍率 势力底色 未知值（偏移32） 关联格号加一'),
+    'FactionSpecialUnit': ('势力特种团记录', '特种团配置编号 本势力持有等级 再次指派前的等待状态'),
+    'CardCooldown': ('谋略卡冷却', '卡牌编号 剩余冷却回合'),
+    'FactionHostility': ('对指定势力的敌意', '目标势力槽 敌意权重'),
+    'DefeatedUnitCountByMarker': ('分类击败统计', '被击败部队的任务标记 已击败数量'),
+    'FactionBuff': ('势力持续效果', '效果配置编号 剩余计数 递减轮转槽'),
+    'FactionBehaviorTree': ('国家行为树绑定', '行为树编号 行为树任务进度'),
+    'FactionRuntimeState': ('势力战中状态', '本势力将领名单 本战略回合常规用卡数 国家策略覆盖编号 已撤离部队数 累计击败部队数 按任务标记的击败统计 势力行为状态位 集团军外交分组 用途待证 用途待证 参战提示的预定战略回合 用途待证 判败或出局通知已取出 正在行动 战术判败 战略出局 生效中的势力效果 用途待证 用途待证 已用限额特种团招募名额 集团军科研进度余量 战线将领名单对应席位 已用战地补给包次数 强行军剩余冷却回合 将领卸任剩余冷却回合'),
+    'DeploymentSettings': ('地图部署配置', '用途待证 增援与布阵点'),
+    'DeploymentPoint': ('增援与布阵点', '投放中心格 投放朝向 强制仅限海军 允许的兵种大类'),
+    'ReinforcementState': ('增援与支援状态', '按格分组的部队增援 按势力分组的部队增援 按势力分组的预约卡牌 可购买增援条目 军需余额 按机场格分组的空中支援 按势力分组的空中支援 已用增援折扣奖章编号'),
+    'CellReinforcementQueue': ('按投放格分组的增援队列', '此队列的固定投放格 待执行的部队增援'),
+    'CellReinforcementOrder': ('按格预约的增援', '登记时的目标格 已有部队UID 预定执行回合'),
+    'FactionReinforcementQueue': ('按势力分组的增援队列', '接收增援的势力槽 待执行的部队增援'),
+    'FactionReinforcementOrder': ('按势力预约的增援', '登记时的目标格 已有部队UID 预定执行回合'),
+    'FactionCardQueue': ('势力谋略卡预约队列', '预约势力槽 待使用卡牌'),
+    'ScheduledCardUse': ('预约使用谋略卡', '卡牌配置编号 用途待证的附带值 预定使用回合'),
+    'PurchasableReinforcement': ('可购买增援', '增援配置条目编号 剩余可投放次数 军需已支付'),
+    'AirfieldSupportQueue': ('按机场格分组的支援队列', '此队列的起飞机场格 待执行空中支援'),
+    'AirfieldSupportOrder': ('按机场登记的空中支援', '支援航空兵种 起飞格 发起势力槽 预定回合'),
+    'FactionAirSupportQueue': ('按势力分组的空中支援队列', '发起势力槽 待执行空中支援'),
+    'FactionAirSupportOrder': ('按势力登记的空中支援', '支援航空兵种 起飞格 发起势力槽 预定回合'),
+    'ScriptTriggerState': ('剧情触发状态', '剧情脚本逻辑路径 触发组 已登记的剧情事件 待执行的剧情动作'),
+    'ScriptTriggerGroup': ('单个剧情触发组', '触发组编号 Lua回调函数名 仍可触发'),
 }
-
-source=Path(sys.argv[1]).read_text('utf-8-sig')
+source=Path('schema/battle.fbs').read_text('utf-8-sig')
 types={}; declarations=[]
 for kind,name,body in re.findall(r'\b(table|struct)\s+(\w+)\s*\{(.*?)\}',source,re.S):
     if name.startswith('_'):continue
@@ -77,22 +76,22 @@ for kind,name,body in re.findall(r'\b(table|struct)\s+(\w+)\s*\{(.*?)\}',source,
         if not match:continue
         field,definition,note=match[1],match[2],match[3] or ''
         label=names[len(fields)]; assert len(label)<=12,label
-        tip=re.sub(r'\s*→.*','',note)
-        tip=re.sub(r'\b[0-9A-F]{6}\b','',tip).replace('@alias(flag)','').strip()
-        entries[field]={'label':label,'tip':tip,'uncertain':note.startswith('*') or '未确认' in note or '未知' in note}
+        tip=note.strip()
+
+        entries[field]={'label':label,'tip':tip,'uncertain':field.startswith('unknown_') or (name,field)==('Unit','faction_unit_ordinal')}
         fields.append(f'  {field}:{definition};')
     assert len(fields)==len(names),(name,len(fields),len(names))
     types[name]={'label':title,'fields':entries}
-    if name=='AgentInfo':
+    if name=='UnitInfo':
         # Existing object API uses two packed ushort members for four bytes.
         # Byte layout is identical to the annotated FBS; keep member indexes stable.
-        declarations.append('struct AgentInfo { cell_idx:short; faction_id:ushort; agent_id:ushort; unit_id:ushort; stack_count:ushort; val5:ushort; hp:ushort; max_hp:ushort; val8:ushort; val9:ushort; }')
+        declarations.append('struct UnitInfo { cell_index:short; faction_slot:ushort; unit_uid:ushort; unit_type_id:ushort; level_and_formation:ushort; facing_and_move_points:ushort; hp:ushort; max_hp:ushort; base_hp_percent:ushort; upgrade_experience:ushort; }')
     else:declarations.append(f'{kind} {name} {{\n'+ '\n'.join(fields)+'\n}')
-types['AgentInfo']['fields']['stack_count']['label']='经验与编数'
-types['AgentInfo']['fields']['val5']['label']='朝向与移动力'
-types['AgentInfo']['fields']['stack_count']['tip']='16 位合并值：低 8 位为经验，高 8 位为编数。日常编辑可用基础栏的分项输入。'
-types['AgentInfo']['fields']['val5']['tip']='16 位合并值：低 8 位为朝向，高 8 位为移动力。日常编辑可用基础栏的分项输入。'
-result={'version':1,'revision':'research.2026-10-15','source_sha256':hashlib.sha256(source.encode()).hexdigest(),'types':types}
+types['UnitInfo']['fields'].update({
+    'level_and_formation': {'label':'等级与编制','tip':'低字节为兵种等级，高字节为编制层数配置编号。','uncertain':False},
+    'facing_and_move_points': {'label':'朝向与移动力','tip':'低字节为朝向，高字节为移动力。','uncertain':False},
+})
+result={'version':1,'revision':'semantic-names.2026-11-29','source_sha256':hashlib.sha256(source.encode()).hexdigest(),'types':types}
 Path('EditorLayout/fields/research-labels.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf-8')
-Path('EditorLayout/scripts/common/研究结构.lua').write_text('-- 按人工命名版研究修订物理类型；AgentInfo 保留等宽位段表示，兼容既有对象成员下标。\neditor.format.schema {\n  id="builtin.research.20261015",\n  definition=[[\n'+ '\n\n'.join(declarations)+'\n]],\n}\n','utf-8')
+Path('EditorLayout/scripts/common/研究结构.lua').write_text('-- 按人工命名版研究修订物理类型；UnitInfo 保留等宽位段表示，兼容既有对象成员下标。\neditor.format.schema {\n  id="builtin.research.20261015",\n  definition=[[\n'+ '\n\n'.join(declarations)+'\n]],\n}\n','utf-8')
 print('Generated',len(types),'types,',sum(len(t['fields']) for t in types.values()),'field labels.')

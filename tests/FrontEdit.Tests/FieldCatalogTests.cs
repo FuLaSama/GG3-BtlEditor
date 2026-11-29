@@ -34,7 +34,7 @@ public class FieldCatalogTests
             Assert.True(loaded.Ok, string.Join("\n", loaded.Errors));
             var section = loaded.Bundle.Tabs.Single(t => t.Id == "unit").Page.Sections.First();
             var hp = section.Fields.Single(f => f.Id == "hp");
-            var level = section.Fields.Single(f => f.Id == "level");
+            var level = section.Fields.Single(f => f.Id == "unit_level");
             Assert.Equal("/0.7", hp.Bind);
             Assert.Equal(4, level.Width);
             var (doc, unit) = Sample();
