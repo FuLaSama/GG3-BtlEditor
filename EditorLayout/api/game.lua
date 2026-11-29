@@ -21,6 +21,7 @@ function object:clear(name) end
 ---@field create fun(values?: table): T
 ---@field ensure fun() 保证向量存在，不创建任何行。
 ---@field each fun(filter?: fun(object:T):boolean): fun(): T?
+---@field each_snapshot fun(filter?: fun(object:T):boolean): fun(): T? 固定初始目标；新增不加入、删除跳过、移动不重复。
 ---@field all fun(filter?: fun(object:T):boolean): T[] 当前调用内的对象快照。
 ---@field remove fun(index: integer|T)
 ---@field remove_where fun(predicate:fun(object:T):boolean): integer 先筛选再删除，返回删除行数。
@@ -31,45 +32,47 @@ function object:clear(name) end
 ---@field define_method fun(name:string,method:function) 只在加载阶段使用，方法第一个参数是 self。
 
 ---@class GameGeneral: GameObject
----@field id integer?
----@field active boolean?
----@field parameter_2 integer?
----@field medal integer? 勋章 ID。
+---@field general_id integer?
+---@field is_appointed boolean?
+---@field promotion_level_id integer?
+---@field badge_item_id integer? 勋章 ID。
 ---@class GameUnitBehavior: GameObject
----@field id integer?
----@field parameter_0 integer?
----@field parameter_2 integer?
----@field radius integer?
----@field parameter_4 integer?
----@field center_cell integer?
----@field parameter_6 integer?
+---@field score_bias integer?
+---@field ai_style integer?
+---@field target_cell_index integer?
+---@field movement_restriction integer?
+---@field guard_radius integer?
+---@field target_unit_uid integer?
+---@field guard_cell_index integer?
 ---@class GameSpecial: GameObject
----@field id integer?
----@field parameter_1 integer?
----@field hp integer?
----@field max_hp integer?
----@field parameter_4 integer?
----@field parameter_5 integer?
----@class GameUnit: GameRow
----@field cell_index integer?
----@field faction integer?
----@field agent_id integer? 身份只读，修改使用 set_id。
----@field type_id integer?
----@field hp integer?
----@field max_hp integer?
+---@field special_unit_id integer?
 ---@field level integer?
----@field stack integer?
----@field direction integer?
----@field mobility integer?
----@field parameter_8 integer?
----@field parameter_9 integer?
----@field play_mode integer?
----@field ai_target integer?
----@field faction_extra integer?
+---@field hp integer?
+---@field max_hp integer?
+---@field base_hp_percent integer?
+---@field promotion_flags integer?
+---@class GameUnit: GameRow
+---@field can_evacuate boolean 允许从战役撤离点撤出。
+---@field reinforcement_registration_turn integer? 未部署部队自动登记增援的绝对回合。
+---@field cell_index integer?
+---@field faction_slot integer?
+---@field unit_uid integer? 身份只读，修改使用 set_id。
+---@field unit_type_id integer?
+---@field hp integer?
+---@field max_hp integer?
+---@field unit_level integer?
+---@field formation_size_id integer?
+---@field facing integer?
+---@field move_points integer?
+---@field base_hp_percent integer?
+---@field upgrade_experience integer?
+---@field objective_marker integer?
+---@field base_morale integer?
+---@field morale_recovery_turns_remaining integer?
 ---@field general_id integer?
 ---@field general GameGeneral?
----@field special GameSpecial?
----@field behavior GameUnitBehavior?
+---@field special_unit GameSpecial?
+---@field ai_behavior GameUnitBehavior?
 ---@field heal fun(self:GameUnit)
 ---@field move fun(self:GameUnit,x:integer,y:integer)
 ---@field set_id fun(self:GameUnit,id:integer)
@@ -82,7 +85,9 @@ local unit = {}
 ---@return GameObject
 function unit:ensure(name,values) end
 ---@class GameUnits: GameCollection<GameUnit>
+---@field create_reserve fun():GameUnit 创建场外部队并分配新的 UID。
 ---@field each fun(filter?:integer|fun(unit:GameUnit):boolean):fun():GameUnit?
+---@field each_snapshot fun(filter?:integer|fun(unit:GameUnit):boolean):fun():GameUnit?
 ---@field all fun(filter?:integer|fun(unit:GameUnit):boolean):GameUnit[]
 ---@field at_cell fun(index:integer):GameUnit?
 ---@field index_at_cell fun(index:integer,last?:boolean):integer?
@@ -97,63 +102,67 @@ function unit:ensure(name,values) end
 ---@field b integer?
 ---@field a integer?
 ---@class GameFaction: GameRow
----@field id integer?
----@field country integer?
----@field camp integer?
----@field gold integer?
----@field tech integer?
----@field income_multiplier number?
----@field damage_multiplier number?
----@field hp_multiplier number?
+---@field map_color_abgr {r:integer,g:integer,b:integer,a:integer} 文件颜色从低位开始依次为 RGBA。
+---@field branch_tech_levels integer[]? 步兵、装甲、火炮、海军、空军科技等级，依次存放。
+---@field faction_slot integer?
+---@field country_id integer?
+---@field camp_id integer?
+---@field gold_balance integer?
+---@field industry_balance integer?
+---@field gold_income_multiplier number?
+---@field industry_income_multiplier number?
+---@field unit_hp_multiplier number?
 ---@field is_ai boolean
 ---@field color GameColor
----@field parameter_5 integer?
----@field alignment_1 integer?
----@field alignment_2 integer?
----@field config_id integer?
----@field general_flag integer?
----@field config_ref integer?
----@field set_id fun(self:GameFaction,id:integer)
+---@field survival_rule integer?
+---@field skip_in_turn_order integer?
+---@field unknown_at_32 integer?
+---@field linked_cell_index_plus_one integer?
+---@field legion_research_level integer?
+---@field strategy_group_id integer?
+---@field set_id fun(self:GameFaction,id:integer) 检查 ID 冲突并同步当前已确认的势力引用。
 ---@class GameFactions: GameCollection<GameFaction>
 ---@field by_id fun(id:integer):GameFaction?
 ---@field selected fun(ctx:ScriptContext):GameFaction?
 
 ---@class GameBuilding: GameObject
----@field flag integer?
----@field type_id integer?
----@field extra integer?
----@field owner integer?
----@field dx integer?
----@field dy integer?
----@field parameter_6 integer?
+---@field capture_reward {type:integer,amount:integer}? 一次性占领奖励，类型 1 为局内金钱。
+---@field owner_faction_slot integer?
+---@field building_type_id integer?
+---@field sprite_mode integer?
+---@field sprite_variant integer?
+---@field offset_x integer?
+---@field offset_y integer?
+---@field spawn_facing integer?
 ---@class GameFort: GameObject
----@field id integer?
----@field parameter_3 integer?
----@class GameEvent: GameRow
+---@field fort_type_id integer?
+---@field sprite_facing integer?
+---@class GameCellState: GameRow
+---@field objective_marker integer? 地块任务标记。
 ---@field cell_index integer?
----@field parameter_1 integer?
+---@field city_name_text_id integer?
 ---@field building GameBuilding?
----@field fort GameFort?
----@field prepare_building fun(self:GameEvent)
----@field is_building fun(self:GameEvent):boolean
----@field is_fort fun(self:GameEvent):boolean
+---@field fortification GameFort?
+---@field prepare_building fun(self:GameCellState)
+---@field is_building fun(self:GameCellState):boolean
+---@field is_fort fun(self:GameCellState):boolean
 local event = {}
----@overload fun(self:GameEvent,name:'building',values?:table):GameBuilding
----@overload fun(self:GameEvent,name:'fort',values?:table):GameFort
+---@overload fun(self:GameCellState,name:'building',values?:table):GameBuilding
+---@overload fun(self:GameCellState,name:'fortification',values?:table):GameFort
 ---@param name string
 ---@param values? table
 ---@return GameObject
 function event:ensure(name,values) end
----@class GameEvents: GameCollection<GameEvent>
----@field index_at_cell fun(cell:integer,kind?:'building'|'fort',last?:boolean):integer?
+---@class GameCellStates: GameCollection<GameCellState>
+---@field index_at_cell fun(cell:integer,kind?:'building'|'fortification',last?:boolean):integer?
 ---@field remove_landmarks fun(cell:integer):integer
 
 ---@class GameLayer: GameObject
 ---@field present boolean
----@field id integer?
----@field variant integer?
----@field dx integer?
----@field dy integer?
+---@field terrain_id integer?
+---@field sprite_variant integer?
+---@field offset_x integer?
+---@field offset_y integer?
 ---@class GameCell: GameObject
 ---@field index integer 0 起格子下标。
 ---@field x integer
@@ -166,12 +175,13 @@ function event:ensure(name,values) end
 ---@field secondary GameLayer
 ---@field decor GameLayer
 ---@class GameMap
+---@field full_visibility boolean?
 ---@field width integer? 只读，改变尺寸使用 resize。
 ---@field height integer?
----@field left_margin integer?
----@field top_margin integer?
----@field play_width integer?
----@field play_height integer?
+---@field playable_left integer?
+---@field playable_top integer?
+---@field playable_width integer?
+---@field playable_height integer?
 ---@field cell fun(x:integer,y:integer):GameCell
 ---@field cell_at_index fun(index:integer):GameCell
 ---@field try_cell_at_index fun(index:integer?):GameCell?
@@ -179,27 +189,31 @@ function event:ensure(name,values) end
 ---@field is_layer fun(name:string):boolean
 ---@field paste_terrain fun(index:integer,source:table)
 ---@field resize fun(options: {left?:integer,right?:integer,up?:integer,down?:integer})
----@class GameStage
----@field round_limit integer?
+---@class GameMission
+---@field encoded_evacuation_cells integer[]? 原始有符号出口列表，隐藏格写作 -格号-1。
+---@field evacuation_at fun(cell:integer):integer 0 无、1 显示、2 隐藏。
+---@field set_evacuation fun(cell:integer,mode:integer)
+---@field turn_limit integer?
+---@field full_visibility boolean? 全图可见标志。
 ---@field fog boolean
----@class GameTarget: GameRow
----@field type integer?
----@field value integer?
----@field param1 integer?
----@field param2 integer?
----@field flag integer?
----@class GameReinforcement: GameRow
----@field cell integer?
----@field faction integer?
----@field is_key boolean?
----@field flag integer?
----@class GameWeather: GameRow
----@field type integer?
----@field start integer?
----@field duration integer?
----@class GameRoute: GameRow
----@field flag integer?
----@field cells integer[]? 数组为副本，修改后整体赋回。
+---@class GameMissionObjective: GameRow
+---@field objective_type integer?
+---@field objective_value integer?
+---@field deadline_turn integer?
+---@field name_text_id integer?
+---@field completion_status integer?
+---@class GameDeploymentPoint: GameRow
+---@field cell_index integer?
+---@field spawn_facing integer?
+---@field force_navy_only boolean?
+---@field allowed_unit_branch integer?
+---@class GameWeatherPeriod: GameRow
+---@field weather_type integer?
+---@field start_turn integer?
+---@field duration_turns integer?
+---@class GameScriptUnitGroup: GameRow
+---@field group_id integer?
+---@field member_unit_uids integer[]? 数组为副本，修改后整体赋回。
 ---@class GameBehaviorTree
 ---@field btid integer?
 ---@field id integer?
@@ -219,13 +233,13 @@ function event:ensure(name,values) end
 ---@class Game
 ---@field units GameUnits
 ---@field factions GameFactions
----@field events GameEvents
+---@field cell_states GameCellStates
 ---@field map GameMap
----@field stage GameStage
----@field targets GameCollection<GameTarget>
----@field reinforcements GameCollection<GameReinforcement>
----@field weather GameCollection<GameWeather>
----@field routes GameCollection<GameRoute>
+---@field mission GameMission
+---@field objectives GameCollection<GameMissionObjective>
+---@field deployment_points GameCollection<GameDeploymentPoint>
+---@field weather_periods GameCollection<GameWeatherPeriod>
+---@field script_unit_groups GameCollection<GameScriptUnitGroup>
 ---@field behavior_trees {count:fun():integer,get:fun(index:integer):GameBehaviorTree,create:fun():GameBehaviorTree,remove:fun(index:integer)}
 ---@type Game
 game = {}

@@ -330,7 +330,9 @@ namespace BtlCore.Front
             int x = oldIdx % oldW + expandLeft;
             int y = oldIdx / oldW + expandUp;
             if (x < 0 || y < 0 || x >= newW || y >= newH) return null;
-            return (ushort)(y * newW + x);
+            int mapped = y * newW + x;
+            if (mapped > ushort.MaxValue) throw new FrontEditException("扩图后的实体格号超过 65535。");
+            return (ushort)mapped;
         }
 
         static void RefusePacked(BtlVector vec)

@@ -1,27 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="stage">
   <section title="回合" kind="form">
-    <field label="总回合" widget="number" type="u16" action="set_round_limit" />
+    <field label="总回合" widget="number" type="u16" action="set_round_limit" tip="0 关闭整关的超时判定。" />
+  </section>
+  <section kind="label" text="普通战役取第一行为主要目标，其余行为附加目标。用上移、下移调整顺序。" />
+  <section title="用地图选点" kind="form" resolve="cell">
+    <field id="mission_cell" label="当前格号" type="u32" readonly="true" action="campaign_selected_cell" />
+    <actions>
+      <action id="arrival" label="添加到达目标" script="add_arrival_at_cell" />
+      <action id="capture" label="添加占领目标" script="add_capture_at_cell" />
+      <action id="hold" label="添加守住目标" script="add_hold_at_cell" />
+      <action id="deployment" label="设为增援点" script="add_deployment_at_cell" />
+    </actions>
   </section>
   <section title="关卡目标" kind="list" bind="/2/0" collapsible="true" collapsed="false">
     <columns>
       <column header="类型" bind="/0" />
       <column header="目标值" bind="/1" />
       <column header="回合" bind="/2" />
-      <column header="目标ID" bind="/3" />
-      <column header="完成情况" bind="/4" />
+      <column header="名称编号" bind="/3" />
+      <column header="判定状态" bind="/4" />
     </columns>
     <fields>
-      <field id="type" label="目标类型" widget="number" type="u16" bind="/0" />
-      <field id="value" label="目标值" widget="number" type="i16" bind="/1" />
-      <field id="param1" label="回合" widget="number" type="u16" bind="/2" />
-      <field id="param2" label="目标ID" widget="number" type="u16" bind="/3" />
-      <field id="flag" label="完成情况" widget="number" type="u8" bind="/4" />
+      <field id="objective_type" label="目标类型" type="u16" bind="/0" choices="消灭所有敌军势力|到达目标格|撤离部队|保护关键部队|拥有关键区域|击败关键部队|占领关键区域|击败敌军部队|击败指定将领|占领指定格|保护指定将领|守住指定格|保护指定将领撤离" tip="普通战役主要目标使用 0～7。将领和指定地点条件 8～12 用于附加目标。" />
+      <field id="objective_value" label="格号 / 数量 / 将领编号" widget="number" type="i16" bind="/1" tip="类型 1、9、11 填地图格号；2～7 填数量；8、10、12 在开局文件填将领配置编号。类型 0 可留空。" />
+      <field id="deadline_turn" label="本项目标的回合期限" widget="number" type="u16" bind="/2" />
+      <field id="name_text_id" label="显示名称编号" widget="number" type="u16" bind="/3" tip="任务文字使用的城市或将领名称编号。" />
+      <field id="completion_status" label="判定状态" type="u8" bind="/4" choices="待判定|失败|逾期完成|达标" />
     </fields>
     <actions>
-      <action id="add" label="添加目标条件" script="add_target" />
+      <action id="add" label="添加" script="add_target" />
       <action id="update" label="保存选中修改" script="update_target" />
-      <action id="delete" label="删除选中目标" script="delete_target" confirm="确定要删除选中的目标条件吗？" />
+      <action id="move_up" label="上移" script="move_target_up" />
+      <action id="move_down" label="下移" script="move_target_down" />
+      <action id="delete" label="删除" script="delete_target" confirm="确定要删除选中的目标条件吗？" />
     </actions>
   </section>
   <section title="增援点" kind="list" bind="/3/1" collapsible="true" collapsed="false">
@@ -32,10 +44,10 @@
       <column header="兵种限制" bind="/3" />
     </columns>
     <fields>
-      <field id="cell" label="地图格" widget="number" type="i16" bind="/0" />
-      <field id="faction" label="朝向" widget="number" type="u8" bind="/1" />
-      <field id="is_key" label="仅限海军" widget="check" nullable="true" bind="/2" />
-      <field id="flag" label="兵种限制" widget="number" type="u8" bind="/3" />
+      <field id="cell_index" label="地图格" widget="number" type="i16" bind="/0" />
+      <field id="spawn_facing" label="朝向" widget="number" type="u8" bind="/1" />
+      <field id="force_navy_only" label="仅限海军" widget="check" nullable="true" bind="/2" />
+      <field id="allowed_unit_branch" label="兵种限制" type="u8" bind="/3" choices="不限|步兵|装甲|火炮|海军|空军" />
     </fields>
     <actions>
       <action id="add" label="添加增援点" script="add_reinforce" />
@@ -50,9 +62,9 @@
       <column header="持续回合数" bind="/2" />
     </columns>
     <fields>
-      <field id="type" label="天气类型" widget="number" type="u8" bind="/0" />
-      <field id="start" label="起始回合" widget="number" type="u16" bind="/1" />
-      <field id="duration" label="持续回合数" widget="number" type="u16" bind="/2" />
+      <field id="weather_type" label="天气类型" type="u8" bind="/0" choices="晴|雨|雷雨|雪" />
+      <field id="start_turn" label="起始回合" widget="number" type="u16" bind="/1" />
+      <field id="duration_turns" label="持续回合数" widget="number" type="u16" bind="/2" />
     </fields>
     <actions>
       <action id="add" label="添加天气" script="add_weather" />
@@ -80,6 +92,6 @@
       <action id="resize" label="应用并重构地图尺寸" script="resize_map" />
     </actions>
   </section>
-  <section id="stage_details" title="脚本、增援与存档" kind="details" bind="/" model="Root" omit="1,2,3,4,5,6,9,10" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
-  <section id="reinforce_details" title="增援点附加项" kind="details" bind="/3" model="BattleInfo" omit="1" labels="../fields/research-labels.json" collapsible="true" collapsed="true" />
+  <section id="stage_details" title="脚本、增援与存档" kind="details" bind="/" model="BattleData" omit="1,2,3,4,5,6,9,10" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
+  <section id="reinforce_details" title="增援点附加项" kind="details" bind="/3" model="DeploymentSettings" omit="1" labels="../fields/research-labels.json" collapsible="true" collapsed="true" />
 </page>

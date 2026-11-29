@@ -2,46 +2,54 @@
 <page id="site">
   <section title="建筑配置" kind="form" bind="/5/0" resolve="building">
     <row label="所属势力">
-      <field id="flag" field="building.flag" widget="number" />
+      <field id="owner_faction_slot" field="building.owner_faction_slot" widget="number" />
     </row>
     <row label="建筑ID">
-      <field id="type" field="building.type_id" widget="number" lookup="building" />
+      <field id="building_type_id" field="building.building_type_id" widget="number" lookup="building" />
     </row>
-    <row label="雪地贴图 *">
-      <field id="extra" field="building.extra" widget="number" />
+    <row label="城市名称编号">
+      <field id="city_name_text_id" field="cell_state.city_name_text_id" />
+    </row>
+    <row label="贴图模式（2 优先积雪）">
+      <field id="sprite_mode" field="building.sprite_mode" widget="number" />
     </row>
     <row label="贴图变体">
-      <field id="owner" field="building.owner" widget="number" />
+      <field id="sprite_variant" field="building.sprite_variant" widget="number" />
     </row>
     <row label="横向 / 纵向偏移">
-      <field id="dx" field="building.dx" widget="number" />
-      <field id="dy" field="building.dy" widget="number" />
+      <field id="offset_x" field="building.offset_x" widget="number" />
+      <field id="offset_y" field="building.offset_y" widget="number" />
     </row>
-    <row label="招募朝向 *">
-      <field id="field6" field="building.parameter_6" widget="number" />
+    <row label="招募部队朝向">
+      <field id="spawn_facing" field="building.spawn_facing" widget="number" />
+    </row>
+    <row><field id="capture_reward" label="启用一次性占领奖励" widget="check" bind="/3/1" /></row>
+    <row label="奖励类型 / 数量">
+      <field id="reward_code" type="u16" bind="/3/1.0" when="capture_reward" tip="1 为局内金钱，其他奖励可填写原图中的编码。" />
+      <field id="amount" type="u16" bind="/3/1.1" when="capture_reward" />
     </row>
     <actions>
       <action id="add" label="添加建筑" script="place_building" />
       <action id="update" label="保存选中修改" script="apply_building" />
-      <action id="delete" label="删除选中建筑" script="delete_event" confirm="确定要删除选中的事件吗？" />
+      <action id="delete" label="删除选中建筑" script="delete_building" confirm="确定删除此格的建筑吗？" />
     </actions>
   </section>
-  <section title="军事工事配置" kind="form" bind="/5/0" resolve="fort">
+  <section title="军事工事配置" kind="form" bind="/5/0" resolve="fortification">
     <row label="工事ID">
-      <field id="fort_id" field="fort.id" widget="number" lookup="fort" />
+      <field id="fort_type_id" field="fortification.fort_type_id" widget="number" lookup="fort" />
     </row>
     <row label="城市名称ID">
-      <field id="field1" field="event.parameter_1" widget="number" />
+      <field id="city_name_text_id" field="cell_state.city_name_text_id" widget="number" />
     </row>
     <row label="贴图朝向">
-      <field id="field3" field="fort.parameter_3" widget="number" />
+      <field id="sprite_facing" field="fortification.sprite_facing" widget="number" />
     </row>
     <actions>
       <action id="add" label="添加工事" script="place_fort" />
       <action id="update" label="保存选中修改" script="apply_fort" />
-      <action id="delete" label="删除选中工事" script="delete_event" confirm="确定要删除选中的事件吗？" />
+      <action id="delete" label="删除选中工事" script="delete_fort" confirm="确定删除此格的工事吗？" />
     </actions>
   </section>
-  <section id="event_details" title="地块与地标详情" kind="details" bind="/5/0" model="TriggerEvent" omit="0" labels="../fields/research-labels.json" collapsed="true" resolve="event" prepare="ensure_cell_event" collapsible="true" />
-  <section id="province_details" title="全部地标与省份" kind="details" bind="/5" model="TriggerInfo" omit="" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
+  <section id="event_details" title="地块与地标详情" kind="details" bind="/5/0" model="CellState" omit="0" labels="../fields/research-labels.json" collapsed="true" resolve="event" prepare="ensure_cell_event" collapsible="true" />
+  <section id="province_details" title="全部地标与省份" kind="details" bind="/5" model="MapState" omit="" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
 </page>

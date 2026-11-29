@@ -4,7 +4,7 @@
 editor.format.schema {
   id = "example.research_schema",
   definition = [[
-    table Root { research_payload:[ubyte] (id:31); }
+    table BattleData { research_payload:[ubyte] (id:31); }
   ]],
 }
 

@@ -32,6 +32,8 @@ public sealed partial class ScriptHost
     {
         bridge.Set("field_path", Api("editor.internal.field_path", (_, args) =>
             DynValue.NewString(Fields.Resolve(ArgString(args, 0), Document.Context).Path)));
+        bridge.Set("field_storage", Api("editor.internal.field_storage", (_, args) =>
+            DynValue.NewString(Fields.Resolve(ArgString(args, 0), Document.Context).StorageType)));
         bridge.Set("field_get", Api("editor.internal.field_get", (_, args) =>
             ToDyn(Fields.Read(Document, Unwrap(args[0]).Table ?? throw new FrontEditException("需要对象表"), ArgString(args, 1)))));
         bridge.Set("field_set", Api("editor.internal.field_set", (_, args) =>

@@ -16,7 +16,8 @@ namespace BtlCore.Scripting
             if (!TryInt(raw, out long n)) return null;
             int bits = width.Value;
             long mask = bits >= 63 ? long.MaxValue : (1L << bits) - 1;
-            return (n >> (shift ?? 0)) & mask;
+            long bitsValue = (n >> (shift ?? 0)) & mask;
+            return check && bits == 1 ? bitsValue != 0 : bitsValue;
         }
 
         public static string Compose(string sectionBind, string fieldBind, int? index, int? cell)

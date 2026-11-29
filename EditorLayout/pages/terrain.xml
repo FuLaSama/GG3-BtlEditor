@@ -5,6 +5,10 @@
     <field id="playable" label="可玩地块" widget="check" action="ui_playable" />
     <field id="sea" label="海洋" widget="check" action="ui_sea" />
   </section>
+  <section title="战役任务地块" kind="form" resolve="cell">
+    <field id="evacuation" label="撤离点" type="u8" max="2" choices="无撤离点|显示出口|隐藏出口" action="ui_evacuation" tip="隐藏出口仍可撤离。部队还需在「部队修改」中勾选允许撤离。" />
+    <field id="target_marker" label="任务标记" type="u8" choices="普通|主要目标|附加目标|主要及附加目标|隐藏|待到达" action="ui_target_marker" />
+  </section>
   <section title="随机与画笔" kind="form">
     <actions>
       <action id="clear" label="取消画笔" handler="clear_brush" />

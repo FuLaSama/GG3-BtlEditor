@@ -14,13 +14,13 @@ editor.tool {
   id="faction_level", title="设置经验", target="faction_units",
   params={{id="level", label="经验等级", type="integer", default=10, min=0, max=255}},
   description="只修改指定势力部队的经验，保留堆叠编制。",
-  run=function(unit, params) unit.level=params.level end,
+  run=function(unit, params) unit.unit_level=params.level end,
 }
 
 editor.tool {
   id="add_gold", title="调整金币", target="selected_faction",
   params={{id="amount", label="增加金币（负数表示扣除）", type="integer", default=100, min=-1000000, max=1000000}},
-  run=function(faction, params) faction.gold=(faction.gold or 0)+params.amount end,
+  run=function(faction, params) faction.gold_balance=(faction.gold_balance or 0)+params.amount end,
 }
 
 editor.tool {

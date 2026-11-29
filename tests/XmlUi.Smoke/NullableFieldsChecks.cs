@@ -76,7 +76,7 @@ internal static class NullableFieldsChecks
         foreach (int cell in new[] { 0, 1, 2, 0, 3, 1, 0 })
         {
             unitView.SetCell(cell);
-            var number = Named<NullableNumericUpDown>(basic, "play_mode");
+            var number = Named<NullableNumericUpDown>(basic, "objective_marker");
             Check(number.Text == (cell == 1 ? "0" : cell == 2 ? "7" : ""), "selection distinguishes absent / zero / nonzero");
             Check(number.PlaceholderText == (cell == 3 ? "未选中对象" : cell == 0 ? "未写" : ""), "blank selection status");
             if (cell < 3) Check(Named<NullableNumericUpDown>(basic, "hp").Text == "0", "inline zero remains visible");
@@ -85,9 +85,9 @@ internal static class NullableFieldsChecks
         var generalGroup = Group(unitView, "将领配置");
         for (int i = 0; i < 3; i++)
         {
-            unitView.SetCell(i); var active = Named<CheckBox>(generalGroup, "general_active");
+            unitView.SetCell(i); var active = Named<CheckBox>(generalGroup, "is_appointed");
             Check(active.CheckState == (i == 0 ? CheckState.Indeterminate : i == 1 ? CheckState.Unchecked : CheckState.Checked), "bool missing / false / true");
-            Check(((Control)Named<NullableNumericUpDown>(generalGroup, "general_param2")).Enabled == (i == 2), "indeterminate bool does not enable gated fields");
+            Check(Named<NullableNumericUpDown>(generalGroup, "promotion_level_id").Enabled, "general rank can be edited independently of appointment");
         }
         Check(before == BtlFrontJson.Serialize(doc), "selection and refresh preserve document");
         unitView.SetCell(0); int snapshots = host.SnapshotCount; Save(unitView);
@@ -96,14 +96,14 @@ internal static class NullableFieldsChecks
         var general0 = (BtlTable)((BtlTable)agents.V[0]).F[11];
         Check(!general0.F.ContainsKey(0) && !general0.F.ContainsKey(1) && Convert.ToInt32(((BtlScalar)general0.F[2]).V) == 9,
             "editing sibling retains absent general ID/bool and disabled stored parameter");
-        unitView.SetCell(2); Named<NullableNumericUpDown>(generalGroup, "general_param2").Text = ""; Save(unitView);
+        unitView.SetCell(2); Named<NullableNumericUpDown>(generalGroup, "promotion_level_id").Text = ""; Save(unitView);
         Check(!((BtlTable)((BtlTable)agents.V[2]).F[11]).F.ContainsKey(2), "cleared general scalar is removed");
 
         var stage = View("stage"); var targetGroup = Group(stage, "关卡目标");
         foreach (int row in new[] { 0, 1, 2, 0 })
-        { Select(targetGroup, row); Check(Named<NullableNumericUpDown>(targetGroup, "flag").Text == (row == 0 ? "" : row == 1 ? "0" : "7"), "list selection values"); }
-        Select(targetGroup, -1); Check(Named<NullableNumericUpDown>(targetGroup, "flag").PlaceholderText == "未选中对象", "list deselection status");
-        Select(targetGroup, 2); var flag = Named<NullableNumericUpDown>(targetGroup, "flag");
+        { Select(targetGroup, row); Check(Named<NullableNumericUpDown>(targetGroup, "completion_status").Text == (row == 0 ? "" : row == 1 ? "0" : "7"), "list selection values"); }
+        Select(targetGroup, -1); Check(Named<NullableNumericUpDown>(targetGroup, "completion_status").PlaceholderText == "未选中对象", "list deselection status");
+        Select(targetGroup, 2); var flag = Named<NullableNumericUpDown>(targetGroup, "completion_status");
         foreach (string invalid in new[] { "abc", "256", "-1", "1.5", "NaN", "Infinity" })
         {
             before = BtlFrontJson.Serialize(doc); int committed = commits, errorCount = errors.Count; snapshots = host.SnapshotCount;
@@ -116,9 +116,9 @@ internal static class NullableFieldsChecks
         flag.Text = "0"; Save(targetGroup); Check(Convert.ToInt32(((BtlScalar)((BtlTable)targets.V[2]).F[4]).V) == 0, "explicit zero stays written");
         flag.Text = ""; Save(targetGroup); Check(!((BtlTable)targets.V[2]).F.ContainsKey(4), "intentional blank deletes optional scalar");
         var pointGroup = Group(stage, "增援点"); Select(pointGroup, 0);
-        Named<NullableNumericUpDown>(pointGroup, "flag").Text = "8"; Save(pointGroup);
+        Named<NullableNumericUpDown>(pointGroup, "allowed_unit_branch").Text = "8"; Save(pointGroup);
         Check(!((BtlTable)points.V[0]).F.ContainsKey(2), "editing sibling does not write missing bool");
-        var key = Named<CheckBox>(pointGroup, "is_key"); key.CheckState = CheckState.Unchecked; Save(pointGroup);
+        var key = Named<CheckBox>(pointGroup, "force_navy_only"); key.CheckState = CheckState.Unchecked; Save(pointGroup);
         Check(Equals(((BtlScalar)((BtlTable)points.V[0]).F[2]).V, false), "explicit false stays written");
         key.CheckState = CheckState.Checked; Save(pointGroup); Check(Equals(((BtlScalar)((BtlTable)points.V[0]).F[2]).V, true), "explicit true stays written");
         key.CheckState = CheckState.Indeterminate; Save(pointGroup); Check(!((BtlTable)points.V[0]).F.ContainsKey(2), "indeterminate removes bool slot");
@@ -131,10 +131,10 @@ internal static class NullableFieldsChecks
 
         var faction = View("faction"); var routeGroup = Group(faction, "部队组");
         for (int i = 0; i < 3; i++)
-        { Select(routeGroup, i); Check(Named<TextBox>(routeGroup, "cells").Text == (i == 0 ? "" : i == 1 ? "[]" : "0"), "missing / empty / zero-element vector"); }
-        Select(routeGroup, 0); Named<NullableNumericUpDown>(routeGroup, "flag").Text = "3"; Save(routeGroup);
+        { Select(routeGroup, i); Check(Named<TextBox>(routeGroup, "member_unit_uids").Text == (i == 0 ? "" : i == 1 ? "[]" : "0"), "missing / empty / zero-element vector"); }
+        Select(routeGroup, 0); Named<NullableNumericUpDown>(routeGroup, "group_id").Text = "3"; Save(routeGroup);
         Check(!((BtlTable)routes.V[0]).F.ContainsKey(1), "editing flag preserves absent vector");
-        var cellsBox = Named<TextBox>(routeGroup, "cells"); cellsBox.Text = "[]"; Save(routeGroup);
+        var cellsBox = Named<TextBox>(routeGroup, "member_unit_uids"); cellsBox.Text = "[]"; Save(routeGroup);
         Check(((BtlVector)((BtlTable)routes.V[0]).F[1]).V.Count == 0, "[] creates a real empty vector");
         cellsBox.Text = ""; Save(routeGroup); Check(!((BtlTable)routes.V[0]).F.ContainsKey(1), "clearing vector removes its slot");
         before = BtlFrontJson.Serialize(doc); cellsBox.Text = ",,,"; Save(routeGroup);
@@ -145,11 +145,11 @@ internal static class NullableFieldsChecks
         FrontEdit.SetScalar(ev, 0, "u16", (ushort)0); var fort = FrontEdit.EnsureTable(ev, 4); FrontEdit.SetScalar(fort, 0, "u8", (byte)2); events.V.Add(ev);
         var site = View("site"); site.SetCell(0); var fortGroup = Group(site, "军事工事配置");
         before = BtlFrontJson.Serialize(doc); Save(fortGroup); Check(before == BtlFrontJson.Serialize(doc), "unchanged fort save retains blanks");
-        Named<NullableNumericUpDown>(fortGroup, "fort_id").Text = "3"; Save(fortGroup);
+        Named<NullableNumericUpDown>(fortGroup, "fort_type_id").Text = "3"; Save(fortGroup);
         Check(!ev.F.ContainsKey(1) && !fort.F.ContainsKey(3), "fort sibling edit retains absent scalars");
-        Named<NullableNumericUpDown>(fortGroup, "fort_id").Text = ""; Save(fortGroup);
+        Named<NullableNumericUpDown>(fortGroup, "fort_type_id").Text = ""; Save(fortGroup);
         Check(fort.F.Count == 0 && host.ResolveIndex("fort", 0) == 0, "empty fort object stays selectable");
-        Check(Named<NullableNumericUpDown>(fortGroup, "fort_id").PlaceholderText == "未写", "empty object field does not pretend no selection");
+        Check(Named<NullableNumericUpDown>(fortGroup, "fort_type_id").PlaceholderText == "未写", "empty object field does not pretend no selection");
         var binary = Written(doc);
         Check(binary.Find("/5/0/i0/4/0").State == BinaryValueState.Absent && binary.Find("/3/1/i0/2").State == BinaryValueState.Absent,
             "UI edits preserve physical missing slots after export");

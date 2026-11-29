@@ -2,9 +2,10 @@ local model,bridge=editor.modules.objects,editor.internal
 local size_layout={"u16","u16","u16","u16","u16","u16"}
 local layer_names={"main","secondary","decor"}
 local fields={
+  full_visibility=model.scalar("/1/4","bool"),
   width=model.scalar("/1/0.0","u16",true),height=model.scalar("/1/0.1","u16",true),
-  left_margin=model.scalar("/1/0.2","u16",false,size_layout),top_margin=model.scalar("/1/0.3","u16",false,size_layout),
-  play_width=model.scalar("/1/0.4","u16",false,size_layout),play_height=model.scalar("/1/0.5","u16",false,size_layout),
+  playable_left=model.scalar("/1/0.2","u16",false,size_layout),playable_top=model.scalar("/1/0.3","u16",false,size_layout),
+  playable_width=model.scalar("/1/0.4","u16",false,size_layout),playable_height=model.scalar("/1/0.5","u16",false,size_layout),
 }
 local function cell(index)
   local width,height=game.map.width or 0,game.map.height or 0
@@ -24,9 +25,9 @@ local function cell(index)
   for _,name in ipairs(layer_names) do
     local layer=name
     local layer_fields={}
-    for _,property in ipairs({"id","variant","dx","dy","present"}) do
-      local key=property
-      layer_fields[key]={get=function() return bridge.cell_get(anchor,index,key,layer) end,
+    for property,component in pairs({terrain_id="id",sprite_variant="variant",offset_x="dx",offset_y="dy",present="present"}) do
+      local key=component
+      layer_fields[property]={get=function() return bridge.cell_get(anchor,index,key,layer) end,
         set=function(_,value) bridge.cell_set(anchor,index,key,value,layer) end}
     end
     properties[layer]={

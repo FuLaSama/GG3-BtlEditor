@@ -19,7 +19,7 @@ function game.units.assign_uids_by_cell()
   if total<=0 then error("关卡没有有效地图") end
   local onmap,offmap,all,owners={},{},{},{}
   for unit in game.units.each() do
-    local cell,old=unit.cell_index,unit.agent_id
+    local cell,old=unit.cell_index,unit.unit_uid
     if cell==nil or old==nil then error("部队列表第 "..(unit.index+1).." 行缺少部队信息，无法分配 UID") end
     local entry={unit=unit,cell=cell,old=old,index=unit.index}
     all[#all+1]=entry

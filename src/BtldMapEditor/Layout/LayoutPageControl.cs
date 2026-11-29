@@ -192,7 +192,7 @@ namespace BtldMapEditor
             {
                 for(int i=0;i<section.Groups.Count;i++) AddSpan(table,BuildGroup(section.Groups[i],holder,SectionKey(section)+"/"+i));
             }
-            else if (section.Fields.Count > 0 && section.Fields.Count <= 6)
+            else if (section.Fields.Count > 0 && section.Fields.Count <= 6 && section.Fields.All(f => f.Choices == null))
                 AddSpan(table, InlineFields(section, holder));
             else
             {
@@ -280,7 +280,30 @@ namespace BtldMapEditor
                 Register(holder, row.Fields[i], editor);
                 if (i == 0) lead = editor;
             }
-            if (shown == 1 && lead != null && !string.IsNullOrEmpty(first.Lookup))
+            if (shown == 1 && lead is NullableNumericUpDown number && first.Choices != null)
+            {
+                var picker = new ComboBox { Name = first.Id + ".choices", Dock = DockStyle.Fill,
+                    DropDownStyle = ComboBoxStyle.DropDownList, Enabled = lead.Enabled };
+                picker.Items.Add("未写");
+                picker.Items.AddRange(first.Choices);
+                void SyncChoice()
+                {
+                    var value = number.NullableValue;
+                    picker.SelectedIndex = string.IsNullOrWhiteSpace(number.Text) ? 0
+                        : value is decimal n && n >= 0 && n < first.Choices.Length && n == decimal.Truncate(n) ? 1 + (int)n : -1;
+                }
+                number.TextChanged += (_, _) => SyncChoice();
+                lead.EnabledChanged += (_, _) => picker.Enabled = lead.Enabled;
+                var form = holder.EditorRows.Last();
+                picker.SelectionChangeCommitted += (_, _) =>
+                {
+                    number.Text = picker.SelectedIndex <= 0 ? "" : (picker.SelectedIndex - 1).ToString(CultureInfo.InvariantCulture);
+                    if (!string.IsNullOrEmpty(first.Action)) CommitForm(form);
+                };
+                SyncChoice();
+                grid.Controls.Add(picker, 2, r);
+            }
+            else if (shown == 1 && lead != null && !string.IsNullOrEmpty(first.Lookup))
             {
                 var name = new Label
                 {
@@ -684,6 +707,12 @@ namespace BtldMapEditor
                 return string.Join(", ", vec.V);
             object value = _host.ReadBind(list.Section.Bind, list.Section.Columns[column].Bind, index, _cell, "number", null, null);
             if (value is bool b) return b ? "是" : "否";
+            var choices = list.Section.Fields.FirstOrDefault(f => f.Bind == bind && f.Choices != null)?.Choices;
+            if (choices != null && value != null)
+            {
+                long id = Convert.ToInt64(value);
+                if (id >= 0 && id < choices.Length) return choices[id];
+            }
             return value == null ? "" : Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 

@@ -2,8 +2,8 @@
 editor.format.schema {
   id="example.research_objects",
   definition=[[
-    table AIAgent { research_rank:ushort (id:33); }
-    table Root { research_records:[ResearchRecord] (id:35); }
+    table Unit { research_rank:ushort (id:33); }
+    table BattleData { research_records:[ResearchRecord] (id:35); }
     table ResearchRecord { owner:ushort (id:0); rank:ushort (id:1); }
   ]],
 }
@@ -32,8 +32,8 @@ editor.tool {
   run=function(_,params)
     for unit in game.units.each() do
       unit:research_promote(params.delta)
-      records.remove_where(function(record) return record.owner==unit.agent_id end)
-      records.create {owner=unit.agent_id,rank=unit.research_rank}
+      records.remove_where(function(record) return record.owner==unit.unit_uid end)
+      records.create {owner=unit.unit_uid,rank=unit.research_rank}
     end
   end,
 }

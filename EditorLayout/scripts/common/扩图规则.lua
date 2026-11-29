@@ -15,6 +15,31 @@ editor.modules.map_resize=function(options)
   local old_total,new_total=old_w*old_h,new_w*new_h
   local function remap(index) return editor.remap_cell(index,old_w,left,up,new_w,new_h) end
 
+  -- 战役目标与撤离点均以 short 保存位置，越界时让整个扩图事务回滚。
+  local function mission_cell(index)
+    if index<0 or index>=old_total then return index end
+    local mapped=remap(index)
+    if mapped and mapped>32767 then error("扩图后的战役目标或撤离点格号超过 32767") end
+    return mapped
+  end
+  local exits=game.mission.evacuation_cells
+  if exits then
+    local moved={}
+    for _,raw in ipairs(exits) do
+      local mapped=mission_cell(raw>=0 and raw or -raw-1)
+      if mapped~=nil then moved[#moved+1]=raw>=0 and mapped or -mapped-1 end
+    end
+    game.mission.evacuation_cells=moved
+  end
+  for target in game.objectives.each() do
+    if target.objective_type==1 or target.objective_type==9 or target.objective_type==11 then
+      local index=n0(target.objective_value)
+      local mapped=mission_cell(index)
+      if mapped==nil then error("裁剪将移除任务目标格 "..index.."，请先调整关卡目标") end
+      if mapped~=index then target.objective_value=mapped end
+    end
+  end
+
   game.units.ensure()
   local last_unit={}
   for unit in game.units.each() do
@@ -30,30 +55,31 @@ editor.modules.map_resize=function(options)
     elseif c>=0 and c<new_total then game.units.remove(unit) end
   end
 
-  game.events.ensure()
+  game.cell_states.ensure()
   local last_building,last_fort={},{}
-  for event in game.events.each() do
+  for event in game.cell_states.each() do
     local c=n0(event.cell_index)
     if c>=0 and c<old_total then
       if event:is_building() then last_building[c+1]=event.index end
       if event:is_fort() then last_fort[c+1]=event.index end
     end
   end
-  for index=game.events.count()-1,0,-1 do
-    local event=game.events.get(index)
+  for index=game.cell_states.count()-1,0,-1 do
+    local event=game.cell_states.get(index)
     local c=n0(event.cell_index)
     if event:is_building() or event:is_fort() then
       local keep=c>=0 and c<old_total and (last_building[c+1]==index or last_fort[c+1]==index)
       local mapped=keep and remap(c) or nil
-      if mapped==nil then game.events.remove(event) else event.cell_index=mapped end
+      if mapped==nil then game.cell_states.remove(event) else event.cell_index=mapped end
     else
       local mapped=remap(c)
-      if mapped~=nil then event.cell_index=mapped end
+      if mapped~=nil then event.cell_index=mapped
+      elseif c>=0 and c<old_total and n0(event.objective_marker)~=0 then game.cell_states.remove(event) end
     end
   end
-  for index=game.reinforcements.count()-1,0,-1 do
-    local point=game.reinforcements.get(index)
-    local mapped=remap(n0(point.cell))
-    if mapped==nil then game.reinforcements.remove(point) else point.cell=mapped end
+  for index=game.deployment_points.count()-1,0,-1 do
+    local point=game.deployment_points.get(index)
+    local mapped=remap(n0(point.cell_index))
+    if mapped==nil then game.deployment_points.remove(point) else point.cell_index=mapped end
   end
 end

@@ -18,6 +18,7 @@ internal static class Program
             var loaded = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
             Check(loaded.Ok, string.Join("\n", loaded.Errors));
             Check(loaded.Bundle.Tabs.All(t => !t.Builtin && t.Page != null), "all pages must be XML");
+            if (args is ["--campaign-btl", var campaign]) { CampaignChecks.Run(loaded.Bundle, campaign); return 0; }
             if(args.Contains("--research-only")) { ResearchDetailsChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--independent-details-only")) { IndependentDetailsChecks.Run(root,loaded.Bundle); return 0; }
             if(args.Contains("--fold-layout-only")) { CollapsibleLayoutChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
@@ -301,8 +302,8 @@ internal static class Program
             factionView.Reload(unitDoc);
             var routeGroup = Descendants(factionView).OfType<CollapsibleGroup>().Single(g => g.Title == "部队组");
             Descendants(routeGroup).OfType<ListView>().Single().Items[0].Selected = true;
-            Descendants(routeGroup).OfType<NullableNumericUpDown>().Single(n => n.Name == "flag").NullableValue = 3;
-            Descendants(routeGroup).OfType<TextBox>().Single(n => n.Name == "cells").Text = "1, 0, 1";
+            Descendants(routeGroup).OfType<NullableNumericUpDown>().Single(n => n.Name == "group_id").NullableValue = 3;
+            Descendants(routeGroup).OfType<TextBox>().Single(n => n.Name == "member_unit_uids").Text = "1, 0, 1";
             Descendants(routeGroup).OfType<Button>().Single(b => b.Text == "保存部队组").PerformClick();
             Check(Convert.ToInt32(((BtlScalar)route.F[0]).V) == 3 && ((BtlVector)route.F[1]).V.Count == 3,
                 "route numeric and integer-list values remain typed");
@@ -335,6 +336,7 @@ internal static class Program
             }
 
             NullableFieldsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
+            CampaignChecks.Run(loaded.Bundle);
             MapTransactionChecks.Run(root);
             FieldCatalogUiChecks.Run(root);
             ScriptFormatUiChecks.Run(root);

@@ -114,11 +114,10 @@ public class ObjectModuleTests
         host.Run("remove",null);
         var faction=Assert.IsType<BtlTable>(Assert.Single(Rows(host.Document,4,0).V));
         Assert.Equal((uint)99,((BtlStruct)faction.F[0]).V[6]);
-        foreach (int relation in new[] {1,3})
-        {
-            var row=Assert.IsType<BtlTable>(Assert.Single(Rows(host.Document,4,relation).V));
-            Assert.Equal((ushort)2,((BtlScalar)row.F[0]).V);
-        }
+        // 当前战役 schema 没有两张旧关系表。旧工程的联动另由 ObjectLifecycleTests 覆盖。
+        var factions=Assert.IsType<BtlTable>(host.Document.Root.F[4]);
+        Assert.False(factions.F.ContainsKey(1));
+        Assert.False(factions.F.ContainsKey(3));
         Assert.True(host.Document.Editing.Undo()); Assert.Equal(before,BtlFrontJson.Serialize(host.Document));
     }
 

@@ -90,6 +90,7 @@ namespace BtlCore.Scripting
         public string Id;
         public string Label;
         public string Widget;
+        public string[] Choices;
         public string Tip;
         public string Type;
         public string Action;

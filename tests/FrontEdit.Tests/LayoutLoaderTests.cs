@@ -46,15 +46,15 @@ public class LayoutLoaderTests
         Assert.Equal("将领配置", unit.Groups[2].Title);
         Assert.Equal("特种部队配置", unit.Groups[3].Title);
         Assert.Contains(unit.Fields, f => f.Id == "hp" && f.Bind == "/0.6");
-        Assert.Contains(unit.Fields, f => f.Id == "behavior_0" && f.When == "behavior");
-        Assert.Contains(unit.Fields, f => f.Id == "general_active" && f.Nullable);
+        Assert.Contains(unit.Fields, f => f.Id == "ai_behavior_ai_style" && f.When == "ai_behavior");
+        Assert.Contains(unit.Fields, f => f.Id == "is_appointed" && f.Nullable);
         Assert.Contains(unit.Fields, f => f.Id == "general" && !f.Nullable);
 
         var site = result.Bundle.Tabs.Find(t => t.Id == "site").Page;
         Assert.Equal("建筑配置", site.Sections[0].Title);
-        Assert.Equal(6, site.Sections[0].Rows.Count);
+        Assert.Contains(site.Sections[0].Fields, f => f.Id == "amount" && f.When == "capture_reward");
         Assert.Equal("军事工事配置", site.Sections[1].Title);
-        Assert.Contains(site.Sections[1].Fields, f => f.Id == "fort_id" && f.Lookup == "fort");
+        Assert.Contains(site.Sections[1].Fields, f => f.Id == "fort_type_id" && f.Lookup == "fort");
     }
 
     [Fact]

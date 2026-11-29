@@ -1,9 +1,10 @@
+local function form_input(ctx) return editor.modules.objects.form_input("point",ctx.input) end
 -- 增援部署点：包括布尔值在内，未填写字段删槽，显式 false 保留槽位。
 local function write(point,input)
-  point.cell=input.cell; point.faction=input.faction; point.is_key=input.is_key; point.flag=input.flag
+  point.cell_index=input.cell_index; point.spawn_facing=input.spawn_facing; point.force_navy_only=input.force_navy_only; point.allowed_unit_branch=input.allowed_unit_branch
 end
-editor.action("add_reinforce",function(ctx) write(game.reinforcements.create(),ctx.input) end)
+editor.action("add_reinforce",function(ctx) write(game.deployment_points.create(),form_input(ctx)) end)
 editor.action("update_reinforce",function(ctx)
-  local point=game.reinforcements.get(ctx.index); if point then write(point,ctx.input) end
+  local point=game.deployment_points.get(ctx.index); if point then write(point,form_input(ctx)) end
 end)
-editor.action("delete_reinforce",function(ctx) game.reinforcements.remove(ctx.index) end)
+editor.action("delete_reinforce",function(ctx) game.deployment_points.remove(ctx.index) end)

@@ -133,4 +133,97 @@ editor.action(""bad_get"", {
         Assert.Equal(before, BtlFrontJson.Serialize(doc));
         Assert.Equal(frames, host.UndoFrames);
     }
+
+    [Fact]
+    public void Campaign_exits_distinguish_hidden_cell_zero_and_resize_only_position_targets()
+    {
+        var doc = Blank();
+        var map = FrontEdit.EnsureTable(doc.Root, 1);
+        FrontEdit.SetField(map, 0, FrontEdit.StructFromFbs("Size", (ushort)2, (ushort)2, (ushort)0, (ushort)0, (ushort)2, (ushort)2));
+        FrontEdit.EnsureVec(map, 2, "u16").V.AddRange(Enumerable.Repeat<object>((ushort)0, 4));
+        var host = new ScriptHost();
+        host.Load(doc);
+        EditorScripts.Load(host, "ui/字段绑定.lua", "stage/关卡目标.lua", "map/地图尺寸.lua");
+        void Exit(int cell, int mode) => host.Run("ui_evacuation", new() { CellIndex = cell, Value = mode });
+        int[] Exits() => ((BtlVector)((BtlTable)doc.Root.F[5]).F[1]).V.Select(Convert.ToInt32).ToArray();
+        string before = BtlFrontJson.Serialize(doc);
+        Assert.Equal(0d, host.CallGet("ui_evacuation", new() { CellIndex = 0 }));
+        Exit(0, 0);
+        Assert.Equal(before, BtlFrontJson.Serialize(doc));
+        Exit(1, 1);
+        Exit(0, 2);
+        Exit(3, 2);
+        Assert.Equal(new[] { 1, -1, -4 }, Exits());
+        Exit(0, 1);
+        Assert.Equal(new[] { 1, 0, -4 }, Exits());
+        Exit(0, 0);
+        Assert.Equal(new[] { 1, -4 }, Exits());
+        Assert.True(doc.Editing.Undo());
+        Assert.Equal(new[] { 1, 0, -4 }, Exits());
+        foreach (int type in new[] { 1, 2, 8, 9, 11 })
+            host.Run("add_target", new() { Input = Input(("type", type), ("value", 3)) });
+        host.Run("resize_map", new() { Input = Input(("left", 1)) });
+        Assert.Equal(new[] { 2, 1, -6 }, Exits());
+        var targets = (BtlVector)((BtlTable)doc.Root.F[2]).F[0];
+        Assert.Equal(new[] { 5, 3, 3, 5, 5 }, targets.V.Cast<BtlTable>()
+            .Select(t => Convert.ToInt32(((BtlScalar)t.F[1]).V)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Reserve_creation_keeps_reserved_uids_and_evacuation_changes_only_one_bit(bool legacy)
+    {
+        var host = new ScriptHost();
+        EditorScripts.Load(host, "unit/配置表单.lua", "unit/基础部队信息.lua");
+        var doc = new BtlFrontDocument { Root = BtlFrontJson.NewTable(),
+            Context = legacy ? EditorScripts.LegacyContext : host.CreateSchemaContext() };
+        var ai = FrontEdit.EnsureTable(doc.Root, 6);
+        FrontEdit.SetScalar(ai, 2, "u16", 20);
+        host.Load(doc);
+        host.Run("add_reserve_unit", new() { Input = Input(("unit", 101), ("agent", 1), ("reinforcement_turn", 6)) });
+        var unit = (BtlTable)((BtlVector)ai.F[0]).V.Single();
+        var info = (BtlStruct)unit.F[0];
+        Assert.Equal(legacy ? 65535 : -1, Convert.ToInt32(info.V[0]));
+        Assert.Equal(20, Convert.ToInt32(info.V[2]));
+        Assert.Equal((ushort)21, ((BtlScalar)ai.F[2]).V);
+        Assert.Equal((ushort)6, ((BtlScalar)unit.F[4]).V);
+        Assert.False(unit.F.ContainsKey(7));
+        FrontEdit.SetScalar(unit, 7, "u8", 0x49);
+        host.Execute("editor.action('evac',function(ctx) game.units.get(0).can_evacuate=ctx.value end)", "evac.lua");
+        host.Run("evac", new() { Value = true });
+        Assert.Equal((byte)0xc9, ((BtlScalar)unit.F[7]).V);
+        host.Run("evac", new() { Value = false });
+        Assert.Equal((byte)0x49, ((BtlScalar)unit.F[7]).V);
+    }
+
+    [Fact]
+    public void Last_record_controls_cell_zero_even_when_tile_index_is_omitted()
+    {
+        var doc = Blank();
+        var map = FrontEdit.EnsureTable(doc.Root, 1);
+        FrontEdit.SetField(map, 0, FrontEdit.StructFromFbs("Size", (ushort)2, (ushort)1, (ushort)0, (ushort)0, (ushort)2, (ushort)1));
+        var trigger = FrontEdit.EnsureTable(doc.Root, 5);
+        var events = FrontEdit.EnsureVec(trigger, 0, "table");
+        var first = BtlFrontJson.NewTable();
+        FrontEdit.SetScalar(first, 0, "u16", (ushort)0);
+        FrontEdit.SetScalar(first, 2, "u8", (byte)3);
+        var last = BtlFrontJson.NewTable();
+        FrontEdit.SetScalar(last, 1, "u16", (ushort)521);
+        events.V.AddRange(new[] { first, last });
+        var exits = FrontEdit.EnsureVec(trigger, 1, "i16");
+        exits.V.AddRange(new object[] { (short)0, (short)1, (short)-1 });
+        var host = new ScriptHost();
+        host.Load(doc);
+        EditorScripts.Load(host, "ui/字段绑定.lua");
+        var zero = new ScriptArgs { CellIndex = 0, Value = 5 };
+        Assert.Null(host.CallGet("ui_target_marker", zero));
+        Assert.Equal(2d, host.CallGet("ui_evacuation", zero));
+        host.Run("ui_target_marker", zero);
+        Assert.Equal(2, events.V.Count);
+        Assert.False(last.F.ContainsKey(0));
+        Assert.Equal((ushort)521, ((BtlScalar)last.F[1]).V);
+        Assert.Equal((byte)5, ((BtlScalar)last.F[2]).V);
+        Assert.Equal((byte)3, ((BtlScalar)first.F[2]).V);
+    }
 }

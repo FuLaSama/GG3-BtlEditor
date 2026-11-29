@@ -3,60 +3,65 @@
   <section kind="form" bind="/6/0" resolve="unit">
     <group title="基础部队信息" id="unit_group_0" collapsible="true" collapsed="false">
       <row label="兵种ID">
-        <field id="unit" field="unit.type_id" widget="number" lookup="unit" />
+        <field id="unit_type_id" field="unit.unit_type_id" widget="number" lookup="unit" />
       </row>
       <row label="所属势力 / 单位UID">
-        <field id="faction" field="unit.faction" widget="number" />
-        <field id="agent" field="unit.agent_id" widget="number" />
+        <field id="faction_slot" field="unit.faction_slot" widget="number" />
+        <field id="unit_uid" field="unit.unit_uid" widget="number" />
       </row>
       <row label="当前 / 最大生命">
         <field id="hp" field="unit.hp" widget="number" />
         <field id="max_hp" field="unit.max_hp" widget="number" />
       </row>
-      <row label="编数 / 经验">
-        <field id="stack" field="unit.stack" widget="number" />
-        <field id="level" field="unit.level" widget="number" />
+      <row label="编制层数配置编号 / 兵种等级">
+        <field id="formation_size_id" field="unit.formation_size_id" widget="number" />
+        <field id="unit_level" field="unit.unit_level" widget="number" />
       </row>
-      <row label="关键目标 / 初始士气">
-        <field id="play_mode" field="unit.play_mode" widget="number" />
-        <field id="ai_target" field="unit.ai_target" widget="number" />
+      <row label="关键部队标记">
+        <field id="objective_marker" field="unit.objective_marker" choices="普通|主要目标|附加目标|主要及附加目标" />
+      </row>
+      <row>
+        <field id="can_evacuate" field="unit.can_evacuate" label="允许撤离" widget="check" />
+      </row>
+      <row label="基础士气">
+        <field id="base_morale" field="unit.base_morale" widget="number" />
       </row>
       <row label="士气恢复 / 移动力">
-        <field id="faction_extra" field="unit.faction_extra" widget="number" />
-        <field id="mobility" field="unit.mobility" widget="number" />
+        <field id="morale_recovery_turns_remaining" field="unit.morale_recovery_turns_remaining" widget="number" />
+        <field id="move_points" field="unit.move_points" widget="number" />
       </row>
-      <row label="朝向 / 血率">
-        <field id="direction" field="unit.direction" widget="number" />
-        <field id="val8" field="unit.parameter_8" widget="number" />
+      <row label="模型朝向 / 基础生命容量百分比">
+        <field id="facing" field="unit.facing" widget="number" />
+        <field id="base_hp_percent" field="unit.base_hp_percent" widget="number" />
       </row>
-      <row label="升级进度">
-        <field id="val9" field="unit.parameter_9" widget="number" />
+      <row label="累计升级经验">
+        <field id="upgrade_experience" field="unit.upgrade_experience" widget="number" />
       </row>
     </group>
     <group title="部队AI行为" id="unit_group_1" collapsible="true" collapsed="true">
       <row>
-        <field id="behavior" field="unit.behavior" label="启用部队行为" widget="check" />
+        <field id="ai_behavior" field="unit.ai_behavior" label="启用部队行为" widget="check" />
       </row>
       <row label="AI类型">
-        <field id="behavior_0" field="unit.behavior.parameter_0" widget="number" when="behavior" />
+        <field id="ai_behavior_ai_style" field="unit.ai_behavior.ai_style" widget="number" when="ai_behavior" />
       </row>
       <row label="积极程度">
-        <field id="behavior_id" field="unit.behavior.id" widget="number" when="behavior" />
+        <field id="ai_behavior_score_bias" field="unit.ai_behavior.score_bias" widget="number" when="ai_behavior" />
       </row>
       <row label="目标地图格">
-        <field id="behavior_2" field="unit.behavior.parameter_2" widget="number" when="behavior" />
+        <field id="ai_behavior_target_cell_index" field="unit.ai_behavior.target_cell_index" widget="number" when="ai_behavior" />
       </row>
       <row label="移动限制">
-        <field id="behavior_radius" field="unit.behavior.radius" widget="number" when="behavior" />
+        <field id="ai_behavior_movement_restriction" field="unit.ai_behavior.movement_restriction" widget="number" when="ai_behavior" />
       </row>
       <row label="警戒半径">
-        <field id="behavior_4" field="unit.behavior.parameter_4" widget="number" when="behavior" />
+        <field id="ai_behavior_guard_radius" field="unit.ai_behavior.guard_radius" widget="number" when="ai_behavior" />
       </row>
       <row label="目标单位UID">
-        <field id="behavior_center" field="unit.behavior.center_cell" widget="number" when="behavior" />
+        <field id="ai_behavior_target_unit_uid" field="unit.ai_behavior.target_unit_uid" widget="number" when="ai_behavior" />
       </row>
       <row label="警戒地图格">
-        <field id="behavior_6" field="unit.behavior.parameter_6" widget="number" when="behavior" />
+        <field id="ai_behavior_guard_cell_index" field="unit.ai_behavior.guard_cell_index" widget="number" when="ai_behavior" />
       </row>
     </group>
     <group title="将领配置" id="unit_group_2" collapsible="true" collapsed="true">
@@ -64,35 +69,35 @@
         <field id="general" field="unit.general" label="启用将领配置" widget="check" />
       </row>
       <row label="将领ID">
-        <field id="general_id" field="unit.general.id" widget="number" lookup="general" when="general" />
+        <field id="general_id" field="unit.general.general_id" widget="number" lookup="general" when="general" />
       </row>
       <row>
-        <field id="general_active" field="unit.general.active" label="激活状态 *" widget="check" nullable="true" when="general" />
+        <field id="is_appointed" field="unit.general.is_appointed" label="已任命" widget="check" nullable="true" when="general" />
       </row>
       <row label="晋升等级">
-        <field id="general_param2" field="unit.general.parameter_2" widget="number" when="general,general_active" />
+        <field id="promotion_level_id" field="unit.general.promotion_level_id" widget="number" when="general" />
       </row>
-      <row label="勋章ID">
-        <field id="general_medal" when="general" field="unit.general.medal" />
+      <row label="将领徽章编号">
+        <field id="badge_item_id" when="general" field="unit.general.badge_item_id" />
       </row>
     </group>
     <group title="特种部队配置" id="unit_group_3" collapsible="true" collapsed="true">
       <row>
-        <field id="ex" field="unit.special" label="启用特种部队配置" widget="check" />
+        <field id="special_unit" field="unit.special_unit" label="启用特种部队配置" widget="check" />
       </row>
       <row label="特种部队ID">
-        <field id="ex_id" field="unit.special.id" widget="number" lookup="ex" when="ex" />
+        <field id="special_unit_special_unit_id" field="unit.special_unit.special_unit_id" widget="number" lookup="ex" when="special_unit" />
       </row>
       <row label="当前 / 最大生命">
-        <field id="ex_hp" field="unit.special.hp" widget="number" when="ex" />
-        <field id="ex_max_hp" field="unit.special.max_hp" widget="number" when="ex" />
+        <field id="special_unit_hp" field="unit.special_unit.hp" widget="number" when="special_unit" />
+        <field id="special_unit_max_hp" field="unit.special_unit.max_hp" widget="number" when="special_unit" />
       </row>
       <row label="等级 / 血率">
-        <field id="ex_1" field="unit.special.parameter_1" widget="number" when="ex" />
-        <field id="ex_4" field="unit.special.parameter_4" widget="number" when="ex" />
+        <field id="special_unit_level" field="unit.special_unit.level" widget="number" when="special_unit" />
+        <field id="special_unit_base_hp_percent" field="unit.special_unit.base_hp_percent" widget="number" when="special_unit" />
       </row>
       <row label="升级标记">
-        <field id="ex_5" field="unit.special.parameter_5" widget="number" when="ex" />
+        <field id="special_unit_promotion_flags" field="unit.special_unit.promotion_flags" widget="number" when="special_unit" />
       </row>
     </group>
     <actions>
@@ -104,66 +109,75 @@
   <section title="地图外部队 / 增援部队" kind="list" bind="/6/0" filter="offmap" collapsible="true" collapsed="false">
     <columns>
       <column header="格子索引" field="unit.cell_index" />
-      <column header="部队 ID" field="unit.agent_id" />
-      <column header="兵种" field="unit.type_id" />
-      <column header="势力" field="unit.faction" />
+      <column header="部队 ID" field="unit.unit_uid" />
+      <column header="兵种" field="unit.unit_type_id" />
+      <column header="势力" field="unit.faction_slot" />
+      <column header="增援登记回合" field="unit.reinforcement_registration_turn" />
     </columns>
     <group title="基础部队信息" id="offmap_0" collapsible="true" collapsed="false">
       <row label="兵种ID">
-        <field id="unit" field="unit.type_id" widget="number" lookup="unit" />
+        <field id="unit_type_id" field="unit.unit_type_id" widget="number" lookup="unit" />
       </row>
       <row label="所属势力 / 单位UID">
-        <field id="faction" field="unit.faction" widget="number" />
-        <field id="agent" field="unit.agent_id" widget="number" />
+        <field id="faction_slot" field="unit.faction_slot" widget="number" />
+        <field id="unit_uid" field="unit.unit_uid" widget="number" />
       </row>
       <row label="当前 / 最大生命">
         <field id="hp" field="unit.hp" widget="number" />
         <field id="max_hp" field="unit.max_hp" widget="number" />
       </row>
-      <row label="编数 / 经验">
-        <field id="stack" field="unit.stack" widget="number" />
-        <field id="level" field="unit.level" widget="number" />
+      <row label="编制层数配置编号 / 兵种等级">
+        <field id="formation_size_id" field="unit.formation_size_id" widget="number" />
+        <field id="unit_level" field="unit.unit_level" widget="number" />
       </row>
-      <row label="关键目标 / 初始士气">
-        <field id="play_mode" field="unit.play_mode" widget="number" />
-        <field id="ai_target" field="unit.ai_target" widget="number" />
+      <row label="关键部队标记">
+        <field id="objective_marker" field="unit.objective_marker" choices="普通|主要目标|附加目标|主要及附加目标" />
+      </row>
+      <row>
+        <field id="can_evacuate" field="unit.can_evacuate" label="允许撤离" widget="check" />
+      </row>
+      <row label="基础士气">
+        <field id="base_morale" field="unit.base_morale" widget="number" />
+      </row>
+      <row label="增援登记回合">
+        <field id="reinforcement_registration_turn" field="unit.reinforcement_registration_turn" tip="填写绝对游戏回合。0 表示由剧情等其他方式登记，实际出现时间取决于投放条件。" />
       </row>
       <row label="士气恢复 / 移动力">
-        <field id="faction_extra" field="unit.faction_extra" widget="number" />
-        <field id="mobility" field="unit.mobility" widget="number" />
+        <field id="morale_recovery_turns_remaining" field="unit.morale_recovery_turns_remaining" widget="number" />
+        <field id="move_points" field="unit.move_points" widget="number" />
       </row>
-      <row label="朝向 / 血率">
-        <field id="direction" field="unit.direction" widget="number" />
-        <field id="val8" field="unit.parameter_8" widget="number" />
+      <row label="模型朝向 / 基础生命容量百分比">
+        <field id="facing" field="unit.facing" widget="number" />
+        <field id="base_hp_percent" field="unit.base_hp_percent" widget="number" />
       </row>
-      <row label="升级进度">
-        <field id="val9" field="unit.parameter_9" widget="number" />
+      <row label="累计升级经验">
+        <field id="upgrade_experience" field="unit.upgrade_experience" widget="number" />
       </row>
     </group>
     <group title="部队AI行为" id="offmap_1" collapsible="true" collapsed="true">
       <row>
-        <field id="behavior" field="unit.behavior" label="启用部队行为" widget="check" />
+        <field id="ai_behavior" field="unit.ai_behavior" label="启用部队行为" widget="check" />
       </row>
       <row label="AI类型">
-        <field id="behavior_0" field="unit.behavior.parameter_0" widget="number" when="behavior" />
+        <field id="ai_behavior_ai_style" field="unit.ai_behavior.ai_style" widget="number" when="ai_behavior" />
       </row>
       <row label="积极程度">
-        <field id="behavior_id" field="unit.behavior.id" widget="number" when="behavior" />
+        <field id="ai_behavior_score_bias" field="unit.ai_behavior.score_bias" widget="number" when="ai_behavior" />
       </row>
       <row label="目标地图格">
-        <field id="behavior_2" field="unit.behavior.parameter_2" widget="number" when="behavior" />
+        <field id="ai_behavior_target_cell_index" field="unit.ai_behavior.target_cell_index" widget="number" when="ai_behavior" />
       </row>
       <row label="移动限制">
-        <field id="behavior_radius" field="unit.behavior.radius" widget="number" when="behavior" />
+        <field id="ai_behavior_movement_restriction" field="unit.ai_behavior.movement_restriction" widget="number" when="ai_behavior" />
       </row>
       <row label="警戒半径">
-        <field id="behavior_4" field="unit.behavior.parameter_4" widget="number" when="behavior" />
+        <field id="ai_behavior_guard_radius" field="unit.ai_behavior.guard_radius" widget="number" when="ai_behavior" />
       </row>
       <row label="目标单位UID">
-        <field id="behavior_center" field="unit.behavior.center_cell" widget="number" when="behavior" />
+        <field id="ai_behavior_target_unit_uid" field="unit.ai_behavior.target_unit_uid" widget="number" when="ai_behavior" />
       </row>
       <row label="警戒地图格">
-        <field id="behavior_6" field="unit.behavior.parameter_6" widget="number" when="behavior" />
+        <field id="ai_behavior_guard_cell_index" field="unit.ai_behavior.guard_cell_index" widget="number" when="ai_behavior" />
       </row>
     </group>
     <group title="将领配置" id="offmap_2" collapsible="true" collapsed="true">
@@ -171,42 +185,43 @@
         <field id="general" field="unit.general" label="启用将领配置" widget="check" />
       </row>
       <row label="将领ID">
-        <field id="general_id" field="unit.general.id" widget="number" lookup="general" when="general" />
+        <field id="general_id" field="unit.general.general_id" widget="number" lookup="general" when="general" />
       </row>
       <row>
-        <field id="general_active" field="unit.general.active" label="激活状态 *" widget="check" nullable="true" when="general" />
+        <field id="is_appointed" field="unit.general.is_appointed" label="已任命" widget="check" nullable="true" when="general" />
       </row>
       <row label="晋升等级">
-        <field id="general_param2" field="unit.general.parameter_2" widget="number" when="general,general_active" />
+        <field id="promotion_level_id" field="unit.general.promotion_level_id" widget="number" when="general" />
       </row>
-      <row label="勋章ID">
-        <field id="general_medal" when="general" field="unit.general.medal" />
+      <row label="将领徽章编号">
+        <field id="badge_item_id" when="general" field="unit.general.badge_item_id" />
       </row>
     </group>
     <group title="特种部队配置" id="offmap_3" collapsible="true" collapsed="true">
       <row>
-        <field id="ex" field="unit.special" label="启用特种部队配置" widget="check" />
+        <field id="special_unit" field="unit.special_unit" label="启用特种部队配置" widget="check" />
       </row>
       <row label="特种部队ID">
-        <field id="ex_id" field="unit.special.id" widget="number" lookup="ex" when="ex" />
+        <field id="special_unit_special_unit_id" field="unit.special_unit.special_unit_id" widget="number" lookup="ex" when="special_unit" />
       </row>
       <row label="当前 / 最大生命">
-        <field id="ex_hp" field="unit.special.hp" widget="number" when="ex" />
-        <field id="ex_max_hp" field="unit.special.max_hp" widget="number" when="ex" />
+        <field id="special_unit_hp" field="unit.special_unit.hp" widget="number" when="special_unit" />
+        <field id="special_unit_max_hp" field="unit.special_unit.max_hp" widget="number" when="special_unit" />
       </row>
       <row label="等级 / 血率">
-        <field id="ex_1" field="unit.special.parameter_1" widget="number" when="ex" />
-        <field id="ex_4" field="unit.special.parameter_4" widget="number" when="ex" />
+        <field id="special_unit_level" field="unit.special_unit.level" widget="number" when="special_unit" />
+        <field id="special_unit_base_hp_percent" field="unit.special_unit.base_hp_percent" widget="number" when="special_unit" />
       </row>
       <row label="升级标记">
-        <field id="ex_5" field="unit.special.parameter_5" widget="number" when="ex" />
+        <field id="special_unit_promotion_flags" field="unit.special_unit.promotion_flags" widget="number" when="special_unit" />
       </row>
     </group>
     <actions>
+      <action id="add" label="新增场外增援" script="add_reserve_unit" />
       <action id="update" label="保存选中部队" script="apply_unit" />
       <action id="delete" label="删除选中部队" script="delete_unit" confirm="确定删除选中的地图外部队？" />
     </actions>
   </section>
-  <section id="unit_details" title="部队详细配置" kind="details" bind="/6/0" model="AIAgent" omit="2,3,5,6,10,11" labels="../fields/research-labels.json" collapsed="true" resolve="unit" collapsible="true" selection="/6/0" />
-  <section id="unit_groups" title="部队组与驻军" kind="details" bind="/6" model="AIInfo" omit="0,1" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
+  <section id="unit_details" title="部队详细配置" kind="details" bind="/6/0" model="Unit" omit="2,3,5,6,10,11" labels="../fields/research-labels.json" collapsed="true" resolve="unit" collapsible="true" selection="/6/0" />
+  <section id="unit_groups" title="部队组与驻军" kind="details" bind="/6" model="UnitRoster" omit="0,1" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
 </page>

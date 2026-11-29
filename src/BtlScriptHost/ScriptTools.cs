@@ -53,6 +53,14 @@ public sealed partial class ScriptHost
             RequireRegistration(); return DynValue.Nil;
         }));
         InstallFieldsApi(bridge);
+        bridge.Set("declares_field", Api("editor.internal.declares_field", (_, a) =>
+            DynValue.NewBoolean(Document.Context?.Schema?.TryGetFieldByName(ArgString(a, 0), ArgString(a, 1), out var field) == true)));
+        bridge.Set("row_empty_except", Api("editor.internal.row_empty_except", (_, a) =>
+        {
+            var row = Unwrap(a[0]).Table ?? throw new FrontEditException("对象不是表");
+            return DynValue.NewBoolean(row.F.Count == 0 || row.F.Count == 1
+                && NsPath.NodeAt(new BtlFrontDocument { Root = row }, ArgString(a, 1)) != null);
+        }));
         bridge.Set("index_at_cell", Api("editor.internal.index_at_cell", (_, a) =>
         {
             if (a[2].Type != DataType.Number) return DynValue.Nil;
@@ -61,6 +69,7 @@ public sealed partial class ScriptHost
             bool last = a.Count > 3 && a[3].CastToBool();
             string required = a.Count > 4 && !a[4].IsNil() ? ArgString(a, 4) : null;
             string alternate = a.Count > 5 && !a[5].IsNil() ? ArgString(a, 5) : null;
+            double? defaultCell = a.Count > 6 && a[6].Type == DataType.Number ? a[6].Number : null;
             var row = new BtlFrontDocument();
             int found = -1;
             for (int i = 0; i < (vector?.V.Count ?? 0); i++)
@@ -68,7 +77,8 @@ public sealed partial class ScriptHost
                 if (vector.V[i] is not BtlTable table) continue;
                 row.Root = table;
                 var value = NsPath.Get(row, member);
-                if (value == null || Convert.ToDouble(value, CultureInfo.InvariantCulture) != a[2].Number) continue;
+                double? cell = value == null ? defaultCell : Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (cell != a[2].Number) continue;
                 if (required != null && NsPath.Look(row, required, true) == null
                     && (alternate == null || NsPath.Look(row, alternate, true) == null)) continue;
                 found = i;
@@ -117,6 +127,17 @@ public sealed partial class ScriptHost
             int index = ObjectIndex(vector, Unwrap(a[1]).Table);
             if (index < 0) throw new FrontEditException("对象已从集合移除");
             return DynValue.NewNumber(index);
+        }));
+        // 批量工具的快照目标可能已经被前一个回调删除；只对这一情况返回 nil。
+        // 句柄跨调用仍报错，不用 pcall 吞掉其它生命周期错误。
+        bridge.Set("try_index", Api("editor.internal.try_index", (_, a) =>
+        {
+            var handle = a[1].Type == DataType.UserData ? a[1].UserData?.Object as ScriptHandle : null;
+            if (handle == null || handle.Epoch != _epoch || handle.Table == null)
+                throw new FrontEditException("句柄已失效");
+            var vector = NsPath.NodeAt(Document, ArgString(a, 0)) as BtlVector;
+            int index = ReferenceEquals(vector, handle.Owner) ? ObjectIndex(vector, handle.Table) : -1;
+            return index < 0 ? DynValue.Nil : DynValue.NewNumber(index);
         }));
         bridge.Set("array_get", Api("editor.internal.array_get", (_, a) =>
         {

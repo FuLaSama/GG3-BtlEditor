@@ -258,7 +258,7 @@ namespace BtlCore.Scripting
 
         static LayoutField LoadField(XmlElement el, string path, List<string> errors)
         {
-            RejectUnknown(el, new[] { "id", "label", "widget", "type", "action", "bind", "field", "shift", "width", "lookup", "when", "scope", "default", "min", "max", "readonly", "nullable", "tip" }, path, errors);
+            RejectUnknown(el, new[] { "id", "label", "widget", "choices", "type", "action", "bind", "field", "shift", "width", "lookup", "when", "scope", "default", "min", "max", "readonly", "nullable", "tip" }, path, errors);
             if (el.HasAttribute("field") && new[] { "bind", "type", "shift", "width", "action" }.Any(el.HasAttribute))
                 errors.Add(path + ": field 不能与 bind/type/shift/width/action 同时声明。");
             if (el.HasAttribute("field") && string.IsNullOrWhiteSpace(el.GetAttribute("field")))
@@ -268,8 +268,12 @@ namespace BtlCore.Scripting
                 errors.Add(path + ": nullable 需要 true 或 false");
             if (nullable == "true" && el.GetAttribute("widget") != "check")
                 errors.Add(path + ": nullable 仅用于 check 字段");
+            var choices = el.HasAttribute("choices") ? el.GetAttribute("choices").Split('|', StringSplitOptions.TrimEntries) : null;
+            if (choices != null && (choices.Any(string.IsNullOrEmpty) || el.GetAttribute("widget") is not ("" or "number")))
+                errors.Add(path + ": choices 需要按数值从 0 起排列的非空名称，仅用于数值字段。");
             return new LayoutField
             {
+                Choices = choices,
                 FieldKey = el.GetAttribute("field"),
                 Id = el.GetAttribute("id"),
                 Label = el.GetAttribute("label"),
