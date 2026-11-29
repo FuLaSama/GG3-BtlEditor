@@ -568,6 +568,7 @@ namespace BtldMapEditor
             _terrainOffsetDragging = false;
             var gesture = _mapGesture;
             _mapGesture = null;
+            FinishProvinceStroke();
             gesture?.Dispose();
             if (gesture != null) mapCanvas.StopPainting();
         }
@@ -955,7 +956,7 @@ namespace BtldMapEditor
         {
             if (!CanLeaveDocument("新建关卡")) return false;
             EndMapGesture();
-            _front = FrontSession.NewMap(w, h, lm, tm, pw, ph, stageNum, version, _stageHost?.CreateSchemaContext());
+            _front = FrontSession.NewMap(w, h, lm, tm, pw, ph, stageNum, version, _stageHost?.CreateSchemaContext(), strategic);
 
             _loadedFilePath = ""; // Clean loaded path for new file!
             TrackDocument(newlyCreated: true);
@@ -964,6 +965,7 @@ namespace BtldMapEditor
             InitHistory();
 
             statusLabel.Text = "新建地图成功（内存中）";
+            if (strategic) tabControlRight.SelectedTab = tabControlRight.TabPages["strategy"];
 
             MessageBox.Show("新地图创建成功！您可以开始编辑它了。需要落盘时请用【文件】→【导出为…】。", "创建成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return true;
@@ -975,6 +977,7 @@ namespace BtldMapEditor
 
         void OnDocumentLoaded()
         {
+            ResetProvinceBrush();
             if (!ReferenceEquals(_trackedDocument, Doc)) TrackDocument();
             UpdateSaveButtonState();
             RefreshRegistryViewIfVisible();

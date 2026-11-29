@@ -1,0 +1,204 @@
+using BtlCore.Front;
+
+namespace BtlCore.Scripting;
+
+/// <summary>集团军 BTL 的省份、领土、名牌与驻军共用格号。调用方在文档事务中修改。</summary>
+public sealed class StrategicMap(BtlFrontDocument doc)
+{
+    BtlVector Vector(string path) => NsPath.NodeAt(doc, path) as BtlVector;
+    int Number(string path) => Convert.ToInt32(NsPath.Get(doc, path));
+    int Width => Number("/1/0.0");
+    int Height => Number("/1/0.1");
+    public bool Enabled => Convert.ToBoolean(NsPath.Get(doc, "/5/5"));
+    public BtlVector Territory => Vector("/5/2");
+    static int Key(BtlTable row, int slot = 0) => row.F.TryGetValue(slot, out var node)
+        ? Convert.ToInt32(((BtlScalar)node).V) : 0;
+    IEnumerable<BtlTable> Rows(string path) => Vector(path)?.V.Cast<BtlTable>() ?? Enumerable.Empty<BtlTable>();
+    BtlTable Unique(string path, int key)
+    {
+        BtlTable match = null;
+        foreach (var row in Rows(path).Where(r => Key(r) == key))
+        {
+            if (match != null) throw new FrontEditException($"锚点 {key} 在 {path} 中重复，请先修正记录。");
+            match = row;
+        }
+        return match;
+    }
+    void CheckCell(int cell, bool signed)
+    {
+        if (cell < 0 || cell >= Width * Height || (signed && cell > short.MaxValue))
+            throw new FrontEditException($"格号 {cell} 超出地图或字段可保存的范围。");
+    }
+    BtlVector EnsureVector(string path, string type)
+    {
+        NsPath.Ensure(doc, path, type, null);
+        return Vector(path);
+    }
+    public void Enable(bool on)
+    {
+        if (on)
+        {
+            int total = Width * Height;
+            if (total <= 0) throw new FrontEditException("需要有效地图尺寸。");
+            var grid = EnsureVector("/5/2", "i16");
+            if (grid.V.Count == 0) grid.V.AddRange(Enumerable.Repeat<object>((short)-1, total));
+            if (grid.V.Count != total) throw new FrontEditException("已有省份划分的长度与地图尺寸不符。");
+            EnsureVector("/5/3", "i16");
+            EnsureVector("/5/6", "table");
+            EnsureVector("/6/3", "table");
+        }
+        if (Enabled != on) NsPath.Set(doc, "/5/5", "bool", on);
+    }
+    void RequireEnabled()
+    {
+        if (!Enabled) throw new FrontEditException("请先启用集团军战略区域。");
+        if (Territory?.V.Count != Width * Height) throw new FrontEditException("省份划分的长度与地图尺寸不符。");
+    }
+    public int At(int cell) => cell >= 0 && cell < (Territory?.V.Count ?? 0)
+        ? Convert.ToInt32(Territory.V[cell]) : -1;
+    void CheckAnchor(int anchor)
+    {
+        CheckCell(anchor, true);
+        if (Unique("/5/6", anchor) == null) throw new FrontEditException($"省份锚点 {anchor} 尚未登记。");
+    }
+    public void Assign(IEnumerable<int> cells, int anchor)
+    {
+        RequireEnabled();
+        if (anchor != -1) CheckAnchor(anchor);
+        var grid = Territory;
+        var pending = cells.ToHashSet();
+        foreach (int cell in pending)
+        {
+            if (cell < 0 || cell >= grid.V.Count) throw new FrontEditException($"格号 {cell} 超出地图。");
+            FrontEdit.SetAt(grid, cell, (short)anchor);
+        }
+        if (anchor == -1) Vector("/5/3")?.V.RemoveAll(v => pending.Contains(Convert.ToInt32(v)));
+    }
+    public bool HasLabel(int cell) => Vector("/5/3")?.V.Any(v => Convert.ToInt32(v) == cell) == true;
+    public void SetLabel(int cell, bool on)
+    {
+        RequireEnabled();
+        CheckCell(cell, true);
+        if (on && At(cell) < 0) throw new FrontEditException("名牌格需要先划入一个省份。");
+        if (on == HasLabel(cell)) return;
+        var labels = EnsureVector("/5/3", "i16");
+        if (on) labels.V.Add((short)cell);
+        else labels.V.RemoveAll(v => Convert.ToInt32(v) == cell);
+    }
+    public void Add(int anchor)
+    {
+        RequireEnabled();
+        CheckCell(anchor, true);
+        if (Unique("/5/6", anchor) != null) throw new FrontEditException($"格 {anchor} 已经是省份锚点。");
+        var row = BtlFrontJson.NewTable();
+        FrontEdit.SetScalar(row, 0, "i16", (short)anchor);
+        EnsureVector("/5/6", "table").V.Add(row);
+        if (Unique("/6/3", anchor) == null)
+        {
+            var group = BtlFrontJson.NewTable();
+            FrontEdit.SetScalar(group, 0, "i16", (short)anchor);
+            FrontEdit.EnsureVec(group, 1, "u16");
+            EnsureVector("/6/3", "table").V.Add(group);
+        }
+        FrontEdit.SetAt(Territory, anchor, (short)anchor);
+    }
+    public void ChangeAnchor(int old, int next)
+    {
+        RequireEnabled();
+        CheckAnchor(old);
+        if (next == old) return;
+        CheckCell(next, true);
+        if (Unique("/5/6", next) != null || Unique("/6/3", next) != null)
+            throw new FrontEditException($"格 {next} 已被另一个省份或驻军使用。");
+        var group = Unique("/6/3", old);
+        var province = Unique("/5/6", old);
+        FrontEdit.SetScalar(province, 0, "i16", (short)next);
+        if (group != null) FrontEdit.SetScalar(group, 0, "i16", (short)next);
+        var grid = Territory.V;
+        for (int i = 0; i < grid.Count; i++)
+            if (Convert.ToInt32(grid[i]) == old) grid[i] = (short)next;
+        grid[next] = (short)next;
+    }
+    public void Remove(int anchor)
+    {
+        RequireEnabled();
+        CheckAnchor(anchor);
+        var group = Unique("/6/3", anchor);
+        Vector("/5/3")?.V.RemoveAll(v => At(Convert.ToInt32(v)) == anchor);
+        var grid = Territory.V;
+        for (int i = 0; i < grid.Count; i++)
+            if (Convert.ToInt32(grid[i]) == anchor) grid[i] = (short)-1;
+        Vector("/5/6").V.Remove(Unique("/5/6", anchor));
+        if (group != null) Vector("/6/3").V.Remove(group);
+    }
+    public void SetGarrison(int anchor, IEnumerable<int> members)
+    {
+        RequireEnabled();
+        CheckAnchor(anchor);
+        var group = Unique("/6/3", anchor);
+        var ids = members.ToArray();
+        if (ids.Distinct().Count() != ids.Length) throw new FrontEditException("驻军名单中有重复 UID。");
+        var units = Rows("/6/0").Where(r => r.F.ContainsKey(0)).Select(r => (BtlStruct)r.F[0])
+            .ToLookup(s => Convert.ToInt32(s.V[2]));
+        var assigned = Rows("/6/3").Where(g => g != group && g.F.ContainsKey(1))
+            .SelectMany(g => ((BtlVector)g.F[1]).V).Select(Convert.ToInt32).ToHashSet();
+        foreach (int id in ids)
+        {
+            if (units[id].Count() != 1) throw new FrontEditException($"找不到唯一的部队 UID {id}。");
+            if (assigned.Contains(id)) throw new FrontEditException($"UID {id} 已驻扎在另一省，请先移出原名单。");
+        }
+        if (group == null)
+        {
+            group = BtlFrontJson.NewTable();
+            FrontEdit.SetScalar(group, 0, "i16", (short)anchor);
+            EnsureVector("/6/3", "table").V.Add(group);
+        }
+        FrontEdit.Fill(FrontEdit.EnsureVec(group, 1, "u16"), ids.Select(id => (object)checked((ushort)id)).ToList());
+    }
+    public void RelinkUnit(int previous, int next)
+    {
+        foreach (var row in Rows("/6/3"))
+        {
+            if (!row.F.TryGetValue(1, out var value) || value is not BtlVector members) continue;
+            for (int i = members.V.Count - 1; i >= 0; i--)
+            {
+                if (Convert.ToInt32(members.V[i]) != previous) continue;
+                if (next < 0) FrontEdit.RemoveAt(members, i);
+                else FrontEdit.SetAt(members, i, checked((ushort)next));
+            }
+        }
+    }
+    public void Resize(int oldWidth, int oldHeight, int left, int top, int width, int height)
+    {
+        var grid = Territory;
+        if (grid == null && !Rows("/5/6").Any() && !Rows("/6/3").Any() && (Vector("/5/3")?.V.Count ?? 0) == 0) return;
+        int Move(int cell)
+        {
+            if (cell < 0) return cell;
+            if (cell >= oldWidth * oldHeight) throw new FrontEditException($"战略格号 {cell} 超出原地图。");
+            int x = cell % oldWidth + left, y = cell / oldWidth + top;
+            if (x < 0 || x >= width || y < 0 || y >= height || y * width + x > short.MaxValue)
+                throw new FrontEditException($"扩图后无法保存战略锚点或名牌格 {cell}。");
+            return y * width + x;
+        }
+        if (grid != null && grid.V.Count != 0)
+        {
+            if (grid.V.Count != oldWidth * oldHeight) throw new FrontEditException("原省份划分长度与地图尺寸不符。");
+            var next = Enumerable.Repeat<object>((short)-1, width * height).ToList();
+            for (int i = 0; i < grid.V.Count; i++)
+            {
+                int x = i % oldWidth + left, y = i / oldWidth + top;
+                if (x >= 0 && x < width && y >= 0 && y < height)
+                    next[y * width + x] = (short)Move(Convert.ToInt32(grid.V[i]));
+            }
+            FrontEdit.Fill(grid, next);
+        }
+        foreach (var row in Rows("/5/6").Concat(Rows("/6/3")))
+        {
+            int old = Key(row), mapped = Move(old);
+            if (old != mapped) FrontEdit.SetScalar(row, 0, "i16", (short)mapped);
+        }
+        if (Vector("/5/3") is { } labels)
+            for (int i = 0; i < labels.V.Count; i++) labels.V[i] = (short)Move(Convert.ToInt32(labels.V[i]));
+    }
+}

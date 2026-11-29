@@ -454,6 +454,12 @@ namespace BtldMapEditor
         private void PaintCell(int cellIdx)
         {
             if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
+            if (ActivePageId == "strategy")
+            {
+                if (provinceBrush.HasValue) mapCanvas.ProvinceStroke.Add(cellIdx);
+                else statusLabel.Text = "先在省份列表中选择一省，再点「画此省」或「擦除」。";
+                return;
+            }
             if (ActivePageId == "terrain")
             {
                 if (_terrainBrush != null)

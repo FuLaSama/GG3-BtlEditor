@@ -9,6 +9,7 @@
     <tab id="faction" title="阵营/势力" page="pages/faction.xml"/>
     <tab id="country" title="共用行为树" page="pages/country.xml"/>
     <tab id="stage" title="全局配置" page="pages/stage.xml"/>
+    <tab id="strategy" title="集团军" page="pages/strategy.xml"/>
     <tab id="newMap" title="新建关卡地图" page="pages/new-map.xml" placement="dialog"/>
   </tabs>
   <scripts>
@@ -20,11 +21,13 @@
     <script src="scripts/objects/势力.lua"/>
     <script src="scripts/objects/事件.lua"/>
     <script src="scripts/objects/关卡.lua"/>
+    <script src="scripts/objects/集团军.lua"/>
     <script src="scripts/common/扩图规则.lua"/>
     <script src="scripts/objects/地图.lua"/>
     <script src="scripts/common/单位UID.lua"/>
     <script src="scripts/common/行为树对象.lua"/>
     <script src="scripts/stage/回合.lua"/>
+    <script src="scripts/strategy/战略地图.lua"/>
     <script src="scripts/stage/关卡目标.lua"/>
     <script src="scripts/stage/增兵部署点.lua"/>
     <script src="scripts/stage/天气.lua"/>

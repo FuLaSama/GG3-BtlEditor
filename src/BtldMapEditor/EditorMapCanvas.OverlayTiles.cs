@@ -12,12 +12,13 @@ public partial class EditorMapCanvas
     const int OverlayCapacity = 128;
     readonly Dictionary<Point, (SKImage Image, LinkedListNode<Point> Node)> _overlayTiles = new();
     readonly LinkedList<Point> _overlayUsage = new();
-    (int Radius, int Dpi, MapRenderMode Mode, bool Textures, bool Ids, bool Coords, bool Offsets) _overlaySettings;
+    (int Radius, int Dpi, MapRenderMode Mode, bool Textures, bool Ids, bool Coords, bool Offsets,
+        bool Provinces, int Ink, int StrokeCount) _overlaySettings;
 
     void DrawOverlayTiles(SKCanvas canvas, bool textures)
     {
         var settings = (Radius, DeviceDpi, RenderMode, textures, ShowCellIds, ShowCellCoordinates,
-            ShowCellOffsets);
+            ShowCellOffsets, ShowProvinces, ProvinceInk, ProvinceStroke.Count);
         if (_overlaySettings != settings)
         {
             DropOverlayTiles();

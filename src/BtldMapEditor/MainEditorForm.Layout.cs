@@ -13,7 +13,8 @@ namespace BtldMapEditor
         LayoutPageControl TerrainPage => _editorPages.GetValueOrDefault("terrain");
         static readonly HashSet<string> NativeHandlers = new(StringComparer.Ordinal)
         {
-            "clear_brush", "random_variant", "random_offset", "global_random_variant", "global_random_offset", "create_map"
+            "clear_brush", "random_variant", "random_offset", "global_random_variant", "global_random_offset", "create_map",
+            "province_brush", "province_erase"
         };
 
         // 先完整创建新布局，再替换；热加载失败时保留当前 XML 页面，不创建旧 UI。
@@ -120,6 +121,8 @@ namespace BtldMapEditor
 
         void RefreshActiveEditorPage()
         {
+            mapCanvas.ShowProvinces = ActivePageId == "strategy";
+            if (!mapCanvas.ShowProvinces) ResetProvinceBrush();
             if (!HasDoc || ActivePageId == null || !_editorPages.TryGetValue(ActivePageId, out var page)) return;
             if (_staleEditorPages.Remove(ActivePageId))
             {
@@ -160,6 +163,8 @@ namespace BtldMapEditor
         {
             switch (name)
             {
+                case "province_brush": SelectProvinceBrush(args.Index); break;
+                case "province_erase": SelectProvinceBrush(null, erase: true); break;
                 case "clear_brush": ClearTerrainBrush(); break;
                 case "random_variant": PerformRandomVariantAction(); break;
                 case "random_offset": PerformRandomOffsetAction(); break;
@@ -187,7 +192,8 @@ namespace BtldMapEditor
                 ushort pw = Number("play_width"), ph = Number("play_height");
                 if (w == 0 || h == 0 || w > 500 || h > 500 || lm + pw > w || tm + ph > h || pw == 0 || ph == 0)
                     throw new InvalidDataException("地图尺寸和可游玩区域不匹配");
-                if (!CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), Number("version"), false)) return;
+                bool strategic = args.Input.TryGetValue("strategic", out var mode) && mode is true;
+                if (!CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), Number("version"), strategic)) return;
                 dialog.DialogResult = DialogResult.OK;
                 dialog.Close();
             });

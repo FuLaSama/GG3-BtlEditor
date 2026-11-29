@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="newMap">
   <section title="地图尺寸和可玩区域" kind="form">
+    <field id="strategic" label="集团军战略地图" widget="check" default="false"/>
     <field id="width" label="地图宽度" type="u16" min="1" max="500" default="30"/>
     <field id="height" label="地图高度" type="u16" min="1" max="500" default="30"/>
     <field id="left" label="左侧不可玩留白" type="u16" max="500" default="0"/>

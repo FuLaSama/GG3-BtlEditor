@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="strategy">
+  <section title="战略地图" kind="form">
+    <field id="enabled" label="启用集团军战略区域" widget="check" action="strategy_enabled" />
+  </section>
+  <section title="选中地图格" kind="form" resolve="cell">
+    <field id="territory" label="所属省份锚点" type="i16" action="strategy_cell_anchor" tip="填写已登记的锚点格号。-1 表示无省份。" />
+    <field id="nameplate" label="在此显示集团军名牌" widget="check" action="strategy_cell_label" />
+    <actions><action id="here" label="以此格新建省份" script="strategy_add_here" /></actions>
+  </section>
+  <section id="provinces" title="省份" kind="list" bind="/5/6" collapsible="true">
+    <columns><column header="锚点格" bind="/0"/><column header="势力槽" bind="/1"/><column header="参与邻接" bind="/2"/></columns>
+    <fields>
+      <field id="anchor_cell_index" label="锚点格号" type="i16" min="0" bind="/0"/>
+      <field id="owner_faction_slot" label="所属势力槽" type="u16" bind="/1" tip="填写本关势力槽号。原版无主省份通常填 0。"/>
+      <field id="is_active" label="参与战略邻接（未写时开启）" widget="check" nullable="true" bind="/2"/>
+      <field id="spy_block_turns_remaining" label="间谍封锁剩余回合" type="u8" bind="/3"/>
+      <field id="misdirection_turns_remaining" label="情报误导剩余回合" type="u8" bind="/4"/>
+    </fields>
+    <actions>
+      <action id="add" label="新增" script="strategy_add"/>
+      <action id="update" label="保存" script="strategy_update"/>
+      <action id="brush" label="画此省" handler="province_brush"/>
+      <action id="erase" label="擦除" handler="province_erase"/>
+      <action id="delete" label="删除省" script="strategy_delete" confirm="删除本省、所属格的名牌和驻军名单？部队本身保留。"/>
+    </actions>
+  </section>
+  <section id="province_hint" kind="label" text="选择省份后点「画此省」，在左图按住左键划分领土。按 B 结束绘制。"/>
+  <section id="garrison" title="战略驻军" kind="list" bind="/6/3" collapsible="true" collapsed="true">
+    <columns><column header="省份锚点" bind="/0"/><column header="驻军 UID（按序）" bind="/1"/></columns>
+    <fields>
+      <field id="province_anchor_cell_index" label="省份锚点" type="i16" min="0" bind="/0"/>
+      <field id="member_unit_uids" label="部队 UID 名单" widget="integers" bind="/1"/>
+    </fields>
+    <actions>
+      <action id="add" label="按锚点设置名单" script="strategy_add_garrison"/>
+      <action id="update" label="保存所选驻军" script="strategy_members"/>
+    </actions>
+  </section>
+  <section title="军团经济、科研与外交" kind="list" bind="/4/0" collapsible="true" collapsed="true">
+    <columns><column header="势力槽" bind="/0.0"/><column header="国家" bind="/0.1"/><column header="工业" bind="/0.7"/><column header="科研等级" bind="/7"/></columns>
+    <fields>
+      <field id="gold_balance" label="金钱余额" type="u32" bind="/0.6"/>
+      <field id="industry_balance" label="工业余额" type="u32" bind="/0.7"/>
+      <field id="gold_income_multiplier" label="金钱收入倍率" type="f32" bind="/0.8"/>
+      <field id="industry_income_multiplier" label="工业收入倍率" type="f32" bind="/0.9"/>
+      <field id="legion_research_level" label="科研等级" type="u8" bind="/7"/>
+      <field id="strategy_group_id" label="国家策略组" type="u16" bind="/8"/>
+      <field id="strategic_ai_style" label="战略 AI 风格" type="u8" bind="/9" choices="无个性倍率|普通|激进|保守"/>
+      <field id="diplomacy_group_id" label="外交分组" type="u16" bind="/4/7" choices="中立|轴心|同盟|宣战分组 3|宣战分组 4" tip="原图未建立势力状态时，沿用军团配置的分组。首次写入科研进度等状态，请同时指定分组。"/>
+      <field id="legion_research_progress" label="科研升级进度" type="u16" bind="/4/20"/>
+      <field id="war_entry_notice_turn" label="参战提示战略回合" type="u16" bind="/4/10"/>
+      <field id="cards_played_this_strategic_turn" label="本回合已用卡次数" type="u16" bind="/4/1"/>
+    </fields>
+    <actions><action id="update" label="保存军团设置" script="strategy_faction"/></actions>
+  </section>
+  <section id="strategy_faction_details" title="卡牌冷却、敌意、特种团、势力效果与出局状态" kind="details" bind="/4/0" model="Faction" omit="0,7,8,9" selection="/4/0" browse="true" labels="../fields/research-labels.json" collapsible="true" collapsed="true"/>
+  <section id="strategy_queues" title="预约谋略卡、军需、增援与空中支援" kind="details" bind="/8" model="ReinforcementState" labels="../fields/research-labels.json" collapsible="true" collapsed="true"/>
+</page>

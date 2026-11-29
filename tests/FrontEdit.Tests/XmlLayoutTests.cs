@@ -19,7 +19,8 @@ public class XmlLayoutTests
         var bundle = Bundle();
         var host = new ScriptHost();
         foreach (var script in bundle.Scripts) host.Execute(script.Text, script.Name);
-        Assert.Equal(6, bundle.Tabs.Count(t => t.Placement != "dialog"));
+        Assert.Contains(bundle.Tabs, t => t.Id == "strategy" && t.Placement != "dialog");
+        Assert.Equal(7, bundle.Tabs.Count(t => t.Placement != "dialog"));
         Assert.Contains(bundle.Tabs, t => t.Id == "newMap" && t.Placement == "dialog");
         foreach (var tab in bundle.Tabs)
         {

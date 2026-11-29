@@ -11,6 +11,7 @@ editor.modules.map_resize=function(options)
   if old_w<=0 or old_h<=0 then return end
   local new_w,new_h=old_w+left+right,old_h+up+down
   if new_w<=0 or new_h<=0 or new_w>500 or new_h>500 then return end
+  game.strategy.resize(old_w,old_h,left,up,new_w,new_h)
   editor.internal.resize_terrain(left,up,new_w,new_h)
   local old_total,new_total=old_w*old_h,new_w*new_h
   local function remap(index) return editor.remap_cell(index,old_w,left,up,new_w,new_h) end

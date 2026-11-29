@@ -400,6 +400,9 @@ namespace BtldMapEditor
             int maxRow = Math.Min(rows - 1, (int)((clipBottom + vDist * 2 + 20) / vDist));
 
             var coordFont=PaintFont(7f,FontStyle.Regular);
+            var provinces = ShowProvinces ? new ProvinceOverlay(this) : null;
+            using var provinceEdge = new Pen(Color.FromArgb(220, 64, 61, 53), 1.6f) { DashStyle = DashStyle.Dash };
+            using var ownerEdge = new Pen(Color.FromArgb(240, 53, 40, 39), 2.6f);
             var unitFont=PaintFont(8f,FontStyle.Bold);
             using (var cityPen = new Pen(Color.FromArgb(120, 0, 0, 0), 1.5f) { DashStyle = DashStyle.Dash })
             using (var playableBorderPen = new Pen(Color.FromArgb(220, 245, 158, 11), 2.5f) { DashStyle = DashStyle.Dash })
@@ -534,6 +537,7 @@ namespace BtldMapEditor
                             points[j] = new PointF(cx + _hexTemplate[j].X, cy + _hexTemplate[j].Y);
                         }
 
+                        provinces?.Draw(g, cellIndex, points, GetCachedBrush, provinceEdge, ownerEdge);
                         // 突出显示建筑/城市的虚线边框
                         if (!spriteMode)
                         {

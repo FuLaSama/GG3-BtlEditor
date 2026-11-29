@@ -81,9 +81,11 @@ namespace BtldMapEditor.Front
         }
 
         public static FrontSession NewMap(ushort w, ushort h, ushort lm, ushort tm, ushort pw, ushort ph,
-            ushort roundLimit, ushort version, SchemaContext context = null)
+            ushort roundLimit, ushort version, SchemaContext context = null, bool strategic = false)
         {
-            return FromDocument(FrontNav.NewMap(w, h, lm, tm, pw, ph, roundLimit, version,context));
+            var doc = FrontNav.NewMap(w, h, lm, tm, pw, ph, roundLimit, version,context);
+            if (strategic) new BtlCore.Scripting.StrategicMap(doc).Enable(true);
+            return FromDocument(doc);
         }
 
         public string ToJson() => BtlFrontJson.Serialize(Document);

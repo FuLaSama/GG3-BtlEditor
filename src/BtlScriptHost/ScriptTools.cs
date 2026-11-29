@@ -61,6 +61,7 @@ public sealed partial class ScriptHost
             return DynValue.NewBoolean(row.F.Count == 0 || row.F.Count == 1
                 && NsPath.NodeAt(new BtlFrontDocument { Root = row }, ArgString(a, 1)) != null);
         }));
+        InstallStrategyApi(bridge);
         bridge.Set("index_at_cell", Api("editor.internal.index_at_cell", (_, a) =>
         {
             if (a[2].Type != DataType.Number) return DynValue.Nil;

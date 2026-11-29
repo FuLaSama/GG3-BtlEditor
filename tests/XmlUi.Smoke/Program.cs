@@ -19,23 +19,29 @@ internal static class Program
             Check(loaded.Ok, string.Join("\n", loaded.Errors));
             Check(loaded.Bundle.Tabs.All(t => !t.Builtin && t.Page != null), "all pages must be XML");
             if (args is ["--campaign-btl", var campaign]) { CampaignChecks.Run(loaded.Bundle, campaign); return 0; }
+            if (args.FirstOrDefault() == "--strategy-btl")
+            {
+                StrategyChecks.Run(loaded.Bundle);
+                foreach (string sample in args.Skip(1)) StrategyChecks.Run(loaded.Bundle, sample);
+                return 0;
+            }
             if(args.Contains("--research-only")) { ResearchDetailsChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--independent-details-only")) { IndependentDetailsChecks.Run(root,loaded.Bundle); return 0; }
             if(args.Contains("--fold-layout-only")) { CollapsibleLayoutChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--selection-perf-only")) { SelectionPerformanceChecks.Run(root,loaded.Bundle,args.Contains("--baseline")); return 0; }
             if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render"),args.Contains("--require-gpu")); return 0; }
-
             if(args.Contains("--lifecycle-only")) { DocumentLifecycleChecks.Run(root); return 0; }
             if(args.Contains("--drafts-only")) { DraftChangesChecks.Run(root,loaded.Bundle); return 0; }
             if(args.Contains("--registry-drafts-only")) { RegistryDraftChecks.Run(root); return 0; }
+
             Console.WriteLine("Creating XML editor...");
             using var form = new MainEditorForm(true) { ShowInTaskbar = false, Opacity = 0, Location = new Point(-32000, -32000) };
             form.StartPosition = FormStartPosition.Manual;
             form.Show();
             if(args.Contains("--render"))Render(form,root,"welcome");
             var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-            Check(pages.Count == 6, "six XML editor tabs");
-            Check(Descendants(form).OfType<LayoutPageControl>().Count() == 6, "one XML view per tab");
+            Check(pages.Count == 7 && pages.ContainsKey("strategy"), "seven XML editor tabs including strategic maps");
+            Check(Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "one XML view per tab");
             Check(typeof(MainEditorForm).GetField("gbUnit", BindingFlags.Instance | BindingFlags.NonPublic) == null,
                 "legacy controls must be removed");
             Call(form, "ApplyJsonFile", Path.Combine(root, "src/BtldMapEditor/samples/stage10101.json"));
@@ -67,7 +73,7 @@ internal static class Program
             Console.WriteLine("Testing hot reload...");
             Call(form, "InstallEditorLayout");
             pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-            Check(pages.Count == 6 && Descendants(form).OfType<LayoutPageControl>().Count() == 6, "reload must replace old views");
+            Check(pages.Count == 7 && Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "reload must replace old views");
             host = Field<ScriptHost>(form, "_stageHost");
             Check(before == BtlFrontJson.Serialize(host.Document), "layout reload must preserve data");
 
@@ -340,6 +346,7 @@ internal static class Program
 
             NullableFieldsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
             CampaignChecks.Run(loaded.Bundle);
+            StrategyChecks.Run(loaded.Bundle);
             MapTransactionChecks.Run(root);
             DocumentLifecycleChecks.Run(root);
             DraftChangesChecks.Run(root, loaded.Bundle);
