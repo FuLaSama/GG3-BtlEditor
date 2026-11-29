@@ -194,8 +194,8 @@
                                         <NumericUpDown Grid.Column="1" Name="nudUnitMaxHp" Minimum="-1" Maximum="65535" FormatString="F0" Watermark="空" Margin="5,0,0,0"/>
                                     </Grid>
 
-                                    <!-- 5. 堆叠编制 / 经验等级 -->
-                                    <TextBlock Text="堆叠编制 / 经验等级:"/>
+                                    <!-- 5. 编制层数配置编号 / 兵种等级 -->
+                                    <TextBlock Text="编制层数配置编号 / 兵种等级:"/>
                                     <Grid ColumnDefinitions="*, *">
                                         <NumericUpDown Name="nudUnitStack" Minimum="-1" Maximum="255" FormatString="F0" Watermark="空" Margin="0,0,5,0"/>
                                         <NumericUpDown Grid.Column="1" Name="nudUnitLevel" Minimum="-1" Maximum="255" FormatString="F0" Watermark="空" Margin="5,0,0,0"/>
@@ -524,11 +524,11 @@
                                 <StackPanel Name="panelReinforceEdit" Spacing="8" Margin="0,5,0,0">
                                     <TextBlock Text="格子索引:"/>
                                     <NumericUpDown Name="nudRpCellIdx" Minimum="0" Maximum="65535" FormatString="F0" Watermark="空"/>
-                                    <TextBlock Text="所属势力 ID:"/>
+                                    <TextBlock Text="投放朝向"/>
                                     <NumericUpDown Name="nudRpFactionId" Minimum="0" Maximum="255" FormatString="F0" Watermark="空"/>
-                                    <TextBlock Text="参数1:"/>
-                                    <CheckBox Name="chkRpIsKey" Content="参数1"/>
-                                    <TextBlock Text="参数2:"/>
+                                    <TextBlock Text="仅限海军:"/>
+                                    <CheckBox Name="chkRpIsKey" Content="仅限海军"/>
+                                    <TextBlock Text="允许的兵种大类:"/>
                                     <NumericUpDown Name="nudRpFlag" Minimum="0" Maximum="255" FormatString="F0" Watermark="空"/>
                                 </StackPanel>
 

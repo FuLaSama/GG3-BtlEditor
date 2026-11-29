@@ -14,13 +14,13 @@
         var info = SelectedCell.Unit.AgentInfo ?? new AgentInfoModel();
 
         <div class="form-group-single">
-            <label class="form-label">兵种 ID (UnitId):</label>
+            <label class="form-label">兵种配置编号 (unit_type_id):</label>
             <input type="number" class="form-input" value="@info.UnitId" @onchange="e => SetUnitId(e.Value)" placeholder="空" />
             <div style="font-size:12px; color:#38bdf8; margin-top:4px;">名称: @(info.UnitId.HasValue ? GameSettings.GetUnitName(info.UnitId.Value) : "--")</div>
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">所属势力 (FactionId):</label>
+            <label class="form-label">所属势力槽 (faction_slot):</label>
             <input type="number" class="form-input" value="@info.FactionId" @onchange="e => info.FactionId = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
@@ -35,37 +35,37 @@
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">编制数 (StackCount):</label>
+            <label class="form-label">等级与编制合并值（低字节为兵种等级，高字节为编制配置编号）:</label>
             <input type="number" class="form-input" value="@info.StackCount" @onchange="e => info.StackCount = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">AI 攻击目标 / 士气 (Morale):</label>
+            <label class="form-label">基础士气 (base_morale):</label>
             <input type="number" class="form-input" value="@SelectedCell.Unit.Morale" @onchange="e => SelectedCell.Unit.Morale = ParseByteNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">等级 (Level):</label>
+            <label class="form-label">朝向与移动力合并值（低字节为朝向，高字节为移动力）:</label>
             <input type="number" class="form-input" value="@info.Val5" @onchange="e => info.Val5 = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">未知参数 8 (Val8):</label>
+            <label class="form-label">基础生命容量百分比 (base_hp_percent):</label>
             <input type="number" class="form-input" value="@info.Val8" @onchange="e => info.Val8 = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">未知参数 9 (Val9):</label>
+            <label class="form-label">累计升级经验 (upgrade_experience):</label>
             <input type="number" class="form-input" value="@info.Val9" @onchange="e => info.Val9 = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">逻辑 Agent ID:</label>
+            <label class="form-label">本关部队 UID:</label>
             <input type="number" class="form-input" value="@info.AgentId" @onchange="e => info.AgentId = ParseUshortNullable(e.Value)" placeholder="空" />
         </div>
 
         <div class="form-group-single">
-            <label class="form-label">势力附加属性 (FactionExtra):</label>
+            <label class="form-label">部队状态位 (unit_flags):</label>
             <input type="number" class="form-input" value="@SelectedCell.Unit.FactionIdExtra" @onchange="e => SelectedCell.Unit.FactionIdExtra = ParseByteNullable(e.Value)" placeholder="空" />
         </div>
     }
