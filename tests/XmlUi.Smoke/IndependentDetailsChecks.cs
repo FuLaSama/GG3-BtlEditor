@@ -53,7 +53,7 @@ internal static class IndependentDetailsChecks
         Check(commands.Controls.OfType<Button>().All(b => b.Right <= commands.ClientSize.Width && b.Bottom <= commands.ClientSize.Height
             && b.Width >= b.PreferredSize.Width), "commands and full captions fit the narrow panel");
         foreach (string id in keys) Tab(id);
-        Select(1); view.SetCell(3);
+        Select(1); view.FollowMapCursor(3);
         Check(tabs.SelectedTab.Name == keys[^1] && view.SelectedRow(factions) == 1 && list.Bottom <= tabs.Top,
             "switching faction and map cell keeps the active tab and table");
         Check(before == BtlFrontJson.Serialize(doc) && doc.Editing.HistoryCount == initialHistory, "browsing leaves missing fields untouched");

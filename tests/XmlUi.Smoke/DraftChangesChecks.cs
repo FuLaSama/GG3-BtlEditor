@@ -163,10 +163,10 @@ internal static class DraftChangesChecks
         map.F[0] = FrontEdit.StructFromFbs(doc.Context, "Size", (ushort)2, (ushort)1, (ushort)0, (ushort)0, (ushort)2, (ushort)1);
         doc.Editing.ResetHistory();
         using var form = Window(); LayoutPageControl view = null;
-        using var owned = view = new LayoutPageControl(layout.Tabs.Single(t => t.Id == "site").Page, host, () => view.Reload(doc));
+        using var owned = view = new LayoutPageControl(layout.Tabs.Single(t => t.Id == "events").Page, host, () => view.Reload(doc));
         var errors = new List<Exception>(); view.ErrorOccurred += errors.Add;
         form.Controls.Add(view); form.Show(); view.Reload(doc); view.SetCell(0);
-        All(view).OfType<CollapsibleGroup>().Single(c => c.Name == "site/event_details").SetCollapsed(false);
+        All(view).OfType<CollapsibleGroup>().Single(c => c.Name == "events/event_details").SetCollapsed(false);
         var input = All(view).OfType<TextBox>().Single(t => t.Name == "detail.value/5/0[0]/1");
         input.Text = "65536";
         Check(!view.TryApplyPendingChanges() && !doc.Root.F.ContainsKey(5) && view.HasPendingChanges && errors.Count == 1,

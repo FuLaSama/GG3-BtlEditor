@@ -146,6 +146,7 @@ namespace BtldMapEditor
             get => _selectedCellIndex;
             set
             {
+                if (_selectedCellIndex == value) return;
                 _selectedCellIndex = value;
                 Invalidate();
             }
@@ -998,6 +999,7 @@ namespace BtldMapEditor
 
         private bool _isMouseDown = false;
         private int _lastPaintedIndex = -1;
+        private PointF _lastBrushPoint;
         private bool _isPanning;
         private Point _panStartClient;
         private Point _panStartScroll;
@@ -1071,6 +1073,7 @@ namespace BtldMapEditor
             }
             if (e.Button != MouseButtons.Left) return;
 
+            Focus();
             _isMouseDown = true;
             Capture = true;
             EditGestureStarted?.Invoke();
@@ -1122,6 +1125,8 @@ namespace BtldMapEditor
             }
             if (e.Button == MouseButtons.Left)
             {
+                if (_isMouseDown && BrushMode && _lastPaintedIndex >= 0 && (ModifierKeys & Keys.Shift) == 0)
+                    HandleMousePaintOrSelect(e);
                 _isMouseDown = false;
                 _lastPaintedIndex = -1;
             }
@@ -1161,27 +1166,43 @@ namespace BtldMapEditor
 
             int closestIndex = GetCellAtPointInternal(clickX, clickY);
 
-            if (closestIndex != -1)
+            if (closestIndex < 0) { _lastPaintedIndex = -1; return; }
+            if (BrushMode && (ModifierKeys & Keys.Shift) == 0)
             {
-                if (BrushMode && (Control.ModifierKeys & Keys.Shift) == 0)
+                var point = new PointF(clickX, clickY);
+                if (closestIndex != _lastPaintedIndex)
                 {
-                    if (closestIndex != _lastPaintedIndex)
+                    // WinForms 可合并快速拖动的 MouseMove。沿鼠标路径先命中格子，再写文档。
+                    var hits = new List<int>();
+                    int previous = _lastPaintedIndex;
+                    if (previous >= 0)
                     {
-                        _lastPaintedIndex = closestIndex;
-                        _selectedCellIndex = closestIndex;
-                        Invalidate();
-                        PaintCellRequested?.Invoke(closestIndex);
+                        float dx = clickX - _lastBrushPoint.X, dy = clickY - _lastBrushPoint.Y;
+                        int steps = (int)Math.Ceiling(Math.Max(Math.Abs(dx), Math.Abs(dy)) / Math.Max(1f, Math.Min(_radius, RowPitch) / 4f));
+                        for (int i = 1; i < steps; i++)
+                        {
+                            int hit = GetCellAtPointInternal(_lastBrushPoint.X + dx * i / steps, _lastBrushPoint.Y + dy * i / steps);
+                            if (hit >= 0 && hit != previous) hits.Add(hit);
+                            previous = hit;
+                        }
+                    }
+                    if (previous != closestIndex) hits.Add(closestIndex);
+                    foreach (int hit in hits)
+                    {
+                        if (!_isMouseDown) break;
+                        _lastPaintedIndex = hit;
+                        SelectedCellIndex = hit;
+                        PaintCellRequested?.Invoke(hit);
                     }
                 }
-                else
-                {
-                    if (_selectedCellIndex != closestIndex)
-                    {
-                        _selectedCellIndex = closestIndex;
-                        Invalidate();
-                        CellSelected?.Invoke(closestIndex);
-                    }
-                }
+                _lastBrushPoint = point;
+                return;
+            }
+            _lastPaintedIndex = -1;
+            if (_selectedCellIndex != closestIndex)
+            {
+                SelectedCellIndex = closestIndex;
+                CellSelected?.Invoke(closestIndex);
             }
         }
 

@@ -8,3 +8,13 @@ editor.action("update_reinforce",function(ctx)
   local point=game.deployment_points.get(ctx.index); if point then write(point,form_input(ctx)) end
 end)
 editor.action("delete_reinforce",function(ctx) game.deployment_points.remove(ctx.index) end)
+editor.action("add_cell_point",function(ctx)
+  local input=form_input(ctx); input.cell_index=ctx.cell_index
+  write(game.deployment_points.create(),input)
+end)
+editor.action("update_cell_point",function(ctx)
+  local point=game.deployment_points.get(ctx.index)
+  if point and point.cell_index==ctx.cell_index then
+    local input=form_input(ctx); input.cell_index=ctx.cell_index; write(point,input)
+  end
+end)

@@ -48,7 +48,7 @@ public class FieldEvolutionTests
         Assert.Equal((ushort)0, ((BtlScalar)moved.F[0]).V);
         Assert.Equal(false, ((BtlScalar)moved.F[1]).V);
         Assert.Equal((byte)88, ((BtlScalar)moved.F[99]).V);
-        var active = page.Sections[0].Fields.Single(f => f.Id == "is_appointed");
+        var active = page.Sections.Single(s => s.Kind == "form" && s.Resolve == "unit").Fields.Single(f => f.Id == "is_appointed");
         Assert.Equal(false, host.ReadBind("/6/0", active.Bind, 0, null, active.Widget, null, null));
         host.Run("clear_value", new()); Assert.False(moved.F.ContainsKey(1)); Assert.True(unit.F.ContainsKey(12));
         host.Run("remove_group", new()); Assert.False(unit.F.ContainsKey(12)); Assert.Same(old, unit.F[11]);

@@ -44,7 +44,7 @@ object_action("ui_fog",game.mission,"fog")
 for _,property in ipairs({"left_margin","top_margin","play_width","play_height"}) do
   object_action("ui_"..property,game.map,property)
 end
-for _,property in ipairs({"playable","sea"}) do
+for _,property in ipairs({"playable","sea","climate","variant"}) do
   local key=property
   editor.action("ui_"..key,{
     get=function(ctx) local cell=selected(ctx); if cell then return cell[key] end end,

@@ -18,6 +18,14 @@ public partial class FrontRegistryViewer
     public bool CanEdit => !IsOriginalView && _editCurrent?.Checked == true && (_session?.CanExport ?? true);
     public BtlBinaryInspection Inspection => _inspection;
 
+    internal void LoadSample(BtlCore.Front.BtlFrontDocument sample)
+    {
+        _editCurrent.Text = "编辑样本字段";
+        _editCurrent.Checked = true;
+        _fbs = sample?.Context.Schema;
+        LoadDocument(sample, collapseAll: !ReferenceEquals(_doc, sample));
+    }
+
     void InitInspectionControls(Panel addressPanel)
     {
         _binaryView = new BinaryRegistryView { Visible = false };

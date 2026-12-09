@@ -13,7 +13,7 @@ namespace BtldMapEditor
         bool HasDoc => Doc?.Root != null;
         FrontSession _front;
         string _loadedFilePath;
-        int _selectedCellIdx = -1;
+        int CursorCell => mapCanvas?.SelectedCellIndex ?? -1;
         bool _openingFile;
         List<MapCell> _preparedCells;
         BtlFrontDocument _preparedHistory;
@@ -32,10 +32,7 @@ namespace BtldMapEditor
         bool _registryEdited, _suppressRegistryHistory;
         ComboBox cbRenderMode, cbVisualStyle;
         CheckBox chkBrushMode;
-        PaletteDrag _terrainBrush;
         bool _terrainOffsetDragging;
-        ushort? _copiedTerrain;
-        BtlStruct _copiedAttr, _copiedAttrA2, _copiedAttrA3;
 
         public MainEditorForm() : this(false) { }
 
@@ -248,8 +245,10 @@ namespace BtldMapEditor
                 {
 
                     mapCanvas.BrushMode = chkBrushMode.Checked;
+                    RefreshTerrainBrush();
+                    RefreshActiveEditorPage();
 
-                    statusLabel.Text = chkBrushMode.Checked ? "画笔工具已激活：长按左键在地图上拖动即可涂色覆盖（按Ctrl+C复制完整数据）" : "画笔工具已关闭";
+                    statusLabel.Text = chkBrushMode.Checked ? "按住左键刷写调色板中勾选的内容" : "画笔工具已关闭";
 
                 }
 
@@ -269,6 +268,8 @@ namespace BtldMapEditor
 
             pnlToolbar.Controls.Add(chkBrushMode);
 
+            AddMapTools(pnlToolbar);
+
             // 画布
 
             mapCanvas = new EditorMapCanvas();
@@ -280,11 +281,7 @@ namespace BtldMapEditor
 
             mapCanvas.Dock = DockStyle.Fill;
 
-            mapCanvas.CellSelected += idx =>
-            {
-                ClearTerrainBrush();
-                CellSelectedClick(idx);
-            };
+            mapCanvas.CellSelected += CellSelectedClick;
 
             mapCanvas.CellDoubleClicked += CellDoubleClickedClick;
 
@@ -431,6 +428,7 @@ namespace BtldMapEditor
                 UseWaitCursor = true;
                 menuStrip.Enabled = false;
                 splitMain.Enabled = false;
+                SetAuxiliaryEditing(false);
                 statusLabel.Text = "正在读取关卡并准备地图：" + Path.GetFileName(path);
                 var context = _stageHost?.CreateSchemaContext() ?? SoftSchema.DefaultContext;
                 var loaded = await Task.Run(() =>
@@ -474,6 +472,7 @@ namespace BtldMapEditor
                     UseWaitCursor = false;
                     menuStrip.Enabled = true;
                     splitMain.Enabled = true;
+                    SetAuxiliaryEditing(HasDoc && _front.CanExport);
                 }
             }
         }
@@ -535,6 +534,7 @@ namespace BtldMapEditor
                 foreach (ToolStripItem item in _toolsMenu.DropDownItems) item.Enabled = HasDoc && (_front?.CanExport ?? false) && item.Tag is ScriptTool;
             if (mapCanvas != null) mapCanvas.Enabled = _front?.CanExport ?? true;
             if (tabControlRight != null) tabControlRight.Enabled = _front?.CanExport ?? true;
+            SetAuxiliaryEditing(!_openingFile && HasDoc && _front.CanExport);
         }
 
         void RefreshRegistryViewIfVisible()
@@ -560,6 +560,7 @@ namespace BtldMapEditor
             if (!HasDoc || !_front.CanExport) return;
             _mapGesture?.Dispose();
             _terrainOffsetDragging = false;
+            _strokeSample = null;
             _mapGesture = _front.Editing.BeginHistoryGroup();
         }
 
@@ -568,7 +569,7 @@ namespace BtldMapEditor
             _terrainOffsetDragging = false;
             var gesture = _mapGesture;
             _mapGesture = null;
-            FinishProvinceStroke();
+            _strokeSample = null;
             gesture?.Dispose();
             if (gesture != null) mapCanvas.StopPainting();
         }
@@ -724,45 +725,24 @@ namespace BtldMapEditor
 
         private void CellDoubleClickedClick(int cellIdx)
         {
-            if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
-
-            var cell = mapCanvas.Cells[cellIdx];
-
-            // 1. Determine current edit mode from tabControlRight
-            string editMode = null;
-            if (ActivePageId == "terrain")
+            if (cellIdx != CursorCell || cellIdx < 0 || mapCanvas.BrushMode) return;
+            var page = _editorPages.GetValueOrDefault(ActivePageId ?? "");
+            int? row = page?.SelectedCellRecord;
+            string path = ActivePageId switch
             {
-                editMode = "Terrain";
-            }
-            else if (ActivePageId == "unit")
-            {
-                if (cell.Unit == null) return; // 无部队时不跳转
-                editMode = "Unit";
-            }
-            else if (ActivePageId == "site")
-            {
-                if (cell.TriggerBldg == null && cell.TriggerFort == null) return; // 无建筑/工事时不跳转
-                editMode = "Building";
-            }
-            else
-            {
-                // 阵营编辑或全局配置等其他 Tab -> 不跳转
-                return;
-            }
-
-            // 2. Switch to Registry tab on the left
-            foreach (TabPage page in tabControlLeft.TabPages)
-            {
-                if (page.Text == "注册表模式")
-                {
-                    tabControlLeft.SelectedTab = page;
-                    break;
-                }
-            }
-
-            // 3. 跳到对应 BtlFront 路径（Tab 切入时已 Merge + LoadDocument）
-            if (fbRegistryViewer != null && !string.IsNullOrEmpty(editMode))
-                fbRegistryViewer.NavigateToCellData(editMode, cellIdx);
+                "terrain" => "/1/2",
+                "unit" when row.HasValue => $"/6/0/i{row}",
+                "site" when row.HasValue => $"/5/0/i{row}/3",
+                "fort" when row.HasValue => $"/5/0/i{row}/4",
+                "events" when row.HasValue => $"/5/0/i{row}",
+                "points" when page?.SelectedRow("/3/1") is int point => $"/3/1/i{point}",
+                _ => null
+            };
+            if (path == null) return;
+            var registry = tabControlLeft.TabPages.Cast<TabPage>().FirstOrDefault(t => t.Text == "注册表模式");
+            if (registry == null) return;
+            tabControlLeft.SelectedTab = registry;
+            if (tabControlLeft.SelectedTab == registry) fbRegistryViewer.NavigateToPath(path);
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -777,6 +757,11 @@ namespace BtldMapEditor
                     || keyData == Keys.B || keyData == Keys.V || keyData == Keys.O) return true;
                 if (keyData == (Keys.Control | Keys.C)) return base.ProcessCmdKey(ref msg, keyData);
             }
+            if (tabControlLeft?.SelectedIndex != 0
+                && (keyData == (Keys.Control | Keys.C) || keyData == (Keys.Control | Keys.V)))
+                return base.ProcessCmdKey(ref msg, keyData);
+
+            if (keyData == Keys.Escape && _mapGesture != null) { EndMapGesture(); return true; }
 
             if (keyData == Keys.B)
 
@@ -977,7 +962,8 @@ namespace BtldMapEditor
 
         void OnDocumentLoaded()
         {
-            ResetProvinceBrush();
+            bool newMap = !ReferenceEquals(mapCanvas.Document, Doc);
+            if (newMap) ClearTerrainBrush();
             if (!ReferenceEquals(_trackedDocument, Doc)) TrackDocument();
             UpdateSaveButtonState();
             RefreshRegistryViewIfVisible();
@@ -985,25 +971,19 @@ namespace BtldMapEditor
             if (_front?.CanExport == false)
             {
                 mapCanvas.LoadPreparedDocument(Doc, _preparedCells ?? new List<MapCell>());
-                _selectedCellIdx = -1;
                 return;
             }
-            if (_isUndoRedoAction) mapCanvas.ApplyDocumentFromHistory(Doc);
+            if (_isUndoRedoAction || !newMap) mapCanvas.ApplyDocumentFromHistory(Doc);
             else if (_preparedCells != null) mapCanvas.LoadPreparedDocument(Doc, _preparedCells);
             else mapCanvas.Document = Doc;
-            _selectedCellIdx = -1;
+            if (CursorCell >= mapCanvas.Cells.Count) mapCanvas.SelectedCellIndex = -1;
             RefreshEditorPages();
         }
 
         void CellSelectedClick(int cellIdx)
         {
             if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
-            if (cellIdx != _selectedCellIdx && !ResolvePendingDrafts("切换地图格子"))
-            {
-                mapCanvas.SelectedCellIndex = _selectedCellIdx;
-                return;
-            }
-            _selectedCellIdx = cellIdx;
+            MoveMapCursor(cellIdx);
             RefreshActiveEditorPage();
             var cell = mapCanvas.Cells[cellIdx];
             statusLabel.Text = $"cellIdx: {cellIdx} (X: {cell.X}, Y: {cell.Y})";

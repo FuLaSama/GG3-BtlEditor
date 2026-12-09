@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="materials">
+  <section title="地质数值" kind="form" resolve="cell">
+    <field id="climate" label="地质" type="u8" max="7" action="ui_climate" />
+    <field id="variant" label="地质变种" type="u8" max="31" action="ui_variant" />
+  </section>
+  <section title="地形图层" kind="palettes">
+    <palette title="地质" target="Climate" />
+    <palette title="主地形" target="Main" />
+    <palette title="次地形" target="Secondary" />
+    <palette title="装饰" target="Decor" />
+  </section>
+</page>

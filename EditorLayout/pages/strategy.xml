@@ -3,11 +3,6 @@
   <section title="战略地图" kind="form">
     <field id="enabled" label="启用集团军战略区域" widget="check" action="strategy_enabled" />
   </section>
-  <section title="选中地图格" kind="form" resolve="cell">
-    <field id="territory" label="所属省份锚点" type="i16" action="strategy_cell_anchor" tip="填写已登记的锚点格号。-1 表示无省份。" />
-    <field id="nameplate" label="在此显示集团军名牌" widget="check" action="strategy_cell_label" />
-    <actions><action id="here" label="以此格新建省份" script="strategy_add_here" /></actions>
-  </section>
   <section id="provinces" title="省份" kind="list" bind="/5/6" collapsible="true">
     <columns><column header="锚点格" bind="/0"/><column header="势力槽" bind="/1"/><column header="参与邻接" bind="/2"/></columns>
     <fields>

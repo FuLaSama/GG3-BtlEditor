@@ -94,4 +94,13 @@
   </section>
   <section id="stage_details" title="脚本、增援与存档" kind="details" bind="/" model="BattleData" omit="1,2,3,4,5,6,9,10" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
   <section id="reinforce_details" title="增援点附加项" kind="details" bind="/3" model="DeploymentSettings" omit="1" labels="../fields/research-labels.json" collapsible="true" collapsed="true" />
+  <section title="地形随机化" kind="form">
+    <actions>
+      <action id="variant" label="全局随机变种" handler="global_random_variant" />
+      <action id="offset" label="全局随机偏移" handler="global_random_offset" />
+    </actions>
+  </section>
+  <section id="terrain_details" title="地形详细配置" kind="details" bind="/1" model="MapTerrain" omit="0,2,3,4" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
+  <section id="unit_groups" title="部队组与驻军" kind="details" bind="/6" model="UnitRoster" omit="0,1" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
+  <section id="province_details" title="全部地标与省份" kind="details" bind="/5" model="MapState" omit="" labels="../fields/research-labels.json" collapsed="true" collapsible="true" />
 </page>

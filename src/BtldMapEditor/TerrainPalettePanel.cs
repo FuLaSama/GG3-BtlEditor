@@ -18,6 +18,7 @@ namespace BtldMapEditor
         PaletteTarget _target;
         readonly int _thumbSize;
         readonly FlowLayoutPanel _host;
+        readonly ToolTip _tileTips = new();
         readonly Dictionary<PaletteItem, PaletteTile> _tiles = new Dictionary<PaletteItem, PaletteTile>();
         PaletteItem _selected;
         Point _dragStart;
@@ -34,6 +35,7 @@ namespace BtldMapEditor
             set => _target = value;
         }
         public PaletteItem SelectedItem => _selected;
+        public bool DropAppliesLayer { get; init; }
 
         public TerrainPalettePanel(PaletteTarget target, IReadOnlyList<PaletteItem> items, int thumbSize, bool showClear)
         {
@@ -146,6 +148,7 @@ namespace BtldMapEditor
         void AddTile(FlowLayoutPanel row, PaletteItem item, bool showCaption)
         {
             var tile = new PaletteTile(item, EditorPaletteCatalog.LoadThumb(item, _thumbSize), _thumbSize, showCaption);
+            _tileTips.SetToolTip(tile, item.TooltipText);
             tile.MouseDown += TileMouseDown;
             tile.MouseMove += TileMouseMove;
             tile.MouseUp += TileMouseUp;
@@ -165,12 +168,12 @@ namespace BtldMapEditor
 
         void TileMouseMove(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Left || _selected == null) return;
+            if (e.Button != MouseButtons.Left || sender is not PaletteTile tile) return;
             if (_dragging) return;
             if (Math.Abs(e.X - _dragStart.X) < 4 && Math.Abs(e.Y - _dragStart.Y) < 4)
                 return;
             _dragging = true;
-            DoDragDrop(new PaletteDrag { Item = _selected, Target = _target }, DragDropEffects.Copy);
+            DoDragDrop(new PaletteDrag { Item = tile.Item, Target = _target, ApplyLayerOnly = DropAppliesLayer }, DragDropEffects.Copy);
             _dragging = false;
         }
 
@@ -198,6 +201,12 @@ namespace BtldMapEditor
         {
             foreach (var kv in _tiles)
                 kv.Value.OnMap = match != null && match(kv.Key);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _tileTips.Dispose();
+            base.Dispose(disposing);
         }
 
         sealed class PaletteTile : Panel
@@ -241,9 +250,6 @@ namespace BtldMapEditor
                 BackgroundImage = thumb;
                 BackgroundImageLayout = ImageLayout.Center;
                 BackColor = Color.White;
-                var tip = new ToolTip();
-                tip.SetToolTip(this, item.TooltipText);
-
                 if (showCaption)
                 {
                     _caption = new Label

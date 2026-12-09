@@ -32,7 +32,7 @@ public class FieldCatalogTests
                 """);
             var loaded = LayoutLoader.Load(Path.Combine(EditorScripts.Root(), "EditorLayout"), user);
             Assert.True(loaded.Ok, string.Join("\n", loaded.Errors));
-            var section = loaded.Bundle.Tabs.Single(t => t.Id == "unit").Page.Sections.First();
+            var section = loaded.Bundle.Tabs.Single(t => t.Id == "unit").Page.Sections.Single(s => s.Kind == "form" && s.Resolve == "unit");
             var hp = section.Fields.Single(f => f.Id == "hp");
             var level = section.Fields.Single(f => f.Id == "unit_level");
             Assert.Equal("/0.7", hp.Bind);

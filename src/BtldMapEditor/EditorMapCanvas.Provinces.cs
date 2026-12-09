@@ -11,29 +11,18 @@ public partial class EditorMapCanvas
         get => showProvinces;
         set { if (showProvinces != value) { showProvinces = value; Invalidate(); } }
     }
-    internal readonly HashSet<int> ProvinceStroke = new();
-    internal int ProvinceInk;
-
-    internal void ClearProvinceStroke()
-    {
-        ProvinceStroke.Clear();
-        DropOverlayTiles();
-    }
-
     sealed class ProvinceOverlay
     {
         readonly BtlVector grid;
         readonly Dictionary<int,int> owners = new();
         readonly Dictionary<int,Color> colors = new();
         readonly HashSet<int> labels;
-        readonly EditorMapCanvas canvas;
         readonly int width, height;
         static readonly int[] DeltaX = { 1, 0, -1, -1, 0, 1 };
         static readonly int[] EvenY = { 0, 1, 0, -1, -1, -1 }, OddY = { 1, 1, 1, 0, -1, 0 };
 
         public ProvinceOverlay(EditorMapCanvas canvas)
         {
-            this.canvas = canvas;
             var doc = canvas._doc;
             width = canvas.MapCols; height = canvas.MapRows;
             var trigger = FrontNav.Child(doc.Root, 5);
@@ -48,8 +37,7 @@ public partial class EditorMapCanvas
                 colors[FrontNav.MemberU16(info, 0)] = Color.FromArgb(96, (byte)rgba, (byte)(rgba >> 8), (byte)(rgba >> 16));
             }
         }
-        int At(int cell) => canvas.ProvinceStroke.Contains(cell) ? canvas.ProvinceInk :
-            cell < (grid?.V.Count ?? 0) ? Convert.ToInt32(grid.V[cell]) : -1;
+        int At(int cell) => cell < (grid?.V.Count ?? 0) ? Convert.ToInt32(grid.V[cell]) : -1;
 
         public void Draw(Graphics g, int cell, PointF[] hex, Func<Color,SolidBrush> brush, Pen province, Pen border)
         {

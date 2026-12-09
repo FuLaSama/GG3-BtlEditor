@@ -4,7 +4,9 @@ local function selected_fort(ctx) return game.cell_states.index_at_cell(ctx.cell
 editor.resolve("fortification",selected_fort)
 editor.resolve("fort",selected_fort)
 local function write(event,input,place)
-  if not place or input.city_name_text_id~=nil then event.city_name_text_id=input.city_name_text_id end
+  if input.city_name_text_id~=nil or not place and (not input.__fields or input.__fields.city_name_text_id) then
+    event.city_name_text_id=input.city_name_text_id
+  end
   event.fortification={}
   event.fortification.fort_type_id=input.fort_type_id
   event.fortification.sprite_facing=input.sprite_facing

@@ -14,7 +14,15 @@ namespace BtldMapEditor
         readonly Dictionary<string, Label> _labels = new();
         readonly List<TerrainPalettePanel> _palettes = new();
         TabControl _paletteTabs;
-        public PaletteTarget ActivePaletteTarget => _paletteTabs?.SelectedTab?.Tag is PaletteTarget target ? target : PaletteTarget.Main;
+        public PaletteTarget ActivePaletteTarget
+        {
+            get => _paletteTabs?.SelectedTab?.Tag is PaletteTarget target ? target : PaletteTarget.Main;
+            set
+            {
+                if (_paletteTabs?.TabPages.Cast<TabPage>().FirstOrDefault(t => Equals(t.Tag, value)) is TabPage tab)
+                    _paletteTabs.SelectedTab = tab;
+            }
+        }
         public event Action<PaletteItem, PaletteTarget> PaletteSelected;
         public event Action<PaletteItem, PaletteTarget> PaletteActivated;
         public event Action<PaletteTarget> PaletteClearRequested;
@@ -25,32 +33,33 @@ namespace BtldMapEditor
             if (_labels.TryGetValue(id, out var label)) label.Text = text;
         }
 
-        public void ClearPaletteSelection()
+        public void SelectMaterial(PaletteTarget layer, PaletteItem item)
         {
-            foreach (var palette in _palettes) palette.SelectItem(null, false);
+            foreach (var palette in _palettes)
+                palette.SelectItem(palette.Target == layer ? item : null, false);
         }
+
+        public void ClearPaletteSelection() => SelectMaterial(ActivePaletteTarget, null);
 
         public void HighlightPalettes(MapCell cell)
         {
             foreach (var palette in _palettes)
+                palette.HighlightMatch(MaterialMatch(cell, palette.Target));
+        }
+
+        internal static Func<PaletteItem, bool> MaterialMatch(MapCell cell, PaletteTarget target)
+        {
+            if (cell == null) return _ => false;
+            if (target == PaletteTarget.Climate)
+                return item => item.Sea == true ? (cell.Terrain & 512) != 0
+                    : item.T == (cell.Terrain & 7) && item.Variant == ((cell.Terrain >> 3) & 31);
+            var attr = target switch
             {
-                if (cell == null) { palette.HighlightMatch(_ => false); continue; }
-                if (palette.Target == PaletteTarget.Climate)
-                    palette.HighlightMatch(it => it.Sea == true ? (cell.Terrain & 512) != 0
-                        : it.T == (cell.Terrain & 7) && it.Variant == Math.Min((cell.Terrain >> 3) & 31, 11));
-                else
-                {
-                    var attr = palette.Target switch
-                    {
-                        PaletteTarget.Main => cell.AttrA2,
-                        PaletteTarget.Secondary => cell.AttrA3,
-                        _ => cell.Attr
-                    };
-                    int id = attr?.V.Count > 0 ? Convert.ToInt32(attr.V[0]) : 0;
-                    int variant = attr?.V.Count > 1 ? Convert.ToInt32(attr.V[1]) : 0;
-                    palette.HighlightMatch(it => it.TerrainId == id && it.Variant == variant);
-                }
-            }
+                PaletteTarget.Main => cell.AttrA2, PaletteTarget.Secondary => cell.AttrA3, _ => cell.Attr
+            };
+            if (attr == null) return _ => false;
+            int id = FrontNav.AttrU8(attr, 0), variant = FrontNav.AttrU8(attr, 1);
+            return item => item.TerrainId == id && item.Variant == variant;
         }
 
         Control BuildLabel(LayoutSection section)
@@ -69,7 +78,8 @@ namespace BtldMapEditor
                 var target = Enum.Parse<PaletteTarget>(spec.Target);
                 var tab = new TabPage(spec.Title) { Tag = target };
                 var palette = new TerrainPalettePanel(target,
-                    target == PaletteTarget.Climate ? EditorPaletteCatalog.Climate : EditorPaletteCatalog.Terrain, 52, true);
+                    target == PaletteTarget.Climate ? EditorPaletteCatalog.Climate : EditorPaletteCatalog.Terrain, 52, true)
+                    { DropAppliesLayer = _page.Id == "terrain" };
                 palette.ItemSelected += (item, layer) =>
                 {
                     foreach (var other in _palettes) if (other != palette) other.SelectItem(null, false);

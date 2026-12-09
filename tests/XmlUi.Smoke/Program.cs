@@ -14,6 +14,7 @@ internal static class Program
         {
             ApplicationConfiguration.Initialize();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            if (args is ["--native-clipboard"]) { ClipboardTransportChecks.Run(); return 0; }
             string root = FindRoot();
             var loaded = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
             Check(loaded.Ok, string.Join("\n", loaded.Errors));
@@ -35,6 +36,7 @@ internal static class Program
             if(args.Contains("--fold-layout-only")) { CollapsibleLayoutChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--selection-perf-only")) { SelectionPerformanceChecks.Run(root,loaded.Bundle,args.Contains("--baseline")); return 0; }
             if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render"),args.Contains("--require-gpu")); return 0; }
+            if(args.Contains("--palette-only")) { CellPaletteChecks.Run(root, args.Contains("--render")); return 0; }
             if(args.Contains("--lifecycle-only")) { DocumentLifecycleChecks.Run(root); return 0; }
             if(args.Contains("--drafts-only")) { DraftChangesChecks.Run(root,loaded.Bundle); return 0; }
             if(args.Contains("--registry-drafts-only")) { RegistryDraftChecks.Run(root); return 0; }
@@ -46,8 +48,8 @@ internal static class Program
             if(args.Contains("--render"))Render(form,root,"welcome");
             var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
             var mapTabs = Field<TabControl>(form, "tabControlRight");
-            Check(mapTabs.TabCount == 8 && mapTabs.TabPages["faction"]?.Text == "势力" && pages.Count == 8, "right panel includes the faction editor");
-            Check(Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "one XML view per tab");
+            Check(mapTabs.TabCount == 9 && mapTabs.TabPages["faction"]?.Text == "势力" && pages.Count == 13, "right panel includes the faction editor");
+            Check(Descendants(form).OfType<LayoutPageControl>().Count() == mapTabs.TabCount, "each map tab owns a single cell inspector");
             Check(typeof(MainEditorForm).GetField("gbUnit", BindingFlags.Instance | BindingFlags.NonPublic) == null,
                 "legacy controls must be removed");
             Call(form, "ApplyJsonFile", Path.Combine(root, "src/BtldMapEditor/samples/stage10101.json"));
@@ -82,19 +84,24 @@ internal static class Program
             Check(before == BtlFrontJson.Serialize(doc), "page refresh must not modify document");
             Check(pages["stage"].Controls.Count == 1, "stage contains only generated root");
             Check(Descendants(pages["unitGroups"]).OfType<Button>().Any(b => b.Text == "保存部队组"), "XML route editor");
-            Check(Descendants(pages["terrain"]).OfType<TerrainPalettePanel>().Count() == 4, "four XML palettes");
+            Call(form, "ShowPalette");
+            var paletteWindow = Field<Form>(form, "_paletteWindow");
+            Check(Descendants(paletteWindow).OfType<TerrainPalettePanel>().Count() == 4
+                && Descendants(pages["terrain"]).OfType<TerrainPalettePanel>().Select(p => p.Target).SequenceEqual(Enum.GetValues<PaletteTarget>()),
+                "four terrain layers in order on the map and four material lists in the independent palette");
 
             // 热加载既不能增加第二套控件，也不能改变文档。
             Console.WriteLine("Testing hot reload...");
             Call(form, "InstallEditorLayout");
             pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-            Check(pages.Count == 8 && Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "reload must replace old views");
+            Check(pages.Count == 13 && Descendants(form).OfType<LayoutPageControl>().Count() == mapTabs.TabCount, "reload must replace old views");
             host = Field<ScriptHost>(form, "_stageHost");
             Check(before == BtlFrontJson.Serialize(host.Document), "layout reload must preserve data");
 
             // 在真实生成的控件上测试 checkbox 提交、历史和撤销。
             Console.WriteLine("Testing checkbox history...");
-            Field<TabControl>(form, "tabControlRight").SelectedTab = pages["stage"].Parent as TabPage;
+            Call(form, "ShowSettings");
+            Field<TabControl>(form, "_settingsTabs").SelectedTab = pages["stage"].Parent as TabPage;
             var fog = Descendants(pages["stage"]).OfType<CheckBox>().Single(c => c.Text == "启用战争迷雾");
             bool oldFog = fog.Checked;
             int historyBefore = Field<BtldMapEditor.Front.FrontSession>(form, "_front").Editing.HistoryCount;
@@ -283,7 +290,7 @@ internal static class Program
             }
             unitHost.Load(unitDoc);
             LayoutPageControl unitView = null;
-            unitView = new LayoutPageControl(loaded.Bundle.Tabs.Single(t => t.Id == "unit").Page, unitHost, () => unitView.Reload(unitDoc));
+            unitView = new LayoutPageControl(loaded.Bundle.Tabs.Single(t => t.Id == "roster").Page, unitHost, () => unitView.Reload(unitDoc));
             unitView.ErrorOccurred += ex => throw new InvalidOperationException("unit UI", ex);
             treeForm.Controls.Clear(); treeForm.Controls.Add(unitView);
             unitView.Reload(unitDoc);
@@ -363,6 +370,8 @@ internal static class Program
             CampaignChecks.Run(loaded.Bundle);
             StrategyChecks.Run(loaded.Bundle);
             MapTransactionChecks.Run(root);
+            CellPaletteChecks.Run(root);
+            ClipboardTransportChecks.Run();
             DocumentLifecycleChecks.Run(root);
             DraftChangesChecks.Run(root, loaded.Bundle);
             RegistryDraftChecks.Run(root);
@@ -411,7 +420,7 @@ internal static class Program
     }
     static T Field<T>(object obj, string name) => (T)obj.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(obj);
     static void Call(object obj, string name, params object[] args) => obj.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(obj, args);
-    static IEnumerable<Control> Descendants(Control root)
+    internal static IEnumerable<Control> Descendants(Control root)
     {
         foreach (Control child in root.Controls)
         {

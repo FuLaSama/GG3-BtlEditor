@@ -9,21 +9,7 @@ namespace BtldMapEditor
 
         const int RandomOffsetMin = -32, RandomOffsetMax = 32;
         static readonly HashSet<int> ProtectedRandomTerrainIds = new() { 46, 47, 48, 49, 50 };
-        PaletteTarget GetActiveTerrainLayerTarget() => TerrainPage?.ActivePaletteTarget ?? PaletteTarget.Main;
-
-        void ClearTerrainBrush()
-        {
-            _terrainBrush = null;
-            TerrainPage?.ClearPaletteSelection();
-            TerrainPage?.SetText("brush", "画笔：未选择。点选贴图后拖到地图；V 随机变种，O 随机偏移。");
-        }
-
-        void RefreshSelectedTerrainUi()
-        {
-            if (ActivePageId != "terrain") return;
-            var cell = _selectedCellIdx >= 0 && _selectedCellIdx < mapCanvas.Cells.Count ? mapCanvas.Cells[_selectedCellIdx] : null;
-            TerrainPage?.HighlightPalettes(cell);
-        }
+        PaletteTarget GetActiveTerrainLayerTarget() => _offsetLayer;
 
         void MapCanvasPaletteDragEnter(object sender, DragEventArgs e)
         {
@@ -48,68 +34,50 @@ namespace BtldMapEditor
             mapCanvas.DropPreviewIndex = -1;
             if (!e.Data.GetDataPresent(typeof(PaletteDrag))) return;
             var drag = (PaletteDrag)e.Data.GetData(typeof(PaletteDrag));
+            if (drag?.Item == null) return;
             Point pt = mapCanvas.PointToClient(new Point(e.X, e.Y));
             int idx = mapCanvas.HitTestCell(pt);
-            if (idx >= 0)
-                ApplyPaletteToCell(idx, drag.Item, drag.Target);
+            if (idx < 0) return;
+            if (drag.ApplyLayerOnly)
+            {
+                ApplyTerrainMaterial(idx, drag.Item, drag.Target);
+                return;
+            }
+            MoveMapCursor(idx);
+            ChooseMaterial(drag.Item, drag.Target);
+            PaintCell(idx);
+            _strokeSample = null;
         }
 
-        bool ApplyPaletteToCell(int cellIdx, PaletteItem item, PaletteTarget target)
+        void ApplyTerrainMaterial(int cell, PaletteItem item, PaletteTarget layer)
         {
-            if (item == null || cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return false;
-            bool ok = target == PaletteTarget.Climate
-                ? RunEdit("apply_climate", new ScriptArgs
-                {
-                    CellIndex = cellIdx,
-                    Item = EditInput(
-                        ("sea", item.Sea == true),
-                        ("t", item.T),
-                        ("variant", item.Variant))
-                })
-                : RunEdit("apply_layer", new ScriptArgs
-                {
-                    CellIndex = cellIdx,
-                    Item = EditInput(
-                        ("layer", TerrainLayerKey(target)),
-                        ("terrain_id", item.TerrainId ?? 0),
-                        ("variant", item.Variant),
-                        ("dx", item.Dx),
-                        ("dy", item.Dy))
-                });
-            if (!ok) return false;
-            if (cellIdx == _selectedCellIdx)
-            {
-                RefreshSelectedTerrainUi();
-            }
-            return true;
-        }
-
-        void ClearPaletteLayer(int cellIdx, PaletteTarget target)
-        {
-            if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
-            bool ok = target == PaletteTarget.Climate
-                ? RunEdit("set_sea", new ScriptArgs { CellIndex = cellIdx, Value = false })
-                : RunEdit("clear_layer", new ScriptArgs
-                {
-                    CellIndex = cellIdx,
-                    Input = EditInput(("layer", TerrainLayerKey(target)))
-                });
-            if (!ok) return;
-            if (cellIdx == _selectedCellIdx)
-            {
-                RefreshSelectedTerrainUi();
-            }
+            if (!HasDoc || !_front.CanExport || cell < 0 || cell >= mapCanvas.Cells.Count) return;
+            MoveMapCursor(cell);
+            bool applied;
+            if (layer == PaletteTarget.Climate)
+                applied = item == null
+                    ? RunEdit("set_sea", new ScriptArgs { CellIndex = cell, Value = false })
+                    : RunEdit("apply_climate", new ScriptArgs { CellIndex = cell,
+                        Item = EditInput(("sea", item.Sea == true), ("t", item.T), ("variant", item.Variant)) });
+            else
+                applied = item == null
+                    ? RunEdit("clear_layer", new ScriptArgs { CellIndex = cell, Input = EditInput(("layer", TerrainLayerKey(layer))) })
+                    : RunEdit("apply_layer", new ScriptArgs { CellIndex = cell, Item = EditInput(("layer", TerrainLayerKey(layer)),
+                        ("terrain_id", item.TerrainId ?? 0), ("variant", item.Variant), ("dx", item.Dx), ("dy", item.Dy)) });
+            RefreshActiveEditorPage();
+            string title = CellSample.PartForMaterial(layer, item) == CellParts.Sea ? "水面" : PaletteTargetName(layer);
+            if (applied) statusLabel.Text = $"格 {cell} · {title} · {item?.Label ?? "已清除"}";
         }
 
         void MapCanvasMouseDown(object sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Left || (Control.ModifierKeys & Keys.Shift) == 0) return;
             if (ActivePageId != "terrain") return;
-            if (_selectedCellIdx < 0) return;
-            if (!LayerHasContent(mapCanvas.Cells[_selectedCellIdx], GetActiveTerrainLayerTarget())) return;
+            if (CursorCell < 0) return;
+            if (!LayerHasContent(mapCanvas.Cells[CursorCell], GetActiveTerrainLayerTarget())) return;
             float mapX = e.X - mapCanvas.AutoScrollPosition.X;
             float mapY = e.Y - mapCanvas.AutoScrollPosition.Y;
-            if (mapCanvas.GetCellAtPoint(mapX, mapY) != _selectedCellIdx) return;
+            if (mapCanvas.GetCellAtPoint(mapX, mapY) != CursorCell) return;
             _terrainOffsetDragging = true;
             mapCanvas.Capture = true;
             ApplyTerrainOffsetFromMouse(mapX, mapY);
@@ -140,27 +108,27 @@ namespace BtldMapEditor
 
         void PerformRandomVariantAction()
         {
-            if (!HasDoc || _selectedCellIdx < 0 || _selectedCellIdx >= mapCanvas.Cells.Count) return;
+            if (!HasDoc || CursorCell < 0 || CursorCell >= mapCanvas.Cells.Count) return;
             if (ActivePageId != "terrain") return;
 
             if (!RunNativeEdit(() =>
             {
-                var cell = TerrainEdits.Project(Doc)[_selectedCellIdx];
-                RandomizeCellVariants(_selectedCellIdx, cell, Random.Shared);
+                var cell = TerrainEdits.Project(Doc)[CursorCell];
+                RandomizeCellVariants(CursorCell, cell, Random.Shared);
             })) return;
 
             mapCanvas.Invalidate();
-            RefreshSelectedTerrainUi();
-            statusLabel.Text = $"随机变种：地块 #{_selectedCellIdx}";
+            RefreshActiveEditorPage();
+            statusLabel.Text = $"随机变种：地块 #{CursorCell}";
         }
 
         void PerformRandomOffsetAction()
         {
-            if (!HasDoc || _selectedCellIdx < 0 || _selectedCellIdx >= mapCanvas.Cells.Count) return;
+            if (!HasDoc || CursorCell < 0 || CursorCell >= mapCanvas.Cells.Count) return;
             if (ActivePageId != "terrain") return;
 
             int changed = 0;
-            if (!RunNativeEdit(() => changed = RandomizeCellOffsets(TerrainEdits.Project(Doc)[_selectedCellIdx], Random.Shared))) return;
+            if (!RunNativeEdit(() => changed = RandomizeCellOffsets(TerrainEdits.Project(Doc)[CursorCell], Random.Shared))) return;
 
             if (changed == 0)
             {
@@ -169,8 +137,8 @@ namespace BtldMapEditor
             }
 
             mapCanvas.Invalidate();
-            RefreshSelectedTerrainUi();
-            statusLabel.Text = $"随机偏移：地块 #{_selectedCellIdx}（{changed} 层）";
+            RefreshActiveEditorPage();
+            statusLabel.Text = $"随机偏移：地块 #{CursorCell}（{changed} 层）";
         }
 
         void PerformGlobalRandomVariantAction()
@@ -185,7 +153,7 @@ namespace BtldMapEditor
             })) return;
 
             mapCanvas.Invalidate();
-            RefreshSelectedTerrainUi();
+            RefreshActiveEditorPage();
             statusLabel.Text = $"全局随机变种：{mapCanvas.Cells.Count} 格";
         }
 
@@ -201,7 +169,7 @@ namespace BtldMapEditor
             })) return;
 
             mapCanvas.Invalidate();
-            RefreshSelectedTerrainUi();
+            RefreshActiveEditorPage();
             statusLabel.Text = layerCount > 0
                 ? $"全局随机偏移：{mapCanvas.Cells.Count} 格，{layerCount} 层"
                 : "全局随机偏移：地图上没有可偏移的贴图层";
@@ -254,12 +222,12 @@ namespace BtldMapEditor
 
         void ApplyTerrainOffsetFromMouse(float mapX, float mapY)
         {
-            if (_selectedCellIdx < 0 || _selectedCellIdx >= mapCanvas.Cells.Count) return;
+            if (CursorCell < 0 || CursorCell >= mapCanvas.Cells.Count) return;
             var target = GetActiveTerrainLayerTarget();
             if (target == PaletteTarget.Climate) return;
-            var cell = mapCanvas.Cells[_selectedCellIdx];
+            var cell = mapCanvas.Cells[CursorCell];
             if (!LayerHasContent(cell, target)) return;
-            if (!mapCanvas.TryGetCellCenter(_selectedCellIdx, out float cx, out float cy)) return;
+            if (!mapCanvas.TryGetCellCenter(CursorCell, out float cx, out float cy)) return;
 
             float pixelsPerOffset = (float)mapCanvas.Radius / TerrainGeometry.OriginX;
             int dx = (int)Math.Round((mapX - cx) / pixelsPerOffset);
@@ -272,10 +240,10 @@ namespace BtldMapEditor
             if (FrontNav.AttrI8(attr, 2) == (sbyte)dx && FrontNav.AttrI8(attr, 3) == (sbyte)dy) return;
             if (!RunEdit("set_offset", new ScriptArgs
             {
-                CellIndex = _selectedCellIdx,
+                CellIndex = CursorCell,
                 Input = EditInput(("layer", TerrainLayerKey(target)), ("dx", dx), ("dy", dy))
             })) return;
-            RefreshSelectedTerrainUi();
+            RefreshActiveEditorPage();
         }
 
         static BtlStruct GetTerrainLayer(TerrainEdits.Cell cell, PaletteTarget target) => target switch
@@ -357,120 +325,5 @@ namespace BtldMapEditor
             return true;
         }
 
-        private void PerformCopyAction()
-        {
-            if (_selectedCellIdx < 0 || _selectedCellIdx >= mapCanvas.Cells.Count) return;
-            var cell = mapCanvas.Cells[_selectedCellIdx];
-            if (ActivePageId == "terrain")
-            {
-                _copiedTerrain = cell.Terrain;
-                _copiedAttr = FrontNav.CloneStruct(cell.Attr);
-                _copiedAttrA2 = FrontNav.CloneStruct(cell.AttrA2);
-                _copiedAttrA3 = FrontNav.CloneStruct(cell.AttrA3);
-            }
-            else
-            {
-                _copiedTerrain = null;
-                _copiedAttr = _copiedAttrA2 = _copiedAttrA3 = null;
-            }
-            var copied = new ScriptArgs { CellIndex = _selectedCellIdx };
-            if (!RunEdit("copy_unit", copied) || !RunEdit("copy_landmarks", copied)) return;
-            statusLabel.Text = $"复制成功：已将地块 #{_selectedCellIdx} 的完整数据（地形/部队/建筑/工事）存入画笔/剪贴板";
-        }
-
-        static object[] AttrParts(BtlStruct st)
-        {
-            if (st == null) return null;
-            return new object[]
-            {
-                FrontNav.AttrU8(st, 0),
-                FrontNav.AttrU8(st, 1),
-                FrontNav.AttrI8(st, 2),
-                FrontNav.AttrI8(st, 3)
-            };
-        }
-
-        bool PasteTerrainOnto(int cellIdx)
-        {
-            if (!_copiedTerrain.HasValue) return false;
-            return RunEdit("paste_terrain", new ScriptArgs
-            {
-                CellIndex = cellIdx,
-                Input = EditInput(
-                    ("terrain", _copiedTerrain.Value),
-                    ("decor", AttrParts(_copiedAttr)),
-                    ("main", AttrParts(_copiedAttrA2)),
-                    ("secondary", AttrParts(_copiedAttrA3)))
-            });
-        }
-
-        bool PasteUnitOnto(int cellIdx)
-        {
-            return RunEdit("paste_unit", new ScriptArgs { CellIndex = cellIdx });
-        }
-
-        bool PasteLandmarksOnto(int cellIdx)
-        {
-            return RunEdit("paste_landmarks", new ScriptArgs { CellIndex = cellIdx });
-        }
-
-        private void PerformPasteAction()
-        {
-            if (_selectedCellIdx < 0) return;
-            if (ActivePageId == "terrain")
-            {
-                if (_terrainBrush != null)
-                {
-                    if (!ApplyPaletteToCell(_selectedCellIdx, _terrainBrush.Item, _terrainBrush.Target)) return;
-                    CellSelectedClick(_selectedCellIdx);
-                    mapCanvas.Invalidate();
-                    statusLabel.Text = $"已将「{_terrainBrush.Item.Label}」应用到地块 #{_selectedCellIdx}";
-                }
-                else if (_copiedTerrain.HasValue)
-                {
-                    if (!PasteTerrainOnto(_selectedCellIdx)) return;
-                    CellSelectedClick(_selectedCellIdx);
-                    mapCanvas.Invalidate();
-                    statusLabel.Text = $"粘贴成功：已将地形与属性粘贴至地块 #{_selectedCellIdx}";
-                }
-                else statusLabel.Text = "粘贴失败：剪贴板中无地形数据";
-            }
-            else if (ActivePageId == "unit")
-            {
-                if (!PasteUnitOnto(_selectedCellIdx)) return;
-                CellSelectedClick(_selectedCellIdx);
-                mapCanvas.Invalidate();
-                statusLabel.Text = $"粘贴成功：已将部队数据粘贴至地块 #{_selectedCellIdx}";
-            }
-            else if (ActivePageId == "site")
-            {
-                if (!PasteLandmarksOnto(_selectedCellIdx)) return;
-                CellSelectedClick(_selectedCellIdx);
-                mapCanvas.Invalidate();
-                statusLabel.Text = $"粘贴成功：已将地标建筑与工事数据粘贴至地块 #{_selectedCellIdx}";
-            }
-        }
-
-        private void PaintCell(int cellIdx)
-        {
-            if (cellIdx < 0 || cellIdx >= mapCanvas.Cells.Count) return;
-            if (ActivePageId == "strategy")
-            {
-                if (provinceBrush.HasValue) mapCanvas.ProvinceStroke.Add(cellIdx);
-                else statusLabel.Text = "先在省份列表中选择一省，再点「画此省」或「擦除」。";
-                return;
-            }
-            if (ActivePageId == "terrain")
-            {
-                if (_terrainBrush != null)
-                    ApplyPaletteToCell(cellIdx, _terrainBrush.Item, _terrainBrush.Target);
-                else if (_copiedTerrain.HasValue)
-                    PasteTerrainOnto(cellIdx);
-            }
-            else if (ActivePageId == "unit")
-                PasteUnitOnto(cellIdx);
-            else if (ActivePageId == "site")
-                PasteLandmarksOnto(cellIdx);
-        }
     }
 }

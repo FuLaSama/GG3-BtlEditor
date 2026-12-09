@@ -30,15 +30,15 @@ internal static class CellDetailsChecks
         using var form=new Form{ShowInTaskbar=false,Opacity=0,StartPosition=FormStartPosition.Manual,
             Location=new Point(-32000,-32000),Size=new Size(900,1000),AutoScroll=true};
         LayoutPageControl view=null;
-        view=new LayoutPageControl(layout.Tabs.Single(t=>t.Id=="site").Page,host,()=>view.Reload(host.Document));
+        view=new LayoutPageControl(layout.Tabs.Single(t=>t.Id=="events").Page,host,()=>view.Reload(host.Document));
         var errors=new List<Exception>();view.ErrorOccurred+=errors.Add;
         form.Controls.Add(view);form.Show();view.Reload(doc);view.SetCell(3);
-        Named<CollapsibleGroup>(view,"site/event_details").SetCollapsed(false);Application.DoEvents();
+        Named<CollapsibleGroup>(view,"events/event_details").SetCollapsed(false);Application.DoEvents();
         Check(!All(view).OfType<ComboBox>().Any(c=>c.Name=="detail.browse/5/0"),"cell detail has no object picker");
         string before=BtlFrontJson.Serialize(doc);int frames=doc.Editing.HistoryCount;
         Check(Named<Label>(view,"detail.cell/5/0").Text=="地块 ID：3","empty detail identifies selected map cell");
         Check(Named<TextBox>(view,"detail.value/5/0[2]/1").Visible,"empty cell exposes unwritten fields");
-        var fire=Named<CollapsibleGroup>(view,"site/event_details/detail/5/0[]/5");
+        var fire=Named<CollapsibleGroup>(view,"events/event_details/detail/5/0[]/5");
         fire.SetCollapsed(false);Application.DoEvents();
         Check(Named<Button>(view,"detail.create/5/0[2]/5").Enabled,"empty cell can configure fire without a building");
         view.SetCell(0);

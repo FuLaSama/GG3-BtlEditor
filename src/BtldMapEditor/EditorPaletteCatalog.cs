@@ -78,6 +78,7 @@ namespace BtldMapEditor
     {
         public PaletteItem Item { get; init; }
         public PaletteTarget Target { get; init; }
+        public bool ApplyLayerOnly { get; init; }
     }
 
     public static class EditorPaletteCatalog

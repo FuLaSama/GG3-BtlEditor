@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="points">
+  <section title="撤离点" kind="form" resolve="cell">
+    <field id="evacuation" label="撤离点" type="u8" max="2" choices="无撤离点|显示出口|隐藏出口" action="ui_evacuation" tip="隐藏出口仍可撤离。部队还需在「部队修改」中勾选允许撤离。" />
+  </section>
+  <section title="增援点" kind="list" filter="cell" bind="/3/1" collapsible="true" collapsed="false">
+    <columns>
+      <column header="地图格" bind="/0" />
+      <column header="朝向" bind="/1" />
+      <column header="仅限海军" bind="/2" />
+      <column header="兵种限制" bind="/3" />
+    </columns>
+    <fields>
+      <field id="cell_index" label="地图格" type="i16" bind="/0" readonly="true" />
+      <field id="spawn_facing" label="朝向" widget="number" type="u8" bind="/1" />
+      <field id="force_navy_only" label="仅限海军" widget="check" nullable="true" bind="/2" />
+      <field id="allowed_unit_branch" label="兵种限制" type="u8" bind="/3" choices="不限|步兵|装甲|火炮|海军|空军" />
+    </fields>
+    <actions>
+      <action id="add" label="添加增援点" script="add_cell_point" />
+      <action id="update" label="保存选中修改" script="update_cell_point" />
+      <action id="delete" label="删除增援点" script="delete_reinforce" confirm="确定删除选中的增援点吗？" />
+    </actions>
+  </section>
+</page>

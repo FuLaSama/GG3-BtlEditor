@@ -4,13 +4,20 @@
   <fields src="fields/site.json"/>
   <tabs>
     <tab id="terrain" title="地形修改" page="pages/terrain.xml"/>
-    <tab id="unit" title="部队修改" page="pages/unit.xml"/>
-    <tab id="site" title="建筑修改" page="pages/site.xml"/>
+    <tab id="unit" title="部队" page="pages/unit.xml"/>
+    <tab id="site" title="建筑" page="pages/site.xml"/>
+    <tab id="fort" title="工事" page="pages/fort.xml"/>
+    <tab id="events" title="地块状态" page="pages/events.xml"/>
+    <tab id="points" title="部署与撤离" page="pages/points.xml"/>
+    <tab id="territory" title="省份" page="pages/territory.xml"/>
+    <tab id="queues" title="按格队列" page="pages/queues.xml"/>
     <tab id="faction" title="势力" page="pages/faction.xml"/>
-    <tab id="unitGroups" title="部队组" page="pages/unit-groups.xml"/>
-    <tab id="country" title="共用行为树" page="pages/country.xml"/>
-    <tab id="stage" title="全局配置" page="pages/stage.xml"/>
-    <tab id="strategy" title="集团军" page="pages/strategy.xml"/>
+    <tab id="unitGroups" title="部队组" page="pages/unit-groups.xml" placement="settings"/>
+    <tab id="country" title="共用行为树" page="pages/country.xml" placement="settings"/>
+    <tab id="stage" title="全局配置" page="pages/stage.xml" placement="settings"/>
+    <tab id="strategy" title="集团军" page="pages/strategy.xml" placement="settings"/>
+    <tab id="roster" title="离图增援名册" page="pages/roster.xml" placement="dialog"/>
+    <tab id="materials" title="地形素材" page="pages/materials.xml" placement="dialog"/>
     <tab id="newMap" title="新建关卡地图" page="pages/new-map.xml" placement="dialog"/>
   </tabs>
   <scripts>

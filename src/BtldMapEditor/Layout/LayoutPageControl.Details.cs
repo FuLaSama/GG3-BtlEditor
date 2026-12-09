@@ -68,7 +68,7 @@ public partial class LayoutPageControl
                 if(section.Browse || !string.IsNullOrEmpty(section.Resolve) || !string.IsNullOrEmpty(item.Selection))
                 {
                     int? index=!string.IsNullOrEmpty(item.Selection) ? SelectedRow(item.Selection) : null;
-                    index ??= !string.IsNullOrEmpty(section.Resolve) ? _host.ResolveIndex(section.Resolve,_cell) : null;
+                    index ??= !string.IsNullOrEmpty(section.Resolve) ? ResolveCellRow(section.Resolve) : null;
                     if(section.Browse)
                     {
                         var vector=ResearchEdits.Node(_host.Document,path) as BtlVector;

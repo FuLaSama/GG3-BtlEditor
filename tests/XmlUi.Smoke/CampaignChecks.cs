@@ -39,8 +39,9 @@ internal static class CampaignChecks
             typeof(ComboBox).GetMethod("OnSelectionChangeCommitted", BindingFlags.NonPublic | BindingFlags.Instance)
                 .Invoke(picker, new object[] { EventArgs.Empty });
         }
-        Show("terrain");
+        Show("points");
         Choose("evacuation", "隐藏出口");
+        Show("events");
         Choose("target_marker", "主要及附加目标");
         Show("stage");
         int previousTargetCount = host.Count("/2/0");
@@ -50,19 +51,18 @@ internal static class CampaignChecks
         Button("添加").PerformClick();
         for (int i = 0; i < previousTargetCount; i++) Button("上移").PerformClick();
         int unitIndex = host.Count("/6/0");
-        Show("unit");
+        Show("roster");
         page.Controls.Find("reinforcement_registration_turn", true).Single().Text = "5";
         page.Controls.Find("can_evacuate", true).OfType<CheckBox>().Last().Checked = true;
         Button("新增场外增援").PerformClick();
 
         int cells = FrontNav.MapWidth(session.Document) * FrontNav.MapHeight(session.Document);
         int site = Enumerable.Range(0, cells).First(c => host.ResolveIndex("building",c)==null && host.ResolveIndex("fort",c)==null);
-        Show("terrain", site);
+        Show("events", site);
         Choose("target_marker", "主要及附加目标");
         Show("site", site);
         Control Input(string id) => page.Controls.Find(id,true).First();
         Input("building_type_id").Text="101";
-        Input("city_name_text_id").Text="83";
         ((CheckBox)Input("capture_reward")).Checked=true;
         Input("reward_code").Text="1";
         Input("amount").Text="160";
@@ -73,6 +73,11 @@ internal static class CampaignChecks
         Check(session.Editing.Undo(), "undo reward change");
         Check(Convert.ToInt32(host.ReadBind("/5/0","/3/1.1",building,null,"number",null,null))==160, "old reward amount");
         Check(session.Editing.Redo(),"redo reward change");
+        Show("events", site);
+        var eventFold = Descendants(page).OfType<CollapsibleGroup>().Single(c => c.Name == "events/event_details");
+        eventFold.SetCollapsed(false);
+        page.Controls.Find($"detail.value/5/0[{building}]/1", true).Single().Text = "83";
+        Descendants(page).OfType<Button>().Single(b => b.Name == $"detail.apply/5/0[{building}]/1").PerformClick();
         Show("stage", site);
         Button("添加占领目标").PerformClick();
         Button("添加守住目标").PerformClick();

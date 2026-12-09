@@ -36,39 +36,53 @@ public partial class MainEditorForm
 
     ScriptArgs ToolSelection() => new()
     {
-        CellIndex = _selectedCellIdx >= 0 ? _selectedCellIdx : null,
-        UnitIndex = ActivePageId == "unit" ? _editorPages.GetValueOrDefault("unit")?.SelectedRow("/6/0") : null,
+        CellIndex = CursorCell >= 0 ? CursorCell : null,
+        UnitIndex = ActivePageId == "unit" ? _editorPages.GetValueOrDefault("unit")?.SelectedCellRecord : null,
         FactionIndex = ActivePageId == "faction" ? _editorPages.GetValueOrDefault("faction")?.SelectedRow("/4/0") : null
     };
 
-    void OpenTool(ScriptTool tool)
+    void AddSelectionTools(Form owner, Func<ScriptArgs> selection, params string[] targets)
+    {
+        var tools = _stageHost.Tools.Where(t => targets.Contains(t.Target)).ToArray();
+        if (tools.Length == 0) return;
+        var menu = new MenuStrip();
+        var actions = new ToolStripMenuItem("脚本工具");
+        foreach (var tool in tools) actions.DropDownItems.Add(tool.Title, null, (_, _) => OpenTool(tool, selection(), owner));
+        menu.Items.Add(actions);
+        owner.Controls.Add(menu);
+        menu.BringToFront();
+    }
+
+    void OpenTool(ScriptTool tool, ScriptArgs selection = null, Form owner = null)
     {
         if (!HasDoc) return;
-        var selection = ToolSelection();
+        selection ??= ToolSelection();
+        owner ??= this;
         if (tool.Parameters.Count == 0)
         {
-            if (!ConfirmTool(tool)) return;
+            if (!ConfirmTool(tool, owner)) return;
             try { ExecuteTool(tool.Id, selection); }
             catch (Exception ex) { ShowToolError(ex); }
             return;
         }
         using var dialog = new ScriptToolDialog(tool, ToolChoices, input =>
         {
-            if (!ConfirmTool(tool)) return;
+            if (!ConfirmTool(tool, owner)) return;
             selection.Input = input;
             ExecuteTool(tool.Id, selection);
         });
         if (_strictLayout) dialog.ErrorOccurred += ex => throw new InvalidOperationException("脚本工具失败", ex);
-        dialog.ShowDialog(this);
+        dialog.ShowDialog(owner);
     }
 
-    bool ConfirmTool(ScriptTool tool) => string.IsNullOrEmpty(tool.Confirmation)
-        || MessageBox.Show(this, tool.Confirmation, tool.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+    static bool ConfirmTool(ScriptTool tool, Form owner) => string.IsNullOrEmpty(tool.Confirmation)
+        || MessageBox.Show(owner, tool.Confirmation, tool.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
     int ExecuteTool(string id, ScriptArgs selection)
     {
         if (!HasDoc) throw new FrontEditException("请先打开关卡");
+        if (_rosterView?.ResolvePendingChanges("运行名册工具") == false) return 0;
         if (!ResolvePendingDrafts("运行脚本工具")) return 0;
         _stageHost.Load(Doc);
         int count;
@@ -79,6 +93,7 @@ public partial class MainEditorForm
             throw;
         }
         OnXmlCommitted();
+        _rosterView?.Reload(Doc);
         statusLabel.Text = "工具执行完成，处理 " + count + " 个对象；可用撤销恢复修改";
         return count;
     }

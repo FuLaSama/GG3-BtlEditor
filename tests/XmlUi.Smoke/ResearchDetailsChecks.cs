@@ -76,10 +76,17 @@ internal static class ResearchDetailsChecks
             string output=Path.Combine(root,"artifacts/xml-ui");Directory.CreateDirectory(output); image.Save(Path.Combine(output,"research-details.png"));
         }
         // A filtered row uses its original vector index, including signed -1 cell values.
-        var outside=All(view).OfType<CollapsibleGroup>().Single(c=>c.Title=="地图外部队 / 增援部队");
+        using var rosterForm = new Form { ShowInTaskbar = false, Opacity = 0, StartPosition = FormStartPosition.Manual,
+            Location = new Point(-32000,-32000), Size = form.Size, AutoScroll = true };
+        LayoutPageControl roster = null;
+        roster = new LayoutPageControl(layout.Tabs.Single(t => t.Id == "roster").Page, host, () => roster.Reload(doc));
+        rosterForm.Controls.Add(roster); rosterForm.Show(); roster.Reload(doc);
+        Named<CollapsibleGroup>(roster, "roster/unit_details").SetCollapsed(false);
+        var outside=All(roster).OfType<CollapsibleGroup>().Single(c=>c.Title=="地图外部队 / 增援部队");
         var list=All(outside).OfType<ListView>().Single(); Check(list.Items.Count==1,"signed off-map unit appears in list");
         list.Items[0].Selected=true; Application.DoEvents();
-        Apply("/6/0[1]/1","9");
+        Named<TextBox>(roster,"detail.value/6/0[1]/1").Text="9";
+        Named<Button>(roster,"detail.apply/6/0[1]/1").PerformClick(); Application.DoEvents();
         Check(Convert.ToInt32(((BtlScalar)((BtlTable)units.V[1]).F[1]).V)==9,"advanced fields follow off-map row selection");
         Check(Convert.ToInt32(((BtlScalar)unit.F[1]).V)==7,"off-map detail edit preserves map unit");
         view.SetCell(1); view.SetCell(0);

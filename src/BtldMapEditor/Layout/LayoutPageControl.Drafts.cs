@@ -98,13 +98,31 @@ public partial class LayoutPageControl
     }
 
     public void DiscardPendingChanges()
+        => DiscardInputs(DraftSections.SelectMany(s => s.EditorRows.Select(r => r.Editor)).Concat(_detailDrafts.Keys));
+
+    static bool CellSection(LayoutSection section) => !string.IsNullOrEmpty(section.Resolve)
+        || section.Filter == "cell" || (section.Bind?.Contains("{cell}") ?? false);
+
+    public void DiscardCellInputs()
+    {
+        var forms = DraftSections.Where(s => CellSection(s.Section)).SelectMany(s => s.EditorRows.Select(r => r.Editor));
+        var panels = _details.Where(d => CellSection(d.Section)
+            || _lists.Any(l => l.Section.Filter == "cell" && l.Section.Bind == d.Section.Selection)).ToArray();
+        DiscardInputs(forms.Concat(_detailDrafts.Keys.Where(e => panels.Any(d => d.Panel.Contains(e)))));
+    }
+
+    internal void LeaveCellDrafts(int next)
+    {
+        if (_cell != next && HasPendingChanges) DiscardCellInputs();
+    }
+
+    void DiscardInputs(IEnumerable<Control> controls)
     {
         bool loading = _loading;
         _loading = true;
         try
         {
-            foreach (var editor in DraftSections.SelectMany(section => section.EditorRows.Select(row => row.Editor))
-                .Concat(_detailDrafts.Keys).Distinct())
+            foreach (var editor in controls.Distinct())
             {
                 if (editor.IsDisposed || !_displayed.TryGetValue(editor, out var shown)) continue;
                 if (editor is ComboBox combo && shown.SelectedIndex is int selected) combo.SelectedIndex = selected;

@@ -91,10 +91,9 @@ public partial class MainEditorForm
         if (!HasDoc) return;
         RefreshRegistryViewIfVisible();
         mapCanvas.ReloadCells(Doc);
-        if (_selectedCellIdx >= mapCanvas.Cells.Count) _selectedCellIdx = -1;
+        if (CursorCell >= mapCanvas.Cells.Count) mapCanvas.SelectedCellIndex = -1;
         if (refreshPages) RefreshEditorPages();
         else foreach (var id in _editorPages.Keys) _staleEditorPages.Add(id);
-        RefreshSelectedTerrainUi();
         UpdateDocumentCaption();
     }
 }

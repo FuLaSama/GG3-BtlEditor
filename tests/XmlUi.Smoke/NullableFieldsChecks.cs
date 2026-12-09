@@ -143,7 +143,7 @@ internal static class NullableFieldsChecks
 
         var events = FrontEdit.EnsureVec(FrontEdit.EnsureTable(doc.Root, 5), 0, "table"); var ev = BtlFrontJson.NewTable();
         FrontEdit.SetScalar(ev, 0, "u16", (ushort)0); var fort = FrontEdit.EnsureTable(ev, 4); FrontEdit.SetScalar(fort, 0, "u8", (byte)2); events.V.Add(ev);
-        var site = View("site"); site.SetCell(0); var fortGroup = Group(site, "军事工事配置");
+        var site = View("fort"); site.SetCell(0); var fortGroup = Group(site, "军事工事配置");
         before = BtlFrontJson.Serialize(doc); Save(fortGroup); Check(before == BtlFrontJson.Serialize(doc), "unchanged fort save retains blanks");
         Named<NullableNumericUpDown>(fortGroup, "fort_type_id").Text = "3"; Save(fortGroup);
         Check(!ev.F.ContainsKey(1) && !fort.F.ContainsKey(3), "fort sibling edit retains absent scalars");

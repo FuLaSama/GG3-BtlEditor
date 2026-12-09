@@ -39,7 +39,7 @@ public class LayoutLoaderTests
         string root = RepoRoot();
         var result = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
         Assert.True(result.Ok, string.Join("\n", result.Errors));
-        var unit = result.Bundle.Tabs.Find(t => t.Id == "unit").Page.Sections[0];
+        var unit = result.Bundle.Tabs.Find(t => t.Id == "unit").Page.Sections.Single(s => s.Kind == "form" && s.Resolve == "unit");
         Assert.Equal(4, unit.Groups.Count);
         Assert.Equal("基础部队信息", unit.Groups[0].Title);
         Assert.Equal("部队AI行为", unit.Groups[1].Title);
@@ -53,8 +53,9 @@ public class LayoutLoaderTests
         var site = result.Bundle.Tabs.Find(t => t.Id == "site").Page;
         Assert.Equal("建筑配置", site.Sections[0].Title);
         Assert.Contains(site.Sections[0].Fields, f => f.Id == "amount" && f.When == "capture_reward");
-        Assert.Equal("军事工事配置", site.Sections[1].Title);
-        Assert.Contains(site.Sections[1].Fields, f => f.Id == "fort_type_id" && f.Lookup == "fort");
+        var fort = result.Bundle.Tabs.Single(t => t.Id == "fort").Page.Sections[0];
+        Assert.Equal("军事工事配置", fort.Title);
+        Assert.Contains(fort.Fields, f => f.Id == "fort_type_id" && f.Lookup == "fort");
     }
 
     [Fact]

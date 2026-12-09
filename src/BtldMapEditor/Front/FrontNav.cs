@@ -149,6 +149,14 @@ namespace BtldMapEditor.Front
         public static ushort AgentU16(BtlTable agent, int member) =>
             MemberU16(ChildStruct(agent, 0), member);
 
+        public static int? DeployedCell(BtlTable agent)
+        {
+            var info = ChildStruct(agent, 0);
+            if (!MemberExists(info, 0)) return null;
+            long cell = MemberI64(info, 0);
+            return cell is >= 0 and < ushort.MaxValue ? (int)cell : null;
+        }
+
         public static ushort? AgentU16N(BtlTable agent, int member)
         {
             var st = ChildStruct(agent, 0);
@@ -348,8 +356,7 @@ namespace BtldMapEditor.Front
             var agentsByCell = new Dictionary<int, BtlTable>();
             foreach (var a in agents)
             {
-                int idx = (int)AgentU16(a, 0);
-                agentsByCell[idx] = a;
+                if (DeployedCell(a) is int idx) agentsByCell[idx] = a;
             }
 
             var bldgByCell = new Dictionary<int, BtlTable>();

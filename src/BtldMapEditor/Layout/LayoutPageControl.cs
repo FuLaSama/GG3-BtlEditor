@@ -76,10 +76,20 @@ namespace BtldMapEditor
         }
 
         public void SetCell(int? cell, bool refresh = true)
+            => BindCell(cell, refresh, mapCursor: false);
+
+        public void FollowMapCursor(int? cell, bool refresh = true)
+            => BindCell(cell, refresh, mapCursor: true);
+
+        void BindCell(int? cell, bool refresh, bool mapCursor)
         {
             int? next = cell >= 0 ? cell : null;
             if (refresh && _cell == next) return;
-            if (_cell != next && !ResolvePendingChanges("是否切换到另一个地图格子？")) return;
+            if (_cell != next)
+            {
+                if (mapCursor) DiscardCellInputs();
+                else if (!ResolvePendingChanges("是否切换到另一个地图格子？")) return;
+            }
             using var update=BeginUiUpdate();
             if(_cell!=next)
             {
@@ -93,6 +103,7 @@ namespace BtldMapEditor
             if (refresh && _host.Document != null)
             {
                 using var read = _host.BeginRead();
+                foreach (var list in _lists.Where(l => l.Section.Filter == "cell")) FillList(list);
                 RefreshResolved(selectionOnly:true);
                 RefreshDetails(selectionOnly:true);
             }
@@ -109,6 +120,7 @@ namespace BtldMapEditor
             }
             var stack = NewStack();
             Controls.Add(stack);
+            BuildCellRecordSelector(stack);
             foreach (var section in _page.Sections)
             {
                 var content=section.Kind switch
@@ -154,7 +166,7 @@ namespace BtldMapEditor
                     var group=section.Groups[g];
                     StackAdd(stack,BuildGroup(group,holder,SectionKey(section)+"/"+(group.Id is {Length:>0} id ? id : g.ToString())));
                 }
-                var bar=CommandBar(holder,()=>_host.ResolveIndex(section.Resolve,_cell));
+                var bar=CommandBar(holder,()=>ResolveCellRow(section.Resolve));
                 if(bar!=null) StackAdd(stack,bar);
                 body = stack;
             }
@@ -171,7 +183,7 @@ namespace BtldMapEditor
                     foreach (var field in section.Fields)
                         PlaceRow(table, new LayoutRow { Label = field.Label, Fields = { field } }, holder);
                 }
-                var bar = CommandBar(holder, () => _host.ResolveIndex(section.Resolve, _cell));
+                var bar = CommandBar(holder, () => ResolveCellRow(section.Resolve));
                 if (bar != null) AddSpan(table, bar);
                 body = Group(section.Title, table);
             }
@@ -384,7 +396,7 @@ namespace BtldMapEditor
                 UpdateState();
             }
             if (field.Enabled && !field.ReadOnly && !string.IsNullOrEmpty(field.Action))
-                HookCommit(editor, () => CommitForm(form));
+                HookCommit(editor, () => CommitForm(form), onLeave: !CellSection(holder.Section));
         }
 
         void CommitForm(FormRow form)
@@ -397,7 +409,7 @@ namespace BtldMapEditor
             try
             {
                 if (!string.IsNullOrEmpty(form.Holder.Section.Resolve)
-                    && _host.ResolveIndex(form.Holder.Section.Resolve, _cell) == null) return;
+                    && ResolveCellRow(form.Holder.Section.Resolve) == null) return;
                 _host.Run(form.Field.Action, new ScriptArgs { Value = value, CellIndex = _cell });
                 form.Shown = value;
                 AcceptDraft(form.Editor);
@@ -489,9 +501,12 @@ namespace BtldMapEditor
             {
                 if(list.Section.Filter=="offmap")
                 {
-                    int cell=Convert.ToInt32(_host.ReadBind(list.Section.Bind,"/0.0",i,null,"number",null,null));
-                    if(cell>=0 && cell<total)continue;
+                    var value = _host.ReadBind(list.Section.Bind,"/0.0",i,null,"number",null,null);
+                    int cell = value == null ? -1 : Convert.ToInt32(value);
+                    if (cell >= 0 && cell < total && cell != ushort.MaxValue) continue;
                 }
+                if(list.Section.Filter=="cell" && (_cell==null || Convert.ToInt32(
+                    _host.ReadBind(list.Section.Bind,"/0",i,null,"number",null,null))!=_cell))continue;
                 rows.Add(i);
             }
             bool virtualMode=rows.Count>256;
@@ -604,15 +619,17 @@ namespace BtldMapEditor
             using var read=_host.BeginRead();bool previous=_loading;_loading=true;
             try
             {
+                RefreshCellRecordSelector();
                 foreach(var holder in _bound)
                 {
-                    int? index=_host.ResolveIndex(holder.Section.Resolve,_cell);
+                    int? index=ResolveCellRow(holder.Section.Resolve);
                     holder.ShownIndex = index;
                     bool cellBound=!string.IsNullOrEmpty(holder.Section.Resolve) || (holder.Section.Bind?.Contains("{cell}")??false);
                     foreach(var form in holder.EditorRows)
                     {
                         var field=form.Field;
-                        if(selectionOnly && !cellBound && string.IsNullOrEmpty(field.Action) && !(field.Bind?.Contains("{cell}")??false))continue;
+                        if (selectionOnly && !cellBound && !(field.Bind?.Contains("{cell}") ?? false)
+                            && (string.IsNullOrEmpty(field.Action) || IsDraft(form.Editor))) continue;
                         object value=ReadField(holder.Section,field,index);
                         WriteField(holder,field,form.Editor,value,index);form.Shown=ReadEditor(form.Editor);
                         RefreshName(holder,field);
@@ -806,15 +823,18 @@ namespace BtldMapEditor
             return box;
         }
 
-        static void HookCommit(Control editor, Action commit)
+        static void HookCommit(Control editor, Action commit, bool onLeave = true)
         {
             if (editor is CheckBox check)
                 check.CheckStateChanged += (s, e) => commit();
             if (editor is TextBox text && editor is not NullableNumericUpDown)
-                text.Leave += (s, e) => commit();
+            {
+                if (onLeave) text.Leave += (s, e) => commit();
+                else text.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; commit(); } };
+            }
             if (editor is NullableNumericUpDown box)
             {
-                box.Leave += (s, e) => commit();
+                if (onLeave) box.Leave += (s, e) => commit();
                 box.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Enter)

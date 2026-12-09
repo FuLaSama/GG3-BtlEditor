@@ -20,6 +20,7 @@ internal static class MapTransactionChecks
         var session = FrontSession.NewMap(3, 1, 0, 0, 3, 1, 20, 1);
         var doc = session.Document;
         FrontNav.Tiles(doc).V[0] = (ushort)(2048 | 512 | 3);
+        FrontNav.Tiles(doc).V[2] = (ushort)((31 << 3) | 1);
         FrontNav.Attrs(doc).V.Add(FrontNav.NewAttr(60, 250, 100, -100));
         FrontNav.Attrs(doc).V.Add(FrontNav.NewAttr(99, 7, -8, 6)); // 投影外属性尾部
         foreach (ushort cell in new ushort[] { 0, 0, 65535 })
@@ -34,7 +35,8 @@ internal static class MapTransactionChecks
 
         // 原生随机操作必须立即写文档，不重建重叠/离图实体及属性尾部。
         var before = BtlFrontJson.CloneDocument(doc);
-        Call(form, "PerformGlobalRandomOffsetAction");
+        var terrainButtons = Program.Descendants(tabs.SelectedTab).OfType<Button>();
+        terrainButtons.Single(b => b.Text == "全局随机偏移").PerformClick();
         var edited = BtlFrontJson.CloneDocument(doc);
         var expected = BtlFrontJson.CloneDocument(before);
         var expectedAttr = (BtlStruct)FrontNav.Attrs(expected).V[0];
@@ -47,7 +49,7 @@ internal static class MapTransactionChecks
         Call(form, "PerformRedoAction"); Check(BtlFrontJson.ContentEquals(edited, doc), "native redo");
 
         before = BtlFrontJson.CloneDocument(doc);
-        Call(form, "PerformGlobalRandomVariantAction");
+        terrainButtons.Single(b => b.Text == "全局随机变种").PerformClick();
         expected = BtlFrontJson.CloneDocument(before);
         for (int i = 0; i < 3; i++)
         {
@@ -58,9 +60,14 @@ internal static class MapTransactionChecks
         }
         ((BtlStruct)FrontNav.Attrs(expected).V[0]).V[1] = ((BtlStruct)FrontNav.Attrs(doc).V[0]).V[1];
         Check(BtlFrontJson.ContentEquals(expected, doc), "variant preserves extra attrs and overlapping entities");
+        Check((FrontNav.ToI64(FrontNav.Tiles(doc).V[2]) & 0xF8) != (31 << 3), "global variant reaches the last cell");
+        Call(form, "PerformUndoAction"); Check(BtlFrontJson.ContentEquals(before, doc), "one undo restores the global variant change");
+        Call(form, "PerformRedoAction"); Check(BtlFrontJson.ContentEquals(expected, doc), "redo restores the randomized variants");
 
         // 实际鼠标事件：第一次落笔就在组内，松手和失去捕获都关闭历史分组。
-        Set(form, "_copiedTerrain", (ushort?)5);
+        var ink = CellSample.Empty(doc.Context);
+        FrontEdit.SetAt(FrontNav.Tiles(ink.Data), 0, (ushort)5);
+        Set(form, "_sample", ink);
         canvas.BrushMode = true;
         Point PointOf(int index)
         {
@@ -79,7 +86,7 @@ internal static class MapTransactionChecks
         Call(canvas, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, p2.X, p2.Y, 0));
         Check(!doc.Editing.IsGroupingHistory && doc.Editing.HistoryCount == frames + 1, "mouse release records one frame");
         Call(form, "PerformUndoAction"); Check(BtlFrontJson.ContentEquals(before, doc), "one undo restores entire brush stroke");
-        Set(form, "_copiedTerrain", (ushort?)6);
+        FrontEdit.SetAt(FrontNav.Tiles(ink.Data), 0, (ushort)6);
         Call(canvas, "OnMouseDown", new MouseEventArgs(MouseButtons.Left, 1, p1.X, p1.Y, 0));
         canvas.Capture = false;
         Check(!doc.Editing.IsGroupingHistory, "capture loss completes gesture");

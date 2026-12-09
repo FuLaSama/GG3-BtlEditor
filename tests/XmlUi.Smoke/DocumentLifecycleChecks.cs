@@ -78,7 +78,8 @@ internal static class DocumentLifecycleChecks
         // 主窗口必须先处理控件草稿，再判断文档是否需要导出。
         var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
         var stage = pages["stage"];
-        Field<TabControl>(form, "tabControlRight").SelectedTab = (TabPage)stage.Parent;
+        Call(form, "ShowSettings");
+        Field<TabControl>(form, "_settingsTabs").SelectedTab = (TabPage)stage.Parent;
         host.Run("add_target", new ScriptArgs()); Call(form, "OnXmlCommitted"); Call(form, "MarkExported");
         All(stage).OfType<ListView>().First().Items[0].Selected = true;
         var rounds = All(stage).OfType<NullableNumericUpDown>().Single(n => n.Name == "objective_value");

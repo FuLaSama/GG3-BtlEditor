@@ -22,7 +22,7 @@ internal static class CollapsibleLayoutChecks
             Location=new Point(-32000,-32000),Size=new Size(540,900),AutoScroll=true};
         form.Show();
         foreach(var font in new[]{small,normal,large})
-        foreach(string id in new[]{"stage","unitGroups","unit"})
+        foreach(string id in new[]{"stage","unitGroups","unit","roster"})
         {
             float points=font.SizeInPoints;
             form.Font=font;

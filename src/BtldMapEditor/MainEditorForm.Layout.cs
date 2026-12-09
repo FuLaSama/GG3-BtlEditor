@@ -1,5 +1,6 @@
 using BtlCore.Front;
 using BtlCore.Scripting;
+using BtldMapEditor.Front;
 
 namespace BtldMapEditor
 {
@@ -10,23 +11,24 @@ namespace BtldMapEditor
         LayoutBundle _layoutBundle;
         readonly HashSet<string> _staleEditorPages = new(StringComparer.Ordinal);
         string ActivePageId => tabControlRight.SelectedTab?.Name;
-        LayoutPageControl TerrainPage => _editorPages.GetValueOrDefault("terrain");
         static readonly HashSet<string> NativeHandlers = new(StringComparer.Ordinal)
         {
             "clear_brush", "random_variant", "random_offset", "global_random_variant", "global_random_offset", "create_map",
-            "province_brush", "province_erase"
+            "province_brush", "province_erase", "open_roster"
         };
 
         // 先完整创建新布局，再替换；热加载失败时保留当前 XML 页面，不创建旧 UI。
         void InstallEditorLayout()
         {
             EndMapGesture();
+            if (_paletteWindow?.CommitSampleInputs() == false) return;
             if (!ResolvePendingDrafts("重新加载布局")) return;
             var result = LayoutLoader.Load(FindLayoutDir("EditorLayout"), FindLayoutDir("EditorLayout.user"));
             if (!result.Ok) { ShowLayoutErrors(result.Errors); return; }
             var host = new ScriptHost();
             var pages = new Dictionary<string, LayoutPageControl>(StringComparer.Ordinal);
             var tabs = new List<TabPage>();
+            var settings = new List<TabPage>();
             var errors = new List<string>();
             try
             {
@@ -54,19 +56,19 @@ namespace BtldMapEditor
                     pages.Add(tab.Id, view);
                     var page = new TabPage(tab.Title) { Name = tab.Id, AutoScroll = true, Padding = new Padding(6) };
                     page.Controls.Add(view);
-                    tabs.Add(page);
+                    (tab.Placement == "settings" ? settings : tabs).Add(page);
                 }
             }
             catch (Exception ex)
             {
-                foreach (var tab in tabs) tab.Dispose();
+                foreach (var tab in tabs.Concat(settings)) tab.Dispose();
                 errors.Add(ex.GetBaseException().Message);
                 ShowLayoutErrors(errors);
                 return;
             }
 
             string selected = ActivePageId;
-            ClearTerrainBrush();
+            CloseLayoutWindows();
             tabControlRight.SuspendLayout();
             var oldTabs = tabControlRight.TabPages.Cast<TabPage>().ToArray();
             tabControlRight.TabPages.Clear();
@@ -78,37 +80,18 @@ namespace BtldMapEditor
             foreach (var tab in oldTabs) tab.Dispose();
             tabControlRight.SelectedTab = tabs.Find(t => t.Name == selected) ?? tabs.FirstOrDefault();
             tabControlRight.ResumeLayout(true);
-            WireTerrainPalette();
+            if (pages.TryGetValue("terrain", out var terrain))
+            {
+                terrain.ActivePaletteTarget = _offsetLayer;
+                terrain.PaletteTargetChanged += SetTerrainLayer;
+                terrain.PaletteSelected += ChooseMaterial;
+                terrain.PaletteActivated += (item, layer) => ApplyTerrainMaterial(CursorCell, item, layer);
+                terrain.PaletteClearRequested += layer => ApplyTerrainMaterial(CursorCell, null, layer);
+                RefreshTerrainBrush();
+            }
+            InstallSettingsPages(settings);
             RebuildToolsMenu();
             RefreshEditorPages();
-            RefreshSelectedTerrainUi();
-        }
-
-        void WireTerrainPalette()
-        {
-            var terrain = TerrainPage;
-            if (terrain == null) return;
-            void SelectBrush(PaletteItem item, PaletteTarget target)
-            {
-                _terrainBrush = new PaletteDrag { Item = item, Target = target };
-                terrain.SetText("brush", "画笔：" + item.Label + " → " + PaletteTargetName(target));
-            }
-            terrain.PaletteSelected += SelectBrush;
-            terrain.PaletteActivated += (item, target) =>
-            {
-                SelectBrush(item, target);
-                if (_selectedCellIdx >= 0) ApplyPaletteToCell(_selectedCellIdx, item, target);
-            };
-            terrain.PaletteClearRequested += target =>
-            {
-                if (_selectedCellIdx >= 0) ClearPaletteLayer(_selectedCellIdx, target);
-            };
-            terrain.PaletteTargetChanged += target =>
-            {
-                if (_terrainBrush != null && _terrainBrush.Target != PaletteTarget.Climate && target != PaletteTarget.Climate)
-                    SelectBrush(_terrainBrush.Item, target);
-                RefreshSelectedTerrainUi();
-            };
         }
 
         void RefreshEditorPages()
@@ -121,16 +104,23 @@ namespace BtldMapEditor
 
         void RefreshActiveEditorPage()
         {
-            mapCanvas.ShowProvinces = ActivePageId == "strategy";
-            if (!mapCanvas.ShowProvinces) ResetProvinceBrush();
-            if (!HasDoc || ActivePageId == null || !_editorPages.TryGetValue(ActivePageId, out var page)) return;
-            if (_staleEditorPages.Remove(ActivePageId))
+            mapCanvas.ShowProvinces = ActivePageId == "territory" || chkBrushMode.Checked && (_brushParts & CellParts.Province) != 0
+                || _settingsWindow?.Visible == true && _settingsTabs.SelectedTab?.Name == "strategy";
+            RefreshPage(ActivePageId);
+            if (_settingsWindow?.Visible == true) RefreshPage(_settingsTabs.SelectedTab?.Name);
+        }
+
+        void RefreshPage(string id)
+        {
+            if (!HasDoc || id == null || !_editorPages.TryGetValue(id, out var page)) return;
+            if (_staleEditorPages.Remove(id))
             {
-                page.SetCell(_selectedCellIdx, refresh: false);
+                page.FollowMapCursor(CursorCell, refresh: page.HasPendingChanges);
                 page.Reload(Doc);
             }
-            else page.SetCell(_selectedCellIdx);
-            RefreshSelectedTerrainUi();
+            else page.FollowMapCursor(CursorCell);
+            if (id == "terrain")
+                page.HighlightPalettes(CursorCell >= 0 && CursorCell < mapCanvas.Cells.Count ? mapCanvas.Cells[CursorCell] : null);
         }
 
         void OnXmlCommitted()
@@ -165,7 +155,17 @@ namespace BtldMapEditor
             {
                 case "province_brush": SelectProvinceBrush(args.Index); break;
                 case "province_erase": SelectProvinceBrush(null, erase: true); break;
-                case "clear_brush": ClearTerrainBrush(); break;
+                case "open_roster": OpenRoster(); break;
+                case "clear_brush":
+                    EndMapGesture();
+                    chkBrushMode.Checked = false;
+                    if (_editorPages.TryGetValue("terrain", out var terrain))
+                    {
+                        terrain.ClearPaletteSelection();
+                        if (_sample != null) terrain.SetText("brush", "画笔已取消。按 B 可继续使用调色板中的样本。");
+                    }
+                    statusLabel.Text = "画笔已关闭";
+                    break;
                 case "random_variant": PerformRandomVariantAction(); break;
                 case "random_offset": PerformRandomOffsetAction(); break;
                 case "global_random_variant": PerformGlobalRandomVariantAction(); break;
