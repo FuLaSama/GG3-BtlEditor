@@ -42,6 +42,7 @@ _*.btlfront.json
 *_decompiled*.json
 
 # 工具跑出来的临时输出
+/src/LayerMap/sample/__pycache__/
 tests/Smoke/_*.json
 tests/Smoke/_*.csx
 tests/Smoke/*.btlfront.json

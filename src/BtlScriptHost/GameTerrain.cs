@@ -44,7 +44,8 @@ public sealed partial class ScriptHost
         int width = Convert.ToInt32(NsPath.Get(Document, "/1/0.0") ?? 0);
         int height = Convert.ToInt32(NsPath.Get(Document, "/1/0.1") ?? 0);
         long total = (long)width * height;
-        if (total <= 0 || total > 1_000_000 || index < 0 || index >= total)
+        long limit = Document.Context.WideProvinceIndices ? Array.MaxLength : 1_000_000;
+        if (total <= 0 || total > limit || index < 0 || index >= total)
             throw new FrontEditException("格子不在可编辑的地图范围内");
         return index;
     }

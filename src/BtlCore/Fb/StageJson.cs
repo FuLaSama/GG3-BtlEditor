@@ -49,6 +49,12 @@ namespace BtlCore.Fb
             if (string.Equals(format, "btlfront", StringComparison.OrdinalIgnoreCase))
                 return UnpackBehaviorTrees(BtlFrontJson.Parse(json, context));
 
+            if (obj["editor_map_format"]?.GetValue<string>() == WideMapBtl.Identifier)
+            {
+                context = context.WithWideProvinceIndices();
+                obj.Remove("editor_map_format");
+            }
+            else context = context.NativeMapContext ?? context;
             schema = context.Schema;
             if (schema == null)
                 throw new InvalidDataException("打开 JSON 需要 battle.fbs");
@@ -71,6 +77,7 @@ namespace BtlCore.Fb
             schema ??= doc.Context.Schema;
             if (schema == null) throw new ArgumentNullException(nameof(schema));
             var root = WriteTable(doc.Root, schema.RootType, schema, named);
+            if (doc.Context.WideProvinceIndices) root["editor_map_format"] = WideMapBtl.Identifier;
             return root.ToJsonString(JsonOpts);
         }
 

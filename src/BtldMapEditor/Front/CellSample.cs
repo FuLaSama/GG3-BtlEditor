@@ -106,8 +106,9 @@ public sealed class CellSample
         Data.Editing.Execute(() =>
         {
             var state = FrontEdit.EnsureTable(Data.Root, 5);
-            FrontEdit.Fill(FrontEdit.EnsureVec(state, 2, "i16"), [checked((short)anchor)]);
-            FrontEdit.Fill(FrontEdit.EnsureVec(state, 3, "i16"), label ? [(short)0] : []);
+            var map = new StrategicMap(Data);
+            FrontEdit.Fill(FrontEdit.EnsureVec(state, 2, map.IndexType), [map.IndexValue(anchor)]);
+            FrontEdit.Fill(FrontEdit.EnsureVec(state, 3, map.IndexType), label ? [map.IndexValue(0)] : []);
         });
     }
 
@@ -289,17 +290,17 @@ public sealed class CellSample
 
     static void CopyProvince(BtlFrontDocument src, int from, BtlFrontDocument dst, int to, bool capture)
     {
+        var strategy = new StrategicMap(dst);
         var territory = Vec(src, 5, 2);
         int anchor = from < (territory?.V.Count ?? 0) ? Convert.ToInt32(territory.V[from]) : -1;
         var labels = Values(Vec(src, 5, 3)).Where(v => FrontNav.ToI64(v) == from)
-            .Select(_ => (object)checked((short)to)).ToList();
+            .Select(_ => strategy.IndexValue(to)).ToList();
         if (capture)
         {
-            if (territory != null) Ensure(dst, 5, 2, "i16").V.Add((short)anchor);
+            if (territory != null) Ensure(dst, 5, 2, strategy.IndexType).V.Add(strategy.IndexValue(anchor));
         }
         else
         {
-            var strategy = new StrategicMap(dst);
             if (!strategy.Enabled)
             {
                 if (anchor >= 0 || labels.Count > 0) throw new FrontEditException("这张地图尚未启用省份。");
@@ -308,10 +309,10 @@ public sealed class CellSample
             if (anchor >= 0 && !Rows(Vec(dst, 5, 6), anchor).Any()) throw new FrontEditException($"目标地图没有锚点为 {anchor} 的省份。");
             if (labels.Count > 0 && anchor < 0) throw new FrontEditException("样本的集团军名牌需要所属省份。");
             var grid = Vec(dst, 5, 2);
-            if (grid != null && to < grid.V.Count) FrontEdit.SetAt(grid, to, (short)anchor);
+            if (grid != null && to < grid.V.Count) FrontEdit.SetAt(grid, to, strategy.IndexValue(anchor));
             else if (anchor >= 0) throw new FrontEditException("目标地图缺少此格的省份归属记录。");
         }
-        Replace(dst, 5, 3, "i16", v => FrontNav.ToI64(v) == to, labels);
+        Replace(dst, 5, 3, strategy.IndexType, v => FrontNav.ToI64(v) == to, labels);
     }
 
     static (int Word, int Offset) TerrainSlot(BtlFrontDocument doc, int index)

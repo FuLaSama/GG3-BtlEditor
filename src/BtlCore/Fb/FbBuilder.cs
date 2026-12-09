@@ -243,9 +243,12 @@ namespace BtlCore.Fb
         }
 
         /// <summary>文件最前面写 root 的 uoffset，并按整文件最大对齐补齐。</summary>
-        public void Finish(int rootTable)
+        public void Finish(int rootTable, bool wideMap = false)
         {
-            Prep(_minAlign, 4);
+            Prep(_minAlign, wideMap ? 8 : 4);
+            if (wideMap)
+                for (int i = WideMapBtl.Identifier.Length - 1; i >= 0; i--)
+                    PutByte((byte)WideMapBtl.Identifier[i]);
             AddOffset(rootTable);
         }
     }

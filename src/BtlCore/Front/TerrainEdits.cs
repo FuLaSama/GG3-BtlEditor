@@ -98,16 +98,23 @@ namespace BtlCore.Front
             }
         }
 
+        public static bool CanResize(BtlFrontDocument doc, int width, int height)
+        {
+            int max = doc?.Context.WideProvinceIndices == true ? ushort.MaxValue : 500;
+            return width > 0 && height > 0 && width <= max && height <= max && (long)width * height <= Array.MaxLength;
+        }
+
         /// <summary>按坐标搬运地形，并保留完整属性及未关联尾部；实体重映射规则由调用方处理。</summary>
         public static void Resize(BtlFrontDocument doc, int left, int up, int width, int height)
         {
-            if (width is < 1 or > 500 || height is < 1 or > 500)
-                throw new FrontEditException("地图宽高必须在 1 到 500 之间。");
+            if (!CanResize(doc, width, height))
+                throw new FrontEditException("地图宽高超出当前文档可保存的范围。");
             if (doc?.Root?.F.GetValueOrDefault(1) is not BtlTable map
                 || map.F.GetValueOrDefault(0) is not BtlStruct size)
                 throw new FrontEditException("地图缺少尺寸结构。");
             int oldWidth = U16(size, 0), oldHeight = U16(size, 1);
-            if (oldWidth <= 0 || oldHeight <= 0 || (long)oldWidth * oldHeight > 1_000_000)
+            bool draft = doc.Context.WideProvinceIndices;
+            if (oldWidth <= 0 || oldHeight <= 0 || (long)oldWidth * oldHeight > (draft ? Array.MaxLength : 1_000_000))
                 throw new FrontEditException("原地图尺寸无效或超过预算。");
             if (size.Layout.Count == 0 && size.V.Count > 6)
                 throw new FrontEditException("地图尺寸结构包含类型未知的额外成员。");
@@ -121,16 +128,35 @@ namespace BtlCore.Front
                 for (int x = 0; x < width; x++)
                 {
                     long oldX = (long)x - left, oldY = (long)y - up;
+                    if (draft) oldY -= BattleHexGrid.ResizeRowShift((int)oldX, left);
                     resized.Add(oldX >= 0 && oldX < oldWidth && oldY >= 0 && oldY < oldHeight
                         ? cells[(int)oldY * oldWidth + (int)oldX] : new Cell());
                 }
             size = FrontEdit.EnsureStruct(map, 0, new[] { "u16", "u16", "u16", "u16", "u16", "u16" });
             FrontEdit.SetMember(size, 0, (ushort)width);
             FrontEdit.SetMember(size, 1, (ushort)height);
-            FrontEdit.SetMember(size, 4, (ushort)Math.Min(U16(size, 4), Math.Max(0, width - U16(size, 2))));
-            FrontEdit.SetMember(size, 5, (ushort)Math.Min(U16(size, 5), Math.Max(0, height - U16(size, 3))));
+            if (draft)
+            {
+                // Intersect the translated playable rectangle with the new bounds.
+                MovePlayableRange(size, 2, 4, left, width);
+                MovePlayableRange(size, 3, 5, up, height);
+            }
+            else
+            {
+                FrontEdit.SetMember(size, 4, (ushort)Math.Min(U16(size, 4), Math.Max(0, width - U16(size, 2))));
+                FrontEdit.SetMember(size, 5, (ushort)Math.Min(U16(size, 5), Math.Max(0, height - U16(size, 3))));
+            }
             Store(doc, resized);
             ((BtlVector)map.F[3]).V.AddRange(extras);
+        }
+
+        static void MovePlayableRange(BtlStruct bounds, int startField, int lengthField, int delta, int limit)
+        {
+            long start = (long)U16(bounds, startField) + delta;
+            long end = Math.Clamp(start + U16(bounds, lengthField), 0, limit);
+            start = Math.Clamp(start, 0, limit);
+            FrontEdit.SetMember(bounds, startField, (ushort)start);
+            FrontEdit.SetMember(bounds, lengthField, (ushort)(end - start));
         }
 
         public static bool HasContent(Cell cell, string layer)

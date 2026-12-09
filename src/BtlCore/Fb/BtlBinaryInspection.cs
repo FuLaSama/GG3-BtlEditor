@@ -63,7 +63,7 @@ public sealed class BtlBinaryInspection
     public BtlBinaryInspection(byte[] bytes, FbsSchema schema = null)
     {
         _bytes = (byte[])(bytes ?? Array.Empty<byte>()).Clone();
-        Schema = schema;
+        Schema = schema = WideMapBtl.SchemaFor(_bytes, schema);
         Sha256 = Convert.ToHexString(SHA256.HashData(_bytes));
         if (schema != null)
         {
@@ -270,7 +270,8 @@ public sealed class BtlBinaryInspection
         int stride = FbsSchema.ScalarByteSize(scalar);
         if (Schema.IsStruct(elem)) stride = Layout(elem, new HashSet<string>()).Size;
         if (stride == 0) stride = 4;
-        if (count > MaxVectorCount) return Invalid(path, name, pos, 4, $"向量元素数 {count} 超过查看预算 {MaxVectorCount}");
+        if (count > MaxVectorCount && !(WideMapBtl.HasIdentifier(_bytes) && WideMapBtl.MapVectorStride(path) > 0))
+            return Invalid(path, name, pos, 4, $"向量元素数 {count} 超过查看预算 {MaxVectorCount}");
         long length = 4 + (long)count * stride;
         if (!Range(pos, length)) return Invalid(path, name, pos, 4, $"向量声明 {count} 个元素，但内容越界／截断");
         var node = Node(path, name, "vector", "vector<" + elem + ">", pos, (int)length);

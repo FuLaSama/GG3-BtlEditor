@@ -200,7 +200,7 @@ internal sealed class CellPaletteForm : Form
         var data = _sample.Data;
         var strategy = new StrategicMap(data);
         var strip = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
-        var anchor = new NumericUpDown { Minimum = -1, Maximum = short.MaxValue, Value = strategy.At(0) };
+        var anchor = new NumericUpDown { Minimum = -1, Maximum = data.Context.WideProvinceIndices ? int.MaxValue : short.MaxValue, Value = strategy.At(0) };
         var label = new CheckBox { Text = "显示集团军名牌", AutoSize = true, Checked = strategy.HasLabel(0) };
         strip.Controls.AddRange([new Label { Text = "所属省份锚点", AutoSize = true }, anchor, label]);
         void Set() => _sample.SetProvince((int)anchor.Value, label.Checked);

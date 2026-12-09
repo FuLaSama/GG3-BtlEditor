@@ -118,6 +118,7 @@ public sealed partial class StrategicMap
             {
                 if (cell < 0 || cell >= oldWidth * oldHeight) return cell;
                 int x = cell % oldWidth + left, y = cell / oldWidth + top;
+                if (map.WideIndices) y += BattleHexGrid.ResizeRowShift(cell % oldWidth, left);
                 return x >= 0 && x < width && y >= 0 && y < height ? y * width + x : -1;
             }
             foreach (var (info, pose) in original.ToArray())

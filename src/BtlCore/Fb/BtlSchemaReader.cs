@@ -49,6 +49,7 @@ namespace BtlCore.Fb
                 return result;
             }
 
+            schema = WideMapBtl.SchemaFor(data, schema);
             var reader = new Reader(data, schema, result.Notes);
             int rootOff = reader.ReadI32(0);
             if (!reader.InRange(rootOff, 4))
@@ -67,6 +68,7 @@ namespace BtlCore.Fb
                 ["fbs"] = Path.GetFileName(schema.SourcePath),
                 ["root"] = rootNode
             };
+            if (WideMapBtl.HasIdentifier(data)) result.Document["editor_map_format"] = WideMapBtl.Identifier;
             return result;
         }
 
@@ -248,10 +250,12 @@ namespace BtlCore.Fb
                     Note($"{path}: 向量长度为负 ({count})");
                     count = 0;
                 }
-                if (count > MaxVectorElems)
+                int mapStride = WideMapBtl.HasIdentifier(_d) ? WideMapBtl.MapVectorStride(path) : 0;
+                int limit = mapStride > 0 ? (_d.Length - vecPos - 4) / mapStride : MaxVectorElems;
+                if (count > limit)
                 {
                     Note($"{path}: 向量过长 ({count})，截断");
-                    count = MaxVectorElems;
+                    count = limit;
                 }
 
                 int data = vecPos + 4;

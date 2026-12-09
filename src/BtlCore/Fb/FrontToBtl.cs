@@ -49,7 +49,7 @@ namespace BtlCore.Fb
             {
                 if (doc.HasUnresolvedData)
                     throw new InvalidDataException("文档包含未解析的源数据，不能重建导出。");
-                var w = new Writer(result.Issues, doc.Context);
+                var w = new Writer(result.Issues, doc.Context, doc.Context.WideProvinceIndices && WideMapBtl.Needed(doc.Root));
                 result.Bytes = w.Build(doc.Root);
             }
             catch (Exception ex)
@@ -84,13 +84,14 @@ namespace BtlCore.Fb
             readonly List<ConvertIssue> _issues;
 
             readonly SchemaContext _context;
-            public Writer(List<ConvertIssue> issues, SchemaContext context)
-            { _issues = issues; _context = context; }
+            readonly bool _wideMap;
+            public Writer(List<ConvertIssue> issues, SchemaContext context, bool wideMap)
+            { _issues = issues; _context = context; _wideMap = wideMap; }
 
             public byte[] Build(BtlTable root)
             {
                 int off = WriteTable(root, _context.RootType, "/");
-                _b.Finish(off);
+                _b.Finish(off, _wideMap);
                 return _b.SizedByteArray();
             }
 
@@ -184,7 +185,9 @@ namespace BtlCore.Fb
                     if (node is BtlScalar sc)
                     {
                         string t = sc.T ?? hint?.ScalarT ?? "u16";
-                        PutScalar(t, sc.V, fp);
+                        if (_context.WideProvinceIndices && WideMapBtl.IsProvinceIndex(context, fid))
+                            PutProvinceIndex(sc.V, fp);
+                        else PutScalar(t, sc.V, fp);
                         _b.Slot(fid);
                         continue;
                     }
@@ -272,6 +275,13 @@ namespace BtlCore.Fb
             /// </summary>
             int WriteVector(BtlVector vec, FieldHint hint, string parentCtx, int fieldId, string path)
             {
+                if (_context.WideProvinceIndices && WideMapBtl.IsProvinceIndex(parentCtx, fieldId))
+                {
+                    int width = _wideMap ? 4 : 2;
+                    _b.StartVector(width, vec.V.Count, width);
+                    for (int i = vec.V.Count - 1; i >= 0; i--) PutProvinceIndex(vec.V[i], path);
+                    return _b.EndVector();
+                }
                 string elem = vec.Elem ?? hint?.VectorElem ?? "u8";
 
                 if (PackedJsonStream.ShouldEncode(vec, out byte[] packed))
@@ -389,6 +399,18 @@ namespace BtlCore.Fb
                 {
                     object v = i < st.V.Count ? st.V[i] : 0;
                     PutScalarRaw(members[i].T, v, path);
+                }
+            }
+
+            void PutProvinceIndex(object value, string path)
+            {
+                if (_wideMap) _b.AddInt(Convert.ToInt32(value));
+                else
+                {
+                    int index = Convert.ToInt32(value);
+                    if (index is < short.MinValue or > short.MaxValue)
+                        throw new InvalidDataException($"{path} 仍引用大图格号 {index}，无法写入原版省份字段。");
+                    _b.AddShort((short)index);
                 }
             }
 

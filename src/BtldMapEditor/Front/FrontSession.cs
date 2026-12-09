@@ -40,7 +40,7 @@ namespace BtldMapEditor.Front
             byte[] bytes = File.ReadAllBytes(path);
             var r = BtlToFront.FromBytes(bytes, context);
             long cells = (long)FrontNav.MapWidth(r.Document) * FrontNav.MapHeight(r.Document);
-            if (cells > 1_000_000)
+            if (cells > 1_000_000 && !r.Document.Context.WideProvinceIndices)
                 r.Issues.Add(new ConvertIssue { Severity = IssueSeverity.Error, Path = "/1/0", Message = "地图格子数超过编辑预算，只保留原文件查看" });
             return new FrontSession
             {

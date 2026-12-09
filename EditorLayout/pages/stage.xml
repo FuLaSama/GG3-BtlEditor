@@ -78,16 +78,16 @@
   <section title="地图尺寸与可游玩区域" kind="form">
     <field id="map_width" label="地图总宽度" type="u16" bind="/1/0.0" readonly="true" />
     <field id="map_height" label="地图总高度" type="u16" bind="/1/0.1" readonly="true" />
-    <field id="left_margin" label="左侧不可玩留白" type="u16" max="500" action="ui_left_margin" />
-    <field id="top_margin" label="顶部不可玩留白" type="u16" max="500" action="ui_top_margin" />
-    <field id="play_width" label="可游玩区域宽度" type="u16" max="500" action="ui_play_width" />
-    <field id="play_height" label="可游玩区域高度" type="u16" max="500" action="ui_play_height" />
+    <field id="left_margin" label="左侧不可玩留白" type="u16" max="65535" action="ui_left_margin" />
+    <field id="top_margin" label="顶部不可玩留白" type="u16" max="65535" action="ui_top_margin" />
+    <field id="play_width" label="可游玩区域宽度" type="u16" max="65535" action="ui_play_width" />
+    <field id="play_height" label="可游玩区域高度" type="u16" max="65535" action="ui_play_height" />
   </section>
-  <section title="扩展地图" kind="form">
-    <field id="left" label="向左扩展格数" type="u16" max="500" default="0" />
-    <field id="right" label="向右扩展格数" type="u16" max="500" default="0" />
-    <field id="up" label="向上扩展格数" type="u16" max="500" default="0" />
-    <field id="down" label="向下扩展格数" type="u16" max="500" default="0" />
+  <section title="扩展与裁切地图（负数裁切）" kind="form">
+    <field id="left" label="左边增减格数" type="i32" min="-65535" max="65535" default="0" />
+    <field id="right" label="右边增减格数" type="i32" min="-65535" max="65535" default="0" />
+    <field id="up" label="上边增减格数" type="i32" min="-65535" max="65535" default="0" />
+    <field id="down" label="下边增减格数" type="i32" min="-65535" max="65535" default="0" />
     <actions>
       <action id="resize" label="应用并重构地图尺寸" script="resize_map" />
     </actions>

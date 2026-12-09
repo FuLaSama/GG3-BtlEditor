@@ -9,6 +9,9 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
     int Number(string path) => Convert.ToInt32(NsPath.Get(doc, path));
     int Width => Number("/1/0.0");
     int Height => Number("/1/0.1");
+    bool WideIndices => doc.Context.WideProvinceIndices;
+    public string IndexType => WideIndices ? "i32" : "i16";
+    public object IndexValue(int cell) => WideIndices ? (object)cell : checked((short)cell);
     public bool Enabled => Convert.ToBoolean(NsPath.Get(doc, "/5/5"));
     public BtlVector Territory => Vector("/5/2");
     static int Key(BtlTable row, int slot = 0) => row.F.TryGetValue(slot, out var node)
@@ -26,7 +29,7 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
     }
     void CheckCell(int cell, bool signed)
     {
-        if (cell < 0 || cell >= Width * Height || (signed && cell > short.MaxValue))
+        if (cell < 0 || cell >= (long)Width * Height || (signed && !doc.Context.WideProvinceIndices && cell > short.MaxValue))
             throw new FrontEditException($"格号 {cell} 超出地图或字段可保存的范围。");
     }
     BtlVector EnsureVector(string path, string type)
@@ -40,10 +43,10 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         {
             int total = Width * Height;
             if (total <= 0) throw new FrontEditException("需要有效地图尺寸。");
-            var grid = EnsureVector("/5/2", "i16");
-            if (grid.V.Count == 0) grid.V.AddRange(Enumerable.Repeat<object>((short)-1, total));
+            var grid = EnsureVector("/5/2", IndexType);
+            if (grid.V.Count == 0) grid.V.AddRange(Enumerable.Repeat(IndexValue(-1), total));
             if (grid.V.Count != total) throw new FrontEditException("已有省份划分的长度与地图尺寸不符。");
-            EnsureVector("/5/3", "i16");
+            EnsureVector("/5/3", IndexType);
             EnsureVector("/5/6", "table");
             EnsureVector("/6/3", "table");
         }
@@ -85,10 +88,11 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         if (anchor != -1) CheckAnchor(anchor);
         var grid = Territory;
         var pending = cells.ToHashSet();
+        object key = IndexValue(anchor);
         foreach (int cell in pending)
         {
             if (cell < 0 || cell >= grid.V.Count) throw new FrontEditException($"格号 {cell} 超出地图。");
-            FrontEdit.SetAt(grid, cell, (short)anchor);
+            FrontEdit.SetAt(grid, cell, key);
         }
         if (anchor == -1) Vector("/5/3")?.V.RemoveAll(v => pending.Contains(Convert.ToInt32(v)));
     }
@@ -99,8 +103,8 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         CheckCell(cell, true);
         if (on && At(cell) < 0) throw new FrontEditException("名牌格需要先划入一个省份。");
         if (on == HasLabel(cell)) return;
-        var labels = EnsureVector("/5/3", "i16");
-        if (on) labels.V.Add((short)cell);
+        var labels = EnsureVector("/5/3", IndexType);
+        if (on) labels.V.Add(IndexValue(cell));
         else labels.V.RemoveAll(v => Convert.ToInt32(v) == cell);
     }
     public void Add(int anchor)
@@ -108,17 +112,48 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         RequireEnabled();
         CheckCell(anchor, true);
         if (Unique("/5/6", anchor) != null) throw new FrontEditException($"格 {anchor} 已经是省份锚点。");
-        var row = BtlFrontJson.NewTable();
-        FrontEdit.SetScalar(row, 0, "i16", (short)anchor);
-        EnsureVector("/5/6", "table").V.Add(row);
+        EnsureVector("/5/6", "table").V.Add(AnchorRecord(anchor));
         if (Unique("/6/3", anchor) == null)
+            EnsureVector("/6/3", "table").V.Add(AnchorRecord(anchor, garrison: true));
+        FrontEdit.SetAt(Territory, anchor, IndexValue(anchor));
+    }
+
+    BtlTable AnchorRecord(int anchor, bool garrison = false)
+    {
+        var row = BtlFrontJson.NewTable();
+        FrontEdit.SetScalar(row, 0, IndexType, IndexValue(anchor));
+        if (garrison) FrontEdit.EnsureVec(row, 1, "u16");
+        return row;
+    }
+
+    /// <summary>从一整张按颜色分组的底图初始化空白省份划分。每个省的锚点必须是该省的一个地块。</summary>
+    public void InitializePartition(IReadOnlyDictionary<int, int[]> partition)
+    {
+        RequireEnabled();
+        var grid = Territory;
+        var provinces = Vector("/5/6");
+        var garrisons = Vector("/6/3");
+        if (provinces.V.Count != 0 || garrisons.V.Count != 0 || grid.V.Any(v => Convert.ToInt32(v) != -1))
+            throw new FrontEditException("只能在空白省份划分上导入完整地图。");
+        var assigned = new System.Collections.BitArray(grid.V.Count);
+        foreach (var (anchor, cells) in partition)
         {
-            var group = BtlFrontJson.NewTable();
-            FrontEdit.SetScalar(group, 0, "i16", (short)anchor);
-            FrontEdit.EnsureVec(group, 1, "u16");
-            EnsureVector("/6/3", "table").V.Add(group);
+            CheckCell(anchor, true);
+            if (!cells.Contains(anchor)) throw new FrontEditException($"锚点 {anchor} 不在本省内。");
+            foreach (int cell in cells)
+            {
+                if ((uint)cell >= assigned.Length || assigned[cell])
+                    throw new FrontEditException($"省份划分包含越界或重复的格号 {cell}。");
+                assigned[cell] = true;
+            }
         }
-        FrontEdit.SetAt(Territory, anchor, (short)anchor);
+        foreach (var (anchor, cells) in partition)
+        {
+            provinces.V.Add(AnchorRecord(anchor));
+            garrisons.V.Add(AnchorRecord(anchor, garrison: true));
+            object key = IndexValue(anchor);
+            foreach (int cell in cells) grid.V[cell] = key;
+        }
     }
     public void ChangeAnchor(int old, int next)
     {
@@ -130,12 +165,13 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
             throw new FrontEditException($"格 {next} 已被另一个省份或驻军使用。");
         var group = Unique("/6/3", old);
         var province = Unique("/5/6", old);
-        FrontEdit.SetScalar(province, 0, "i16", (short)next);
-        if (group != null) FrontEdit.SetScalar(group, 0, "i16", (short)next);
+        var newKey = IndexValue(next);
+        FrontEdit.SetScalar(province, 0, IndexType, newKey);
+        if (group != null) FrontEdit.SetScalar(group, 0, IndexType, newKey);
         var grid = Territory.V;
         for (int i = 0; i < grid.Count; i++)
-            if (Convert.ToInt32(grid[i]) == old) grid[i] = (short)next;
-        grid[next] = (short)next;
+            if (Convert.ToInt32(grid[i]) == old) grid[i] = newKey;
+        grid[next] = newKey;
     }
     public void Remove(int anchor)
     {
@@ -145,7 +181,7 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         Vector("/5/3")?.V.RemoveAll(v => At(Convert.ToInt32(v)) == anchor);
         var grid = Territory.V;
         for (int i = 0; i < grid.Count; i++)
-            if (Convert.ToInt32(grid[i]) == anchor) grid[i] = (short)-1;
+            if (Convert.ToInt32(grid[i]) == anchor) grid[i] = IndexValue(-1);
         Vector("/5/6").V.Remove(Unique("/5/6", anchor));
         if (group != null) Vector("/6/3").V.Remove(group);
     }
@@ -168,7 +204,7 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
         if (group == null)
         {
             group = BtlFrontJson.NewTable();
-            FrontEdit.SetScalar(group, 0, "i16", (short)anchor);
+            FrontEdit.SetScalar(group, 0, IndexType, IndexValue(anchor));
             EnsureVector("/6/3", "table").V.Add(group);
         }
         FrontEdit.Fill(FrontEdit.EnsureVec(group, 1, "u16"), ids.Select(id => (object)checked((ushort)id)).ToList());
@@ -190,6 +226,11 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
     {
         var grid = Territory;
         if (grid == null && !Rows("/5/6").Any() && !Rows("/6/3").Any() && (Vector("/5/3")?.V.Count ?? 0) == 0) return;
+        if (doc.Context.WideProvinceIndices)
+        {
+            ResizeDraft(oldWidth, oldHeight, left, top, width, height);
+            return;
+        }
         int Move(int cell)
         {
             if (cell < 0) return cell;

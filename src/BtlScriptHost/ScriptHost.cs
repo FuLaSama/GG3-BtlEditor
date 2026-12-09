@@ -820,7 +820,7 @@ namespace BtlCore.Scripting
         DynValue OnRemapCell(ScriptExecutionContext ctx, CallbackArguments args)
         {
             ushort? mapped = FrontEdit.RemapCellIndex(
-                AsIndex(args[0]), AsIndex(args[1]), AsIndex(args[2]), AsIndex(args[3]), AsIndex(args[4]), AsIndex(args[5]));
+                AsIndex(args[0]), AsIndex(args[1]), AsIndex(args[2]), AsIndex(args[3]), AsIndex(args[4]), AsIndex(args[5]), Document.Context.WideProvinceIndices);
             return mapped == null ? DynValue.Nil : DynValue.NewNumber(mapped.Value);
         }
 

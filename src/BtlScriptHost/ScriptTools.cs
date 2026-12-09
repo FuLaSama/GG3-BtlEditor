@@ -181,6 +181,8 @@ public sealed partial class ScriptHost
             return DynValue.Nil;
         }));
         bridge.Set("cell_get", Api("editor.internal.cell_get", OnGameCellGet));
+        bridge.Set("can_resize_terrain", Api("editor.internal.can_resize_terrain", (_, a) =>
+            DynValue.NewBoolean(TerrainEdits.CanResize(Document, AsIndex(a[0]), AsIndex(a[1])))));
         bridge.Set("flush_cells", Api("editor.internal.flush_cells", (_, _) =>
         {
             RequireWrite(); FlushGameOperation(); ResetGameOperation(); return DynValue.Nil;

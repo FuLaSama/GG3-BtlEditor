@@ -12,11 +12,21 @@ namespace BtlCore.Fb
         public string Fingerprint => Schema?.ContentHash;
         /// <summary>脚本覆盖前的解释；重新加载扩展时从该基础构造，避免重复叠加。</summary>
         public SchemaContext BaseContext { get; private init; }
+        internal SchemaContext NativeMapContext { get; private init; }
+        public bool WideProvinceIndices => NativeMapContext != null;
 
         public SchemaContext(FbsSchema schema) => Schema = schema;
 
+        public SchemaContext WithWideProvinceIndices() => WideProvinceIndices ? this :
+            new SchemaContext(Schema.WithOverlays([WideMapBtl.ProvinceLayout]))
+            {
+                NativeMapContext = this,
+                BaseContext = BaseContext?.WithWideProvinceIndices()
+            };
+
         public SchemaContext WithOverlays(IEnumerable<string> definitions)
         {
+            if (WideProvinceIndices) return NativeMapContext.WithOverlays(definitions).WithWideProvinceIndices();
             var basis = BaseContext ?? this;
             var patches = definitions.ToArray();
             return patches.Length == 0 ? basis : new SchemaContext(

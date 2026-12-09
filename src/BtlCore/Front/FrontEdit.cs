@@ -324,11 +324,12 @@ namespace BtlCore.Front
         public static BtlTable CloneTable(BtlTable tbl) =>
             tbl == null ? null : BtlFrontJson.Clone(tbl) as BtlTable;
 
-        public static ushort? RemapCellIndex(int oldIdx, int oldW, int expandLeft, int expandUp, int newW, int newH)
+        public static ushort? RemapCellIndex(int oldIdx, int oldW, int expandLeft, int expandUp, int newW, int newH, bool preserveHexAlignment = false)
         {
             if (oldIdx < 0 || oldW <= 0) return null;
             int x = oldIdx % oldW + expandLeft;
             int y = oldIdx / oldW + expandUp;
+            if (preserveHexAlignment) y += BattleHexGrid.ResizeRowShift(oldIdx % oldW, expandLeft);
             if (x < 0 || y < 0 || x >= newW || y >= newH) return null;
             int mapped = y * newW + x;
             if (mapped > ushort.MaxValue) throw new FrontEditException("扩图后的实体格号超过 65535。");

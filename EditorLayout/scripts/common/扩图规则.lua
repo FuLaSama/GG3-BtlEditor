@@ -10,7 +10,7 @@ editor.modules.map_resize=function(options)
   local old_w,old_h=n0(game.map.width),n0(game.map.height)
   if old_w<=0 or old_h<=0 then return end
   local new_w,new_h=old_w+left+right,old_h+up+down
-  if new_w<=0 or new_h<=0 or new_w>500 or new_h>500 then return end
+  if not editor.internal.can_resize_terrain(new_w,new_h) then return end
   game.strategy.resize(old_w,old_h,left,up,new_w,new_h)
   editor.internal.resize_terrain(left,up,new_w,new_h)
   local old_total,new_total=old_w*old_h,new_w*new_h

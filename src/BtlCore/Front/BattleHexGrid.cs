@@ -25,6 +25,16 @@ namespace BtlCore.Front
             y = row * RowH + OriginY + ((col & 1) != 0 ? OddRowShift : 0);
         }
 
+        // Preserve relative cell centres when a crop or extension changes column parity.
+        public static int ResizeRowShift(int oldColumn, int left) =>
+            ((oldColumn & 1) + left % 2 - ((oldColumn + left) & 1)) / 2;
+
+        public static int NearestToCentroid(IReadOnlyList<int> cells, int width)
+        {
+            double x = cells.Average(i => i % width), y = cells.Average(i => i / width);
+            return cells.MinBy(i => Math.Pow(i % width - x, 2) + Math.Pow(i / width - y, 2));
+        }
+
         public static int NeighborIndex(int width, int height, int index, int direction)
         {
             int col = index % width;

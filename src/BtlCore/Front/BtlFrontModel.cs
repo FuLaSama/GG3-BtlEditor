@@ -137,6 +137,8 @@ namespace BtlCore.Front
                 throw new InvalidDataException("不是 BtlFront 文档（缺少 format=btlfront）");
 
             context ??= SoftSchema.DefaultContext;
+            context = obj["interpretation"]?["map_format"]?.GetValue<string>() == WideMapBtl.Identifier
+                ? context.WithWideProvinceIndices() : context.NativeMapContext ?? context;
             string fingerprint = obj["interpretation"]?["schema_sha256"]?.GetValue<string>();
             if (fingerprint != null && fingerprint != context.Fingerprint && fingerprint != context.Schema.PreviousNamesHash)
                 throw new InvalidDataException("Front 文档的 schema 版本不匹配，请提供原解释上下文或从原文件重新解释。");
@@ -173,6 +175,7 @@ namespace BtlCore.Front
                     ["issues"] = JsonSerializer.SerializeToNode(doc.SourceIssues)
                 }
             };
+            if (doc.Context.WideProvinceIndices) obj["interpretation"]["map_format"] = WideMapBtl.Identifier;
             return obj.ToJsonString(JsonOptions);
         }
 

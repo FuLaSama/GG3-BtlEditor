@@ -60,6 +60,7 @@ namespace BtlCore.Fb
         public static ConvertResult FromBytes(byte[] data, SchemaContext context = null)
         {
             context ??= SoftSchema.DefaultContext;
+            context = WideMapBtl.HasIdentifier(data) ? context.WithWideProvinceIndices() : context.NativeMapContext ?? context;
             var result = new ConvertResult();
             BtlFrontDocument Document(BtlTable root) => new()
             {
@@ -105,6 +106,14 @@ namespace BtlCore.Fb
                 });
                 root = BtlFrontJson.NewTable();
             }
+            if (context.WideProvinceIndices)
+            {
+                var map = root.F.GetValueOrDefault(1) as BtlTable;
+                if (map?.F.GetValueOrDefault(0) is not BtlStruct bounds || bounds.V.Count < 2 ||
+                    map.F.GetValueOrDefault(2) is not BtlVector tiles || tiles.V.Count == 0 ||
+                    (long)Convert.ToInt32(bounds.V[0]) * Convert.ToInt32(bounds.V[1]) != tiles.V.Count)
+                    result.Issues.Add(new ConvertIssue { Severity = IssueSeverity.Error, Path = "/1/2", Message = "大底图的地形格数与地图尺寸不一致。" });
+            }
 
             result.Document = Document(root);
             return result;
@@ -122,6 +131,8 @@ namespace BtlCore.Fb
             public Reader(byte[] data, List<ConvertIssue> issues, SchemaContext context)
             {
                 _context = context;
+                if (context.WideProvinceIndices && data != null)
+                    _nodeBudget = Math.Max(_nodeBudget, data.Length);
                 _d = data;
                 _issues = issues;
             }
@@ -483,10 +494,14 @@ namespace BtlCore.Fb
                     Warn(path, $"向量长度为负 ({count})，置空");
                     count = 0;
                 }
-                if (count > MaxVectorElems)
+                // Dense map vectors are bounded by their physically present elements.
+                // Keep the ordinary per-vector budget for scripts, units and unknown data.
+                int mapStride = _context.WideProvinceIndices ? WideMapBtl.MapVectorStride(path) : 0;
+                int limit = mapStride > 0 ? (_d.Length - vecPos - 4) / mapStride : MaxVectorElems;
+                if (count > limit)
                 {
-                    Warn(path, $"向量过长 ({count})，截断到 {MaxVectorElems}");
-                    count = MaxVectorElems;
+                    Warn(path, $"向量过长 ({count})，截断到 {limit}");
+                    count = limit;
                 }
 
                 string elem = hint?.VectorElem ?? "u8";
