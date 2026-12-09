@@ -1,6 +1,6 @@
 # 公共字段目录
 
-按结构和编号查阅 [BTL 字段新旧名对照](../../docs/BTL字段命名.md)。
+字段定义、编号和旧名可分别查阅 [battle.fbs](../../schema/battle.fbs) 和 [旧名对照](../../schema/legacy-names.json)。
 
 `unit.json` 覆盖部队基础字段、行为、将领及特种配置；`site.json` 覆盖建筑、工事及相关事件字段。XML 表单、列表列及 Lua 具名对象使用同一份定义。物理类型和结构体布局仍从当前文档的 schema 取得。
 
