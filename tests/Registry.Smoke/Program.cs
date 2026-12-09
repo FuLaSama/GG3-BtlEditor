@@ -10,6 +10,13 @@ internal static class Program
     static T Field<T>(object obj, string name) => (T)obj.GetType().GetField(name, Private).GetValue(obj);
     static object Call(object obj, string name, params object[] args) => obj.GetType().GetMethod(name, Private).Invoke(obj, args);
     static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+    static void OpenPath(MainEditorForm editor, string path)
+    {
+        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+        var open = (Task)Call(editor, "OpenPath", path);
+        while (!open.IsCompleted) { Application.DoEvents(); Thread.Sleep(1); }
+        open.GetAwaiter().GetResult();
+    }
     static string FindRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
@@ -121,11 +128,46 @@ internal static class Program
             Check(Field<FrontRegistryViewer>(editor, "fbRegistryViewer").IsOriginalView, "undo preserves original view");
 
             // 实际打开异常文件进入只读注册表，导出入口关闭。
-            var open = (Task)Call(editor, "OpenPath", badPath);
-            while (!open.IsCompleted) { Application.DoEvents(); Thread.Sleep(1); }
-            open.GetAwaiter().GetResult();
+            OpenPath(editor, badPath);
             Check(tabs.SelectedTab == registryTab && !Field<ToolStripMenuItem>(editor, "exportItem").Enabled, "invalid open selects inspector and disables export");
             Check(!Field<EditorMapCanvas>(editor, "mapCanvas").Enabled, "invalid file cannot be edited through map");
+
+            string externalPath = Path.Combine(output, "external.fbs");
+            File.WriteAllText(externalPath, "table ExternalRoot { renamed:short; } root_type ExternalRoot;");
+            var currentList = Field<ListView>(editorViewer, "_list");
+            tabs.SelectedIndex = 0;
+            foreach (var (file, json) in new[] { ("named.json", StageJson.ToNamed(valid.Document)),
+                ("ids.json", StageJson.ToFieldIds(valid.Document)) })
+            {
+                string path = Path.Combine(output, file);
+                File.WriteAllText(path, json);
+                OpenPath(editor, path);
+                tabs.SelectedTab = registryTab;
+                var jsonSession = Field<FrontSession>(editor, "_front");
+                Check(jsonSession.OpenedKind == "JSON" && !editorViewer.IsOriginalView && currentList.Visible,
+                    "JSON opens in the visible current-document registry");
+                var address = Field<TextBox>(editorViewer, "_addressBar").Text;
+                var firstValue = currentList.Items.Count == 0 ? null : currentList.Items[0].SubItems[3].Text;
+                Check(address == "/" && currentList.Items.Count > 1 && firstValue == "1",
+                    $"{file} should start at the populated root. Path={address}, rows={currentList.Items.Count}, value={firstValue}");
+                var builtInName = currentList.Items[0].SubItems[1].Text;
+                Check(builtInName.StartsWith("format_version"), "JSON shows the document schema's field names on open");
+                var jsonSchemaButton = Field<Button>(editorViewer, "_btnLoadFbs");
+                Check(jsonSchemaButton.Visible && jsonSchemaButton.Enabled && jsonSchemaButton.Text.Contains("导入"),
+                    "JSON enables the external FBS import button");
+                var jsonBefore = jsonSession.ToJson();
+                editorViewer.ApplySchema(FbsSchema.LoadFile(externalPath));
+                Check(currentList.Items[0].SubItems[1].Text == "renamed" && currentList.Items[0].SubItems[2].Text == "u16",
+                    "JSON schema import displays external names and document types");
+                Check(jsonSession.ToJson() == jsonBefore && editorViewer.Inspection == null, "JSON import only changes the view");
+                Field<Button>(editorViewer, "_btnResetSchema").PerformClick();
+                Check(currentList.Items[0].SubItems[1].Text == builtInName, "reset restores document field names");
+                Check(editorViewer.NavigateToPath("/1/2") && currentList.Items.Count == 2
+                    && currentList.Items[0].SubItems[3].Text == "9001", "JSON registry shows nested terrain data");
+            }
+            OpenPath(editor, validPath);
+            Check(editorViewer.IsOriginalView && Field<Button>(editorViewer, "_btnLoadFbs").Text.Contains("重新解释"),
+                "opening BTL after JSON restores original-byte inspection");
 
             if (args.Contains("--samples")) CheckSamples(root);
             if (args.Contains("--render"))
@@ -142,7 +184,7 @@ internal static class Program
                 }
             }
             Check(originalBytes.SequenceEqual(File.ReadAllBytes(validPath)), "test browsing leaves source file bytes unchanged");
-            Console.WriteLine("Registry smoke PASS: readonly, schema/name imports, original provenance, invalid export gate, virtual vectors, tab/undo integration.");
+            Console.WriteLine("Registry smoke PASS: JSON registry and FBS import, readonly, original provenance, invalid export gate, virtual vectors, tab/undo integration.");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }

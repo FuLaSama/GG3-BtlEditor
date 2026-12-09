@@ -68,8 +68,9 @@ public partial class FrontRegistryViewer
         _btnResetSchema.Click += (_, _) =>
         {
             if (!CommitInlineEdit()) return;
-            _fbs = null; _inspection = _session?.Original;
-            UpdateSourceView(reloadOriginal: true); RefreshTree();
+            _inspection = _session?.Original;
+            _fbs = _inspection == null ? _doc?.Context.Schema : null;
+            UpdateSourceView(reloadOriginal: true);
         };
         // 工具栏使用独立布局行，两个 Fill 视图只能占内容行，避免相互覆盖。
         Controls.Remove(addressPanel); Controls.Remove(_split);
@@ -85,7 +86,6 @@ public partial class FrontRegistryViewer
         content.Controls.Add(_split); content.Controls.Add(_binaryView);
         layout.Controls.Add(toolbar, 0, 0); layout.Controls.Add(addressPanel, 0, 1); layout.Controls.Add(content, 0, 2);
         Controls.Add(layout);
-        _btnLoadFbs.Text = "用 .fbs 重新解释";
         _btnLoadFbs.Width = 185;
         UpdateSourceView();
     }
@@ -98,17 +98,20 @@ public partial class FrontRegistryViewer
         if (newSource)
         {
             _boundOriginal = session?.Original;
-            _inspection = _boundOriginal; _fbs = null; _editCurrent.Checked = false;
+            _inspection = _boundOriginal;
+            _fbs = _inspection == null ? session?.Document.Context.Schema : null;
+            _editCurrent.Checked = false;
             _selectingSource = true;
             _sourceChoice.SelectedIndex = _selectedSourceIndex = _inspection == null ? 1 : 0;
             _selectingSource = false;
         }
-        LoadDocument(session?.Document, collapseAll);
-        UpdateSourceView(reloadOriginal: newSource);
+        LoadDocument(session?.Document, collapseAll || newSource);
     }
 
     /// <summary>重新解释只作用于原始字节视图；名称导入不改变数值、类型或节点结构。</summary>
-    public void ApplySchema(FbsSchema schema, bool namesOnly = false)
+    public void ApplySchema(FbsSchema schema) => ApplySchema(schema, namesOnly: _session?.Original == null);
+
+    public void ApplySchema(FbsSchema schema, bool namesOnly)
     {
         if (schema == null || !schema.IsTable(schema.RootType)) throw new InvalidDataException("schema 没有有效的 root_type table");
         if (!CommitInlineEdit()) return;
@@ -116,7 +119,7 @@ public partial class FrontRegistryViewer
         {
             _fbs = schema;
             if (_inspection != null) _binaryView.SetNames(schema);
-            RefreshTree(); UpdateSourceView();
+            UpdateSourceView();
             return;
         }
         if (_session?.Original == null) throw new InvalidOperationException("当前文档没有原始二进制，不能重新解释文件。可以仅导入名称与说明。");
@@ -136,15 +139,18 @@ public partial class FrontRegistryViewer
         catch (Exception ex) { MessageBox.Show("加载失败，保留上一份有效视图：\n" + ex.Message, "Schema", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
-    void UpdateSourceView(bool reloadOriginal = false)
+    void UpdateSourceView(bool reloadOriginal = false, bool refreshCurrent = true)
     {
         if (_binaryView == null) return;
         bool original = IsOriginalView;
         _split.Visible = !original; _binaryView.Visible = original;
         _editCurrent.Enabled = !original && (_session?.CanExport ?? true);
-        _sourceChoice.Enabled = _session?.Original != null;
-        _btnLoadFbs.Enabled = _session?.Original != null;
-        _btnRawSlots.Enabled = _session?.Original != null;
+        bool hasOriginal = _session?.Original != null;
+        _sourceChoice.Enabled = hasOriginal;
+        _btnLoadFbs.Text = hasOriginal ? "用 .fbs 重新解释" : "导入 .fbs 名称与说明";
+        _btnLoadFbs.Enabled = hasOriginal || _doc?.Root != null;
+        _btnNamesOnly.Visible = hasOriginal;
+        _btnRawSlots.Enabled = hasOriginal;
         _lblFbsStatus.Text = original
             ? "只读 · 原始文件 · " + (_inspection?.Schema == null ? "未套用 schema" : Path.GetFileName(_inspection.Schema.SourcePath))
             : "当前文档 · 无物理字节来源" + (_fbs == null ? "" : " · 名称：" + Path.GetFileName(_fbs.SourcePath));
@@ -154,7 +160,7 @@ public partial class FrontRegistryViewer
                 _binaryView.LoadInspection(_inspection, _session.SourcePath, _fbs ?? _inspection.Schema, _session.Issues);
             _addressBar.Text = _binaryView.SelectedPath;
         }
-        else RefreshTree(collapseAll: false);
+        else if (refreshCurrent) RefreshTree(collapseAll: false);
     }
 
     void ShowReadOnlyValue(ListViewItem item)

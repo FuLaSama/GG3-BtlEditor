@@ -225,6 +225,7 @@ namespace BtldMapEditor.Front
             RefreshTree(collapseAll);
             _treeBuilt = true;
             _dirty = false;
+            UpdateSourceView(refreshCurrent: false);
         }
 
         /// <summary>地图侧改过 Document 后调用；下次 Refresh / 切入时会重建。</summary>
@@ -269,22 +270,11 @@ namespace BtldMapEditor.Front
                 if (!collapseAll && expanded.Count > 0)
                     RestoreExpanded(_tree.Nodes, expanded);
 
-                if (!string.IsNullOrEmpty(selectedPath))
-                {
-                    var n = FindByPath(_tree.Nodes, selectedPath);
-                    if (n != null)
-                    {
-                        _internalSelect = true;
-                        _tree.SelectedNode = n;
-                        _internalSelect = false;
-                        ShowNode(n);
-                    }
-                }
-                else
-                {
-                    _tree.SelectedNode = root;
-                    ShowNode(root);
-                }
+                var selected = selectedPath == null ? root : FindByPath(_tree.Nodes, selectedPath) ?? root;
+                _internalSelect = true;
+                try { _tree.SelectedNode = selected; }
+                finally { _internalSelect = false; }
+                ShowNode(selected);
             }
             finally
             {
@@ -1253,7 +1243,7 @@ namespace BtldMapEditor.Front
 
         void BtnLoadFbs_Click(object sender, EventArgs e)
         {
-            ChooseSchema(namesOnly: false);
+            ChooseSchema(namesOnly: _session?.Original == null);
         }
 
         bool HasFbsNames => _fbs != null;
