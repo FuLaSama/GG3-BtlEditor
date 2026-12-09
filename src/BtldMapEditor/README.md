@@ -54,7 +54,9 @@
 
 注册表回归检查：`dotnet run --project tests/Registry.Smoke/Registry.Smoke.csproj -c Release`。追加 `-- --samples --render` 可只读检查本机原版样本并生成界面截图到 `artifacts/registry-smoke/`。
 
-普通工具从 [Lua 开发手册的入门示例](../../EditorLayout/脚本编写.md#3-第一个可用工具) 开始。把 Lua 放在 `EditorLayout.user/tools`，重新加载布局即可使用；不需要 XML。默认菜单只提供「按地块顺序分配单位 UID」；原生命、经验、金币和地形工具移至 `EditorLayout/examples/常用工具.lua`，不自动加载。部队、势力、地图及图层用具名属性访问，打包字段由公共库处理。整批工具共用一个事务和一步撤销。编号范围与引用维护见 [单位 UID 工具](../../EditorLayout/单位UID工具.md)。
+「脚本工具 → 一键连接河流（当前地图）」处理画在陆格主层的 46、47、48 号河流。沿河道刷出相邻地块后点击一次，工具会选取相接的河头、直段、弯段和三岔。已对接的变种会保留。河道朝水面开口时，工具会在下层配上 49 号出海口，同一水格可以接多条河。如果指定格边没有对应贴图，或河口周边的装饰位全部占用，工具会提示格号，方便调整后重试。整次操作可一步撤销。图文对照保存在工作区的 `docs/本地归档`。[脚本中的贴图匹配表](../../EditorLayout/scripts/tools/一键连接河流.lua) · [河流与入海口验证脚本](../LayerMap/sample/verify_river_mouths.py)
+
+默认菜单还提供「按地块顺序分配单位 UID」。编号范围与引用维护见 [单位 UID 工具](../../EditorLayout/单位UID工具.md)。自定义 Lua 工具放在 `EditorLayout.user/tools`，重新加载布局即可使用。生命、经验、金币等示例位于 `EditorLayout/examples/常用工具.lua`。[Lua 开发手册](../../EditorLayout/脚本编写.md#3-第一个可用工具)
 
 页面动作脚本也已改为对象调用，覆盖创建/删除、可选部队配置、建筑/工事、天气/目标/路线、行为树以及扩图。当前模块归属、公共扩展入口和迁移说明见 [Lua 对象扩展](../../EditorLayout/对象扩展.md)，验证方法见 [Lua 开发手册](../../EditorLayout/脚本编写.md#17-排错与验证)。
 

@@ -119,7 +119,25 @@ internal static class Program
 
             Console.WriteLine("Testing automatic Lua tools and history...");
             var toolsMenu = Field<ToolStripMenuItem>(form, "_toolsMenu");
-            Check(toolsMenu.DropDownItems.Count == 1 && host.Tools.Single().Id == "assign_unit_uids", "only the UID tool ships in the menu");
+            var riverItem = toolsMenu.DropDownItems.Cast<ToolStripMenuItem>().Single(t => t.Name == "connect_rivers");
+            Check(riverItem.Text == "一键连接河流（当前地图）" && riverItem.Enabled, "river tool is available for the open map");
+            string beforeRiver = BtlFrontJson.Serialize(host.Document);
+            // 样图的 104 与 132 是南北相邻的陆格，104 的正北 76 是水格。
+            foreach (int bank in new[] { 104, 132 })
+                host.Run("apply_layer", new ScriptArgs { CellIndex = bank,
+                    Item = new() { ["layer"] = "main", ["terrain_id"] = 46, ["variant"] = 0 } });
+            int beforeClick = host.Document.Editing.HistoryCount;
+            riverItem.PerformClick();
+            var riverCells = TerrainEdits.Project(host.Document);
+            Check(riverCells[104].Main.V.Select(Convert.ToInt32).SequenceEqual(new[] { 47, 0, 0, 0 })
+                && riverCells[76].Decor.V.Select(Convert.ToInt32).SequenceEqual(new[] { 49, 3, 0, 0 }),
+                "one click connects the river and places its north-facing outlet on water");
+            riverItem.PerformClick();
+            Check(host.Document.Editing.HistoryCount == beforeClick + 1, "a second click adds no history");
+            Call(form, "PerformUndoAction");
+            Check(TerrainEdits.Project(host.Document)[76].Decor == null, "one undo removes the generated mouth");
+            Call(form, "PerformUndoAction"); Call(form, "PerformUndoAction");
+            Check(beforeRiver == BtlFrontJson.Serialize(host.Document), "undoing the input strokes restores the fixture");
             var sampleAgents = (BtlVector)((BtlTable)host.Document.Root.F[6]).F[0];
             var sampleInfo = (BtlStruct)((BtlTable)sampleAgents.V[0]).F[0];
             sampleInfo.V[2] = (ushort)60000;
@@ -128,11 +146,12 @@ internal static class Program
             string beforeTool = BtlFrontJson.Serialize(host.Document);
             int toolHistory = Field<BtldMapEditor.Front.FrontSession>(form, "_front").Editing.HistoryCount;
             var uidItem=toolsMenu.DropDownItems.Cast<ToolStripMenuItem>().Single(t => t.Name == "assign_unit_uids");
-            ClickConfirmedTool(uidItem,host.Tools.Single().Title,false);
+            string uidTitle = ((ScriptTool)uidItem.Tag).Title;
+            ClickConfirmedTool(uidItem,uidTitle,false);
             Check(beforeTool == BtlFrontJson.Serialize(host.Document)
                 && Field<BtldMapEditor.Front.FrontSession>(form, "_front").Editing.HistoryCount == toolHistory,
                 "declining UID confirmation changes neither data nor history");
-            ClickConfirmedTool(uidItem,host.Tools.Single().Title,true);
+            ClickConfirmedTool(uidItem,uidTitle,true);
             var onmap = sampleAgents.V.Cast<BtlTable>().Select((row, index) => (Info: (BtlStruct)row.F[0], Index: index))
                 .Where(row => Convert.ToInt32(row.Info.V[0]) >= 0 && Convert.ToInt32(row.Info.V[0]) < 588)
                 .OrderBy(row => Convert.ToInt32(row.Info.V[0])).ThenBy(row => row.Index).ToArray();

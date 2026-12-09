@@ -57,5 +57,6 @@
     <script src="scripts/country/行为树属性.lua"/>
     <script src="scripts/ui/字段绑定.lua"/>
     <script src="scripts/tools/分配单位UID.lua"/>
+    <script src="scripts/tools/一键连接河流.lua"/>
   </scripts>
 </editorLayout>

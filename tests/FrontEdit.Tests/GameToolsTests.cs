@@ -288,9 +288,10 @@ public class GameToolsTests
     public void Invalid_tool_declarations_fail_without_leaking_a_menu_entry(string declaration)
     {
         var host = Host(Sample());
+        int before = host.Tools.Count;
         Assert.Throws<FrontEditException>(() => host.Execute("editor.tool {title='bad', target='stage',run=function() end," + declaration + "}", "bad-tool.lua"));
         Assert.DoesNotContain(host.Tools, t => t.Id == "bad");
-        Assert.Equal(8, host.Tools.Count);
+        Assert.Equal(before, host.Tools.Count);
     }
 
     [Fact]

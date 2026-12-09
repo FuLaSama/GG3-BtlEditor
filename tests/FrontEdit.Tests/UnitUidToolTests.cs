@@ -59,10 +59,9 @@ public class UnitUidToolTests
     static void Run(ScriptHost host) => host.RunTool("assign_unit_uids");
 
     [Fact]
-    public void Default_menu_only_registers_the_parameterless_uid_tool()
+    public void Default_menu_registers_the_parameterless_uid_tool_with_confirmation()
     {
-        var tool = Assert.Single(Host(Sample((0, 5))).Tools);
-        Assert.Equal("assign_unit_uids", tool.Id);
+        var tool = Assert.Single(Host(Sample((0, 5))).Tools, t => t.Id == "assign_unit_uids");
         Assert.Equal("map", tool.Target);
         Assert.Empty(tool.Parameters);
         Assert.Contains("很多地方与 UID 有关", tool.Confirmation);
