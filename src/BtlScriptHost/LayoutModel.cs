@@ -49,10 +49,19 @@ namespace BtlCore.Scripting
         public ResearchLabels Labels;
         public List<LayoutPalette> Palettes { get; } = new List<LayoutPalette>();
         public List<LayoutColumn> Columns { get; } = new List<LayoutColumn>();
+        public List<LayoutListTab> Tabs { get; } = new();
         public List<LayoutField> Fields { get; } = new List<LayoutField>();
         public List<LayoutGroup> Groups { get; } = new List<LayoutGroup>();
         public List<LayoutRow> Rows { get; } = new List<LayoutRow>();
         public List<LayoutCommand> Commands { get; } = new List<LayoutCommand>();
+    }
+
+    public sealed class LayoutListTab
+    {
+        public string Id;
+        public string Title;
+        public int? DetailField;
+        public List<LayoutRow> Rows { get; } = new();
     }
 
     public sealed class LayoutPalette

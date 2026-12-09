@@ -1,6 +1,7 @@
 local model,bridge,data=editor.modules.objects,editor.internal,editor.data
 local layout={"u16","u16","u8","u8","u8","u8","u32","u32","f32","f32","f32","u32","u16","i16"}
 local function scalar(path,kind,readonly) return model.scalar(path,kind,readonly,layout) end
+local control_flag=scalar("/0.3","u8")
 local colors={r=model.packed("/0.11",24,255,nil,layout),g=model.packed("/0.11",16,255,nil,layout),
   b=model.packed("/0.11",8,255,nil,layout),a=model.packed("/0.11",0,255,nil,layout)}
 -- 文件从低位起存 R、G、B、A；color 保留旧版脚本的打包顺序。
@@ -12,12 +13,13 @@ local fields={
   gold_balance=scalar("/0.6","u32"),industry_balance=scalar("/0.7","u32"),gold_income_multiplier=scalar("/0.8","f32"),
   industry_income_multiplier=scalar("/0.9","f32"),unit_hp_multiplier=scalar("/0.10","f32"),survival_rule=scalar("/0.4","u8"),
   skip_in_turn_order=scalar("/0.5","u8"),unknown_at_32=scalar("/0.12","u16"),linked_cell_index_plus_one=scalar("/0.13","i16"),
-  legion_research_level=model.scalar("/7","u8"),strategy_group_id=model.scalar("/8","u16"),
+  legion_research_level=model.scalar("/7","u8"),strategy_group_id=model.scalar("/8","u16"),strategic_ai_style=model.scalar("/9","u8"),
   branch_tech_levels=model.array("/1","u8"),
-  is_ai={get=function(a) local value=bridge.get(a,"/0.3"); return value~=nil and value~=0 end,
+  control_flag=control_flag,
+  is_ai={get=function(a) return (control_flag.get(a) or 0)~=0 end,
     set=function(a,value)
       if type(value)~="boolean" then model.fail("is_ai 需要 true 或 false") end
-      bridge.set(a,"/0.3","u8",value and 1 or 0,layout)
+      control_flag.set(a,value and 1 or 0)
     end},
   color={get=function(a) return model.proxy(a,"颜色",colors) end,set=function(a,values)
     if type(values)~="table" then model.fail("color 需要 {r=..., g=..., b=..., a=...}") end

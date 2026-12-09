@@ -129,7 +129,7 @@ internal static class NullableFieldsChecks
         margin.Text = "2"; Leave(margin); Check(Convert.ToInt32(((BtlStruct)map.F[0]).V[2]) == 2, "valid correction commits action field");
         if (render) Render(Group(stage, "增援点"), root, "nullable-bool");
 
-        var faction = View("faction"); var routeGroup = Group(faction, "部队组");
+        var routeGroup = Group(View("unitGroups"), "部队组");
         for (int i = 0; i < 3; i++)
         { Select(routeGroup, i); Check(Named<TextBox>(routeGroup, "member_unit_uids").Text == (i == 0 ? "" : i == 1 ? "[]" : "0"), "missing / empty / zero-element vector"); }
         Select(routeGroup, 0); Named<NullableNumericUpDown>(routeGroup, "group_id").Text = "3"; Save(routeGroup);

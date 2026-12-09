@@ -16,10 +16,12 @@ public partial class LayoutPageControl
         public int? Cell;
         public bool Pending;
     }
-    sealed class DetailsSection(LayoutSection section,Panel panel)
+    sealed class DetailsSection(LayoutSection section,Panel panel,int? detailField)
     {
         public LayoutSection Section=section;
         public Panel Panel=panel;
+        public int? DetailField => detailField;
+        public string Selection => detailField.HasValue ? Section.Bind : Section.Selection;
         public DetailBinding Binding;
         public DetailView View;
         public SchemaContext Context;
@@ -30,10 +32,10 @@ public partial class LayoutPageControl
     readonly Dictionary<string,int> _detailRows=new();
     int _detailsRefresh;
     bool _refreshingDetails;
-    Control BuildDetails(LayoutSection section)
+    Control BuildDetails(LayoutSection section, int? detailField = null)
     {
         var panel=new BufferedPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top};
-        _details.Add(new DetailsSection(section,panel));return panel;
+        _details.Add(new DetailsSection(section,panel,detailField));return panel;
     }
     void RefreshDetails(bool selectionOnly=false,string selectionBind=null)
     {
@@ -45,25 +47,27 @@ public partial class LayoutPageControl
             foreach(var item in _details)
             {
                 var section=item.Section;
-                if(selectionOnly && string.IsNullOrEmpty(section.Resolve) && string.IsNullOrEmpty(section.Selection))continue;
-                if(selectionBind!=null && section.Selection!=selectionBind)continue;
+                if(selectionOnly && string.IsNullOrEmpty(section.Resolve) && string.IsNullOrEmpty(item.Selection))continue;
+                if(selectionBind!=null && item.Selection!=selectionBind)continue;
                 if(item.View==null || !ReferenceEquals(item.Context,_host.Document.Context))
                 {
                     item.View?.Control.Dispose();item.Panel.Controls.Clear();
                     item.Binding=new DetailBinding{Section=section,Document=_host.Document};item.Context=_host.Document.Context;
                     var omitted=(section.Omit??"").Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).ToHashSet();
-                    item.View=DetailFold(item.Binding,()=>section.Title,SectionKey(section),section.Collapsed,
-                        ()=>section.Browse ? BrowseDetails(item,omitted) : !string.IsNullOrEmpty(section.Prepare)
-                            ? CellDetails(item.Binding,omitted) : DetailsObject(item.Binding,()=>item.Binding.Path,section.Model,omitted,0));
+                    item.View = item.DetailField is int field
+                        ? DetailsObject(item.Binding, () => item.Binding.Path, section.Model, omitted, 0, field)
+                        : DetailFold(item.Binding,()=>section.Title,SectionKey(section),section.Collapsed,
+                            ()=>section.Browse ? BrowseDetails(item,omitted) : !string.IsNullOrEmpty(section.Prepare)
+                                ? CellDetails(item.Binding,omitted) : DetailsObject(item.Binding,()=>item.Binding.Path,section.Model,omitted,0));
                     item.Panel.Controls.Add(item.View.Control);
                 }
                 item.Binding.Document=_host.Document;
                 item.Binding.Cell=_cell;
                 item.Binding.Pending=false;
                 string path=section.Bind=="/" ? "" : section.Bind;
-                if(section.Browse || !string.IsNullOrEmpty(section.Resolve) || !string.IsNullOrEmpty(section.Selection))
+                if(section.Browse || !string.IsNullOrEmpty(section.Resolve) || !string.IsNullOrEmpty(item.Selection))
                 {
-                    int? index=!string.IsNullOrEmpty(section.Selection) ? SelectedRow(section.Selection) : null;
+                    int? index=!string.IsNullOrEmpty(item.Selection) ? SelectedRow(item.Selection) : null;
                     index ??= !string.IsNullOrEmpty(section.Resolve) ? _host.ResolveIndex(section.Resolve,_cell) : null;
                     if(section.Browse)
                     {
@@ -217,7 +221,7 @@ public partial class LayoutPageControl
         fold.StateChanged+=closed=>{if(!closed){using var update=BeginUiUpdate();child?.Refresh();}};
         return new DetailView(fold,Refresh);
     }
-    DetailView DetailsObject(DetailBinding binding,Func<string> path,string type,HashSet<string> omitted,int depth)
+    DetailView DetailsObject(DetailBinding binding,Func<string> path,string type,HashSet<string> omitted,int depth,int? inlineField=null)
     {
         var stack=new DetailsStack();
         if(depth>16)
@@ -249,7 +253,7 @@ public partial class LayoutPageControl
                 children=new();
                 foreach(var field in (structure ? schema.StructMembers(type) : schema.FieldsOf(type)).OrderBy(f=>f.Id))
                 {
-                    if(omitted.Contains(field.Id.ToString()))continue;
+                    if(omitted.Contains(field.Id.ToString()) || inlineField.HasValue && inlineField != field.Id)continue;
                     var label=binding.Section.Labels.Field(type,field);
                     DetailView view;
                     if(structure)
@@ -265,6 +269,8 @@ public partial class LayoutPageControl
                     {
                         if(!binding.Document.Context.TryGet(type,field.Id,out var hint))continue;
                         Func<string> childPath=()=>path()==null ? null : path()+"/"+field.Id;
+                        DetailView GroupField(Func<string> title, Func<DetailView> createField) =>
+                            inlineField.HasValue ? createField() : DetailFold(binding, title, DetailKey(binding,childPath()), true, createField);
                         if(hint.Kind is FieldKind.Scalar or FieldKind.Bool or FieldKind.String)
                             view=DetailValue(binding,label,hint.Kind==FieldKind.String ? "string" : hint.ScalarT,childPath,
                                 ()=>(DetailNode(binding,childPath) as BtlScalar)?.V,
@@ -274,13 +280,12 @@ public partial class LayoutPageControl
                         else if(hint.Kind==FieldKind.Vector)
                         {
                             string Title()=>label.Label+(DetailNode(binding,childPath) is BtlVector vec ? "（"+vec.V.Count+"项）" : "（未写）");
-                            view=DetailFold(binding,Title,DetailKey(binding,childPath()),true,
-                                ()=>DetailsVector(binding,path,type,field,hint,depth+1));
+                            view=GroupField(Title,()=>DetailsVector(binding,path,type,field,hint,depth+1,inlineField.HasValue));
                         }
                         else
                         {
                             string childType=hint.Kind==FieldKind.Table ? hint.ChildTable : hint.StructName;
-                            view=DetailFold(binding,()=>label.Label+(DetailNode(binding,childPath)==null ? "（未写）" : ""),DetailKey(binding,childPath()),true,()=>
+                            view=GroupField(()=>label.Label+(DetailNode(binding,childPath)==null ? "（未写）" : ""),()=>
                             {
                                 var body=new DetailsStack();
                                 var clear=DetailButton(binding,"清除配置",()=>ResearchEdits.Clear(binding.Document,path(),field.Id));body.Add(clear);
@@ -341,7 +346,7 @@ public partial class LayoutPageControl
             if(remove!=null) {DetailName(remove,"detail.clear",path);remove.Enabled=value!=null && match && DetailWritable(binding);}
         });
     }
-    DetailView DetailsVector(DetailBinding binding,Func<string> parent,string type,FbsField field,FieldHint hint,int depth)
+    DetailView DetailsVector(DetailBinding binding,Func<string> parent,string type,FbsField field,FieldHint hint,int depth,bool tabular=false)
     {
         Func<string> path=()=>parent()==null ? null : parent()+"/"+field.Id;
         var stack=new DetailsStack();var label=binding.Section.Labels.Field(type,field);
@@ -372,12 +377,30 @@ public partial class LayoutPageControl
             });
         }
         var bar=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Top};
-        var list=new BufferedListView{View=View.Details,FullRowSelect=true,MultiSelect=false,VirtualMode=true,Height=132,Dock=DockStyle.Top};
-        list.Columns.Add("条目",65);list.Columns.Add("内容",240);
+        var list=new BufferedListView{View=View.Details,FullRowSelect=true,MultiSelect=false,HideSelection=false,VirtualMode=true,Height=132,Dock=DockStyle.Top};
+        var columns = tabular && hint.VectorElem == "table"
+            ? binding.Document.Context.Schema.FieldsOf(hint.VectorElemTable).OrderBy(f => f.Id).ToArray()
+            : Array.Empty<FbsField>();
+        if (columns.Length == 0) {list.Columns.Add("条目",65);list.Columns.Add("内容",240);}
+        else
+        {
+            foreach (var column in columns)
+                list.Columns.Add(binding.Section.Labels.Field(hint.VectorElemTable, column).Label);
+            FitListColumns(list);
+        }
         list.RetrieveVirtualItem+=(_,e)=>
         {
             if(vector==null || e.ItemIndex>=vector.V.Count) {e.Item=new ListViewItem("");return;}
-            object item=vector.V[e.ItemIndex];string summary=item is BtlTable table ? string.Join(" / ",table.F.OrderBy(f=>f.Key).Take(3).Select(f=>f.Value is BtlScalar s ? ResearchEdits.Text(s.V) : "配置")) : "结构数据";
+            object item=vector.V[e.ItemIndex];
+            if (columns.Length > 0 && item is BtlTable record)
+            {
+                e.Item = new ListViewItem(columns.Select(col => record.F.GetValueOrDefault(col.Id) switch
+                {
+                    BtlScalar value => ResearchEdits.Text(value.V), null => "", _ => "配置"
+                }).ToArray());
+                return;
+            }
+            string summary=item is BtlTable table ? string.Join(" / ",table.F.OrderBy(f=>f.Key).Take(3).Select(f=>f.Value is BtlScalar s ? ResearchEdits.Text(s.V) : "配置")) : "结构数据";
             e.Item=new ListViewItem(new[]{(e.ItemIndex+1).ToString(),summary});
         };
         var body=new DetailsStack();DetailView row=null;int selected=-1;bool changing=false;

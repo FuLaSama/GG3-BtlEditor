@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="unitGroups">
+  <section title="部队组" kind="list" bind="/6/1" collapsible="true" collapsed="false">
+    <columns>
+      <column header="组ID" bind="/0" />
+      <column header="成员UID" bind="/1" />
+    </columns>
+    <fields>
+      <field id="group_id" label="组ID" widget="number" type="u16" bind="/0" />
+      <field id="member_unit_uids" label="成员UID" widget="integers" bind="/1" />
+    </fields>
+    <actions>
+      <action id="add" label="添加部队组" script="add_route" />
+      <action id="update" label="保存部队组" script="set_route" />
+      <action id="delete" label="删除部队组" script="delete_route" confirm="确定删除选中的部队组吗？" />
+    </actions>
+  </section>
+</page>

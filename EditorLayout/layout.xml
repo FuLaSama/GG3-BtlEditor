@@ -6,7 +6,8 @@
     <tab id="terrain" title="地形修改" page="pages/terrain.xml"/>
     <tab id="unit" title="部队修改" page="pages/unit.xml"/>
     <tab id="site" title="建筑修改" page="pages/site.xml"/>
-    <tab id="faction" title="阵营/势力" page="pages/faction.xml"/>
+    <tab id="faction" title="势力" page="pages/faction.xml"/>
+    <tab id="unitGroups" title="部队组" page="pages/unit-groups.xml"/>
     <tab id="country" title="共用行为树" page="pages/country.xml"/>
     <tab id="stage" title="全局配置" page="pages/stage.xml"/>
     <tab id="strategy" title="集团军" page="pages/strategy.xml"/>

@@ -100,6 +100,13 @@ namespace BtldMapEditor
 
         void Build()
         {
+            if (_page.Sections is [{ Tabs.Count: > 0 } list])
+            {
+                AutoSize = false;
+                Dock = DockStyle.Fill;
+                Controls.Add(BuildList(list));
+                return;
+            }
             var stack = NewStack();
             Controls.Add(stack);
             foreach (var section in _page.Sections)
@@ -189,22 +196,6 @@ namespace BtldMapEditor
                 list.Columns.Add(col.Header, 90);
             var holder = new ListSection { Section = section, View = list, Editors = new Dictionary<string, Control>() };
             list.RetrieveVirtualItem += (_, e) => e.Item = ListItem(holder, e.ItemIndex);
-            var table = NewTriple();
-            AddSpan(table, list);
-            table.RowStyles[table.RowCount - 1] = new RowStyle(SizeType.Absolute, 168f);
-            if(section.Groups.Count>0)
-            {
-                for(int i=0;i<section.Groups.Count;i++) AddSpan(table,BuildGroup(section.Groups[i],holder,SectionKey(section)+"/"+i));
-            }
-            else if (section.Fields.Count > 0 && section.Fields.Count <= 6 && section.Fields.All(f => f.Choices == null))
-                AddSpan(table, InlineFields(section, holder));
-            else
-            {
-                foreach (var field in section.Fields)
-                    PlaceRow(table, new LayoutRow { Label = field.Label, Fields = { field } }, holder);
-            }
-            var bar = CommandBar(holder, () => SelectedListRow(holder));
-            if (bar != null) AddSpan(table, bar);
             list.SelectedIndexChanged += (_,_) =>
             {
                 if(_loading)return;
@@ -220,7 +211,30 @@ namespace BtldMapEditor
                 else ChangeListSelection(holder);
             };
             _lists.Add(holder);
+            var body = section.Tabs.Count > 0 ? BuildListTabs(holder) : BuildListForm(holder);
             BindGates(holder);
+            return body;
+        }
+
+        Control BuildListForm(ListSection holder)
+        {
+            var section = holder.Section;
+            var table = NewTriple();
+            AddSpan(table, holder.View);
+            table.RowStyles[table.RowCount - 1] = new RowStyle(SizeType.Absolute, 168f);
+            if(section.Groups.Count>0)
+            {
+                for(int i=0;i<section.Groups.Count;i++) AddSpan(table,BuildGroup(section.Groups[i],holder,SectionKey(section)+"/"+i));
+            }
+            else if (section.Fields.Count > 0 && section.Fields.Count <= 6 && section.Fields.All(f => f.Choices == null))
+                AddSpan(table, InlineFields(section, holder));
+            else
+            {
+                foreach (var field in section.Fields)
+                    PlaceRow(table, new LayoutRow { Label = field.Label, Fields = { field } }, holder);
+            }
+            var bar = CommandBar(holder, () => SelectedListRow(holder));
+            if (bar != null) AddSpan(table, bar);
             // 折叠标题已经承担栏目边框和名称，列表不再嵌套另一层自动尺寸 GroupBox。
             return section.Collapsible ? table : Group(section.Title, table);
         }
@@ -297,6 +311,8 @@ namespace BtldMapEditor
                     DropDownStyle = ComboBoxStyle.DropDownList, Enabled = lead.Enabled };
                 picker.Items.Add("未写");
                 picker.Items.AddRange(first.Choices);
+                picker.DropDown += (_, _) => picker.DropDownWidth = Math.Max(picker.Width,
+                    first.Choices.Max(choice => TextRenderer.MeasureText(choice, picker.Font).Width) + SystemInformation.VerticalScrollBarWidth);
                 void SyncChoice()
                 {
                     var value = number.NullableValue;
@@ -398,8 +414,13 @@ namespace BtldMapEditor
         void RunCommand(LayoutSection section, Dictionary<string, Control> editors, LayoutCommand cmd, int? index)
         {
             if (_loading || _host.Document == null || !cmd.Enabled) return;
-            if (cmd.Id is "delete" or "move_up" or "move_down"
-                && !ResolvePendingChanges("是否继续执行“" + cmd.Label + "”？")) return;
+            if (section.Tabs.Count > 0 && cmd.Id == "update")
+            {
+                TryApplyPendingChanges();
+                return;
+            }
+            bool changesSelection = cmd.Id is "delete" or "move_up" or "move_down" || cmd.Id == "add" && section.Tabs.Count > 0;
+            if (changesSelection && !ResolvePendingChanges("是否继续执行“" + cmd.Label + "”？")) return;
             if (NeedsSelection(cmd) && index == null)
             {
                 string hint = string.IsNullOrEmpty(section.Resolve) ? "请先在列表中选中一行。" : "请先在地图上选中一格。";
@@ -498,10 +519,12 @@ namespace BtldMapEditor
                 }
             }
             int selected=list.Rows.IndexOf(keep);
+            if (selected < 0 && list.Tabs != null && rows.Count > 0) selected = 0;
             int shown=list.View.SelectedIndices.Count==0 ? -1 : list.View.SelectedIndices[0];
             if(shown!=selected)
             {
                 list.View.SelectedIndices.Clear();if(selected>=0)list.View.Items[selected].Selected=true;
+                if (list.Tabs != null && selected >= 0) list.View.EnsureVisible(selected);
             }
             ShowSelection(list);
         }
@@ -535,6 +558,7 @@ namespace BtldMapEditor
             {
                 bool selected = list.View.SelectedIndices.Count > 0;
                 list.ShownIndex = SelectedListRow(list);
+                if (list.Tabs != null) list.Tabs.Enabled = selected;
                 foreach (var button in list.NeedSelection)
                     button.Enabled = selected;
                 if (!selected)
@@ -604,6 +628,28 @@ namespace BtldMapEditor
         {
             int n = holder.Section.Commands.Count;
             if (n == 0) return null;
+            Button MakeButton(LayoutCommand cmd)
+            {
+                var button = new Button { Text = cmd.Label, Enabled = cmd.Enabled };
+                Tip(button, cmd.DisableReason);
+                button.Click += (_, _) => RunCommand(holder.Section, holder.Editors, cmd, indexOf());
+                if (cmd.Enabled && NeedsSelection(cmd)) holder.NeedSelection.Add(button);
+                return button;
+            }
+            if (holder.Section.Tabs.Count > 0)
+            {
+                var strip = new FlowLayoutPanel { Name = "listCommands" + holder.Section.Bind, Dock = DockStyle.Fill,
+                    AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 4, 0, 0) };
+                foreach (var cmd in holder.Section.Commands)
+                {
+                    var button = MakeButton(cmd);
+                    button.AutoSize = true;
+                    button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                    button.Margin = new Padding(1);
+                    strip.Controls.Add(button);
+                }
+                return strip;
+            }
             var bar = new TableLayoutPanel
             {
                 ColumnCount = n,
@@ -620,19 +666,10 @@ namespace BtldMapEditor
             {
                 var cmd = holder.Section.Commands[i];
                 bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, share));
-                var button = new Button
-                {
-                    Text = cmd.Label,
-                    Dock = DockStyle.Fill,
-                    Margin = new Padding(3, 0, 3, 0),
-                    Enabled = cmd.Enabled
-                };
-                Tip(button, cmd.DisableReason);
-                var captured = cmd;
-                button.Click += (s, e) => RunCommand(holder.Section, holder.Editors, captured, indexOf());
+                var button = MakeButton(cmd);
+                button.Dock = DockStyle.Fill;
+                button.Margin = new Padding(3, 0, 3, 0);
                 bar.Controls.Add(button, i, 0);
-                if (cmd.Enabled && NeedsSelection(cmd))
-                    holder.NeedSelection.Add(button);
             }
             return bar;
         }
@@ -989,6 +1026,7 @@ namespace BtldMapEditor
         sealed class ListSection : BoundSection
         {
             public ListView View;
+            public TabControl Tabs;
             public bool SelectionPending;
             public int? PendingIndex;
             public readonly List<int> Rows = new();

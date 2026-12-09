@@ -184,12 +184,6 @@ namespace BtlCore.Scripting
                 throw new InvalidDataException(path+": browse 需要 details 栏目及 resolve 或 selection");
             if (!string.IsNullOrEmpty(section.Prepare) && (section.Kind!="details" || section.Browse || string.IsNullOrEmpty(section.Resolve)))
                 throw new InvalidDataException(path+": prepare 需要按地图定位的 details 栏目，不能与 browse 混用");
-            if (section.Kind == "details")
-            {
-                if (string.IsNullOrEmpty(section.Model) || string.IsNullOrEmpty(section.Bind) || string.IsNullOrEmpty(el.GetAttribute("labels")))
-                    throw new InvalidDataException(path+": details 需要 model、bind 和 labels");
-                section.Labels = ResearchLabels.Load(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!,el.GetAttribute("labels"))));
-            }
             if (section.Kind != "form" && section.Kind != "list" && section.Kind != "tree" && section.Kind != "palettes" && section.Kind != "label" && section.Kind != "details")
                 errors.Add(path + ": 不支持的栏目 " + section.Kind);
             foreach (XmlNode child in el.ChildNodes)
@@ -199,6 +193,8 @@ namespace BtlCore.Scripting
                     section.Fields.Add(LoadField((XmlElement)child, path, errors));
                 else if (child.LocalName == "group")
                     section.Groups.Add(LoadGroup((XmlElement)child, section, path, errors));
+                else if (child.LocalName == "tab" && section.Kind == "list")
+                    section.Tabs.Add(LoadListTab((XmlElement)child, section, path, errors));
                 else if (child.LocalName == "row")
                     section.Rows.Add(LoadRow((XmlElement)child, section, path, errors));
                 else if (child.LocalName == "columns")
@@ -219,7 +215,30 @@ namespace BtlCore.Scripting
                 else
                     errors.Add(path + ": 未知元素 " + child.LocalName);
             }
+            if (section.Kind == "details" || section.Tabs.Any(tab => tab.DetailField.HasValue))
+            {
+                if (string.IsNullOrEmpty(section.Model) || string.IsNullOrEmpty(section.Bind) || string.IsNullOrEmpty(el.GetAttribute("labels")))
+                    throw new InvalidDataException(path + ": 详情编辑需要 model、bind 和 labels");
+                section.Labels = ResearchLabels.Load(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, el.GetAttribute("labels"))));
+            }
             return section;
+        }
+
+        static LayoutListTab LoadListTab(XmlElement el, LayoutSection section, string path, List<string> errors)
+        {
+            RejectUnknown(el, new[] { "id", "title", "detailField" }, path, errors);
+            var tab = new LayoutListTab { Id = el.GetAttribute("id"), Title = el.GetAttribute("title"),
+                DetailField = OptionalInt(el.GetAttribute("detailField")) };
+            if (string.IsNullOrWhiteSpace(tab.Id) || string.IsNullOrWhiteSpace(tab.Title) || section.Tabs.Any(t => t.Id == tab.Id))
+                throw new InvalidDataException(path + ": 列表标签需要唯一 id 和标题");
+            foreach (var child in el.ChildNodes.OfType<XmlElement>())
+            {
+                if (child.LocalName != "row") errors.Add(path + ": 未知标签内容 " + child.LocalName);
+                else tab.Rows.Add(LoadRow(child, section, path, errors));
+            }
+            if (tab.DetailField < 0 || tab.DetailField.HasValue == (tab.Rows.Count > 0))
+                throw new InvalidDataException(path + ": 列表标签需要表单行或一个非负的 detailField 字段号");
+            return tab;
         }
 
         static void LoadColumns(XmlNode node, LayoutSection section, string path, List<string> errors)

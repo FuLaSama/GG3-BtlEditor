@@ -377,17 +377,17 @@
       "label": "势力特种团记录",
       "fields": {
         "special_unit_id": {
-          "label": "特种团配置编号",
+          "label": "特种团编号",
           "tip": "特种团配置编号，对应 ExArmySettings.Id。",
           "uncertain": false
         },
         "level": {
-          "label": "本势力持有等级",
+          "label": "特种团等级",
           "tip": "本势力该型号特种团的升级等级。",
           "uncertain": false
         },
         "assignment_wait": {
-          "label": "再次指派前的等待状态",
+          "label": "指派等待",
           "tip": "本势力再次指派该型号特种团前的等待状态。",
           "uncertain": false
         }

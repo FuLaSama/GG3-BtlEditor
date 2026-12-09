@@ -20,7 +20,8 @@ public class XmlLayoutTests
         var host = new ScriptHost();
         foreach (var script in bundle.Scripts) host.Execute(script.Text, script.Name);
         Assert.Contains(bundle.Tabs, t => t.Id == "strategy" && t.Placement != "dialog");
-        Assert.Equal(7, bundle.Tabs.Count(t => t.Placement != "dialog"));
+        Assert.Equal(8, bundle.Tabs.Count(t => t.Placement != "dialog"));
+        Assert.Contains(bundle.Tabs, t => t.Id == "faction" && string.IsNullOrEmpty(t.Placement));
         Assert.Contains(bundle.Tabs, t => t.Id == "newMap" && t.Placement == "dialog");
         foreach (var tab in bundle.Tabs)
         {

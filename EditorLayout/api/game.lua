@@ -113,6 +113,7 @@ function unit:ensure(name,values) end
 ---@field industry_income_multiplier number?
 ---@field unit_hp_multiplier number?
 ---@field is_ai boolean
+---@field control_flag integer? 原始控制方标志，0 为玩家，非零为电脑。
 ---@field color GameColor
 ---@field survival_rule integer?
 ---@field skip_in_turn_order integer?
@@ -120,6 +121,7 @@ function unit:ensure(name,values) end
 ---@field linked_cell_index_plus_one integer?
 ---@field legion_research_level integer?
 ---@field strategy_group_id integer?
+---@field strategic_ai_style integer?
 ---@field set_id fun(self:GameFaction,id:integer) 检查 ID 冲突并同步当前已确认的势力引用。
 ---@class GameFactions: GameCollection<GameFaction>
 ---@field by_id fun(id:integer):GameFaction?

@@ -1,37 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="faction">
-  <section title="势力" kind="list" bind="/4/0" collapsible="true" collapsed="false">
+  <section id="factions" title="势力" kind="list" bind="/4/0" model="Faction" labels="../fields/research-labels.json">
     <columns>
       <column header="编号" bind="/0.0" />
       <column header="国家" bind="/0.1" />
       <column header="阵营" bind="/0.2" />
     </columns>
-    <fields>
-      <field id="faction_slot" label="本关势力编号" widget="number" type="u16" bind="/0.0" />
-      <field id="country_id" label="国家ID" widget="number" type="u16" bind="/0.1" />
-      <field id="camp_id" label="阵营" widget="number" type="u8" bind="/0.2" />
-      <field id="is_ai" label="控制方" widget="number" type="u8" bind="/0.3" tip="0 为玩家，非零为电脑控制。" />
-      <field id="survival_rule" label="势力存活条件" type="u8" bind="/0.4" choices="仍有非矿区建筑|仍有有效部队|仍有非矿区建筑或有效部队|阵营仍有关键目标，本方仍有单位|仍有城市|仍有城市或有效部队" tip="有效部队需存活且已部署，或带有计入存活的标志。规则 3 同时要求玩家仍有部队，或电脑仍有部队或建筑。" />
-      <field id="skip_in_turn_order" label="轮转跳过标志（存档）" widget="number" type="u8" bind="/0.5" />
-      <field id="gold_balance" label="金币" widget="number" type="u32" bind="/0.6" />
-      <field id="industry_balance" label="工业余额" widget="number" type="u32" bind="/0.7" />
-      <field id="gold_income_multiplier" label="金钱收入倍率" widget="number" type="f32" bind="/0.8" />
-      <field id="industry_income_multiplier" label="工业收入倍率" widget="number" type="f32" bind="/0.9" />
-      <field id="unit_hp_multiplier" label="部队生命容量倍率" widget="number" type="f32" bind="/0.10" />
-      <field id="infantry_level" label="步兵科技等级" type="u8" bind="/1[0]" />
-      <field id="armor_level" label="装甲科技等级" type="u8" bind="/1[1]" />
-      <field id="artillery_level" label="火炮科技等级" type="u8" bind="/1[2]" />
-      <field id="navy_level" label="海军科技等级" type="u8" bind="/1[3]" />
-      <field id="air_level" label="空军科技等级" type="u8" bind="/1[4]" />
-      <field id="r" label="颜色 R" type="u8" bind="/0.11" shift="0" width="8" />
-      <field id="g" label="颜色 G" type="u8" bind="/0.11" shift="8" width="8" />
-      <field id="b" label="颜色 B" type="u8" bind="/0.11" shift="16" width="8" />
-      <field id="a" label="颜色 A" type="u8" bind="/0.11" shift="24" width="8" />
-      <field id="unknown_at_32" label="占位2" widget="number" type="u16" bind="/0.12" />
-      <field id="linked_cell_index_plus_one" label="关联格号＋1" widget="number" type="i16" bind="/0.13" tip="0 表示未关联。例如关联格 275，填 276。" />
-      <field id="legion_research_level" label="集团军科技" widget="number" type="u8" bind="/7" />
-      <field id="strategy_group_id" label="国家策略" widget="number" type="u16" bind="/8" />
-    </fields>
+    <tab id="info" title="基本信息">
+      <row label="本关势力编号"><field id="faction_slot" type="u16" bind="/0.0" /></row>
+      <row label="国家 ID"><field id="country_id" type="u16" bind="/0.1" /></row>
+      <row label="阵营"><field id="camp_id" type="u8" bind="/0.2" /></row>
+      <row label="控制方"><field id="is_ai" type="u8" bind="/0.3" choices="玩家|电脑" tip="0 为玩家，非零为电脑控制。" /></row>
+      <row label="势力存活条件">
+        <field id="survival_rule" type="u8" bind="/0.4" choices="仍有非矿区建筑|仍有有效部队|仍有非矿区建筑或有效部队|阵营仍有关键目标，本方仍有单位|仍有城市|仍有城市或有效部队" tip="有效部队需存活且已部署，或带有计入存活的标志。规则 3 同时要求玩家仍有部队，或电脑仍有部队或建筑。" />
+      </row>
+      <row label="轮转跳过标志"><field id="skip_in_turn_order" type="u8" bind="/0.5" /></row>
+      <row label="金币 / 工业余额">
+        <field id="gold_balance" type="u32" bind="/0.6" />
+        <field id="industry_balance" type="u32" bind="/0.7" />
+      </row>
+      <row label="金钱收入倍率"><field id="gold_income_multiplier" type="f32" bind="/0.8" /></row>
+      <row label="工业收入倍率"><field id="industry_income_multiplier" type="f32" bind="/0.9" /></row>
+      <row label="部队生命容量倍率"><field id="unit_hp_multiplier" type="f32" bind="/0.10" /></row>
+      <row label="底色 R / G">
+        <field id="r" type="u8" bind="/0.11" shift="0" width="8" />
+        <field id="g" type="u8" bind="/0.11" shift="8" width="8" />
+      </row>
+      <row label="底色 B / A">
+        <field id="b" type="u8" bind="/0.11" shift="16" width="8" />
+        <field id="a" type="u8" bind="/0.11" shift="24" width="8" />
+      </row>
+      <row label="占位（偏移 32）"><field id="unknown_at_32" type="u16" bind="/0.12" /></row>
+      <row label="关联格号＋1"><field id="linked_cell_index_plus_one" type="i16" bind="/0.13" tip="0 表示未关联。例如关联格 275，填 276。" /></row>
+    </tab>
+    <tab id="branch_tech_levels" title="兵种科技">
+      <row label="步兵科技等级"><field id="infantry_level" type="u8" bind="/1[0]" /></row>
+      <row label="装甲科技等级"><field id="armor_level" type="u8" bind="/1[1]" /></row>
+      <row label="火炮科技等级"><field id="artillery_level" type="u8" bind="/1[2]" /></row>
+      <row label="海军科技等级"><field id="navy_level" type="u8" bind="/1[3]" /></row>
+      <row label="空军科技等级"><field id="air_level" type="u8" bind="/1[4]" /></row>
+    </tab>
+    <tab id="special_units" title="特种部队" detailField="2" />
+    <tab id="card_cooldowns" title="卡牌冷却" detailField="3" />
+    <tab id="hostility_weights" title="敌意权重" detailField="5" />
+    <tab id="behavior_tree" title="行为树" detailField="6" />
+    <tab id="legion_research_level" title="集团军科技">
+      <row label="集团军科研等级"><field id="legion_research_level" type="u8" bind="/7" /></row>
+    </tab>
+    <tab id="strategy_group_id" title="国家策略">
+      <row label="策略组 ID"><field id="strategy_group_id" type="u16" bind="/8" tip="对应 def_strategy.xml 中的策略组编号。" /></row>
+    </tab>
+    <tab id="strategic_ai_style" title="战略 AI">
+      <row label="战略 AI 风格"><field id="strategic_ai_style" type="u8" bind="/9" choices="无个性倍率|普通|激进|保守" /></row>
+    </tab>
     <actions>
       <action id="add" label="添加势力" script="add_faction" />
       <action id="update" label="保存选中修改" script="apply_faction" />
@@ -40,20 +61,4 @@
       <action id="move_down" label="下移" script="move_faction_down" />
     </actions>
   </section>
-  <section title="部队组" kind="list" bind="/6/1" collapsible="true" collapsed="false">
-    <columns>
-      <column header="组ID" bind="/0" />
-      <column header="成员UID" bind="/1" />
-    </columns>
-    <fields>
-      <field id="group_id" label="组ID" widget="number" type="u16" bind="/0" />
-      <field id="member_unit_uids" label="成员UID" widget="integers" bind="/1" />
-    </fields>
-    <actions>
-      <action id="add" label="添加部队组" script="add_route" />
-      <action id="update" label="保存部队组" script="set_route" />
-      <action id="delete" label="删除部队组" script="delete_route" confirm="确定删除选中的部队组吗？" />
-    </actions>
-  </section>
-  <section id="faction_details" title="势力详细配置" kind="details" bind="/4/0" model="Faction" omit="0,7,8" labels="../fields/research-labels.json" collapsed="true" selection="/4/0" browse="true" collapsible="true" />
 </page>

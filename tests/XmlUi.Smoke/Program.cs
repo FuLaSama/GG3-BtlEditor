@@ -26,7 +26,12 @@ internal static class Program
                 return 0;
             }
             if(args.Contains("--research-only")) { ResearchDetailsChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
-            if(args.Contains("--independent-details-only")) { IndependentDetailsChecks.Run(root,loaded.Bundle); return 0; }
+            if(args.Contains("--independent-details-only"))
+            {
+                string previewBtl = args is ["--independent-details-only", "--render", var file] ? file : null;
+                IndependentDetailsChecks.Run(root, loaded.Bundle, args.Contains("--render"), previewBtl);
+                return 0;
+            }
             if(args.Contains("--fold-layout-only")) { CollapsibleLayoutChecks.Run(root,loaded.Bundle,args.Contains("--render")); return 0; }
             if(args.Contains("--selection-perf-only")) { SelectionPerformanceChecks.Run(root,loaded.Bundle,args.Contains("--baseline")); return 0; }
             if(args.Contains("--canvas-navigation-only")) { CanvasNavigationChecks.Run(root,loaded.Bundle,args.Contains("--baseline"),args.Contains("--render"),args.Contains("--require-gpu")); return 0; }
@@ -40,7 +45,8 @@ internal static class Program
             form.Show();
             if(args.Contains("--render"))Render(form,root,"welcome");
             var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-            Check(pages.Count == 7 && pages.ContainsKey("strategy"), "seven XML editor tabs including strategic maps");
+            var mapTabs = Field<TabControl>(form, "tabControlRight");
+            Check(mapTabs.TabCount == 8 && mapTabs.TabPages["faction"]?.Text == "势力" && pages.Count == 8, "right panel includes the faction editor");
             Check(Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "one XML view per tab");
             Check(typeof(MainEditorForm).GetField("gbUnit", BindingFlags.Instance | BindingFlags.NonPublic) == null,
                 "legacy controls must be removed");
@@ -63,17 +69,26 @@ internal static class Program
             idSwitch.Checked = true; coordinateSwitch.Checked = false; offsetSwitch.Checked = false;
             Check(beforeOverlays == BtlFrontJson.Serialize(doc), "overlay switches leave map data unchanged");
             string before = BtlFrontJson.Serialize(doc);
+            var previousTab = mapTabs.SelectedTab;
+            mapTabs.SelectedTab = mapTabs.TabPages["faction"];
+            Application.DoEvents();
+            var factionPage = pages["faction"];
+            var factionTabs = factionPage.Controls.Find("listTabs/4/0", true).OfType<TabControl>().Single();
+            Check(factionTabs.Enabled && factionPage.SelectedRow("/4/0") == 0, "opening the right-hand faction tab selects the first row");
+            var factionSelection = (ScriptArgs)typeof(MainEditorForm).GetMethod("ToolSelection", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(form, null);
+            Check(factionSelection.FactionIndex == 0, "main-window tools receive the selected faction");
+            mapTabs.SelectedTab = previousTab;
             foreach (var page in pages.Values) page.Reload(doc);
             Check(before == BtlFrontJson.Serialize(doc), "page refresh must not modify document");
             Check(pages["stage"].Controls.Count == 1, "stage contains only generated root");
-            Check(Descendants(pages["faction"]).OfType<Button>().Any(b => b.Text == "保存部队组"), "XML route editor");
+            Check(Descendants(pages["unitGroups"]).OfType<Button>().Any(b => b.Text == "保存部队组"), "XML route editor");
             Check(Descendants(pages["terrain"]).OfType<TerrainPalettePanel>().Count() == 4, "four XML palettes");
 
             // 热加载既不能增加第二套控件，也不能改变文档。
             Console.WriteLine("Testing hot reload...");
             Call(form, "InstallEditorLayout");
             pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-            Check(pages.Count == 7 && Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "reload must replace old views");
+            Check(pages.Count == 8 && Descendants(form).OfType<LayoutPageControl>().Count() == pages.Count, "reload must replace old views");
             host = Field<ScriptHost>(form, "_stageHost");
             Check(before == BtlFrontJson.Serialize(host.Document), "layout reload must preserve data");
 
@@ -304,12 +319,12 @@ internal static class Program
             var routeCells = FrontEdit.EnsureVec(route, 1, "u16");
             routeCells.V.Add((ushort)0); routeCells.V.Add((ushort)1);
             routes.V.Add(route);
-            LayoutPageControl factionView = null;
-            factionView = new LayoutPageControl(loaded.Bundle.Tabs.Single(t => t.Id == "faction").Page, unitHost, () => factionView.Reload(unitDoc));
-            factionView.ErrorOccurred += ex => throw new InvalidOperationException("route UI", ex);
-            treeForm.Controls.Clear(); treeForm.Controls.Add(factionView);
-            factionView.Reload(unitDoc);
-            var routeGroup = Descendants(factionView).OfType<CollapsibleGroup>().Single(g => g.Title == "部队组");
+            LayoutPageControl groupsView = null;
+            groupsView = new LayoutPageControl(loaded.Bundle.Tabs.Single(t => t.Id == "unitGroups").Page, unitHost, () => groupsView.Reload(unitDoc));
+            groupsView.ErrorOccurred += ex => throw new InvalidOperationException("route UI", ex);
+            treeForm.Controls.Clear(); treeForm.Controls.Add(groupsView);
+            groupsView.Reload(unitDoc);
+            var routeGroup = Descendants(groupsView).OfType<CollapsibleGroup>().Single(g => g.Title == "部队组");
             Descendants(routeGroup).OfType<ListView>().Single().Items[0].Selected = true;
             Descendants(routeGroup).OfType<NullableNumericUpDown>().Single(n => n.Name == "group_id").NullableValue = 3;
             Descendants(routeGroup).OfType<TextBox>().Single(n => n.Name == "member_unit_uids").Text = "1, 0, 1";
@@ -354,7 +369,7 @@ internal static class Program
             FieldCatalogUiChecks.Run(root);
             ScriptFormatUiChecks.Run(root);
             ResearchDetailsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
-            IndependentDetailsChecks.Run(root, loaded.Bundle);
+            IndependentDetailsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
             CollapsibleLayoutChecks.Run(root, loaded.Bundle, args.Contains("--render"));
             SelectionPerformanceChecks.Run(root, loaded.Bundle);
             Console.WriteLine("XML UI smoke PASS: mount, sample load, read-only refresh, hot reload, checkbox/tool undo/redo, tool parameter UI, vector preservation, nested tree edit, off-map row mapping, route editors, nullable fields, new-map defaults.");
