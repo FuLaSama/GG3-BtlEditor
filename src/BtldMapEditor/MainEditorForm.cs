@@ -234,7 +234,8 @@ namespace BtldMapEditor
 
             };
 
-            chkBrushMode = new CheckBox { Text = "画笔工具 (B)", AutoSize = true, Checked = false, Margin = new Padding(0, 4, 15, 0) };
+            chkBrushMode = new CheckBox { Text = "画笔工具 (B)", AutoSize = true, AutoCheck = false, Checked = false, Margin = new Padding(0, 4, 15, 0) };
+            chkBrushMode.Click += (_, _) => ToggleMapBrush();
 
             chkBrushMode.CheckedChanged += (s, e) =>
 
@@ -244,11 +245,17 @@ namespace BtldMapEditor
 
                 {
 
+                    if (!chkBrushMode.Checked && mapCanvas.ProvinceBrushAnchor.HasValue)
+                    {
+                        EndMapGesture();
+                        mapCanvas.ProvinceBrushAnchor = null;
+                    }
                     mapCanvas.BrushMode = chkBrushMode.Checked;
                     RefreshTerrainBrush();
                     RefreshActiveEditorPage();
 
-                    statusLabel.Text = chkBrushMode.Checked ? "按住左键刷写调色板中勾选的内容" : "画笔工具已关闭";
+                    statusLabel.Text = mapCanvas.ProvinceBrushAnchor is int anchor ? $"省份笔刷 · {anchor}，按住左键绘制，按 B 结束"
+                        : chkBrushMode.Checked ? "按住左键刷写调色板中勾选的内容" : "画笔工具已关闭";
 
                 }
 
@@ -558,7 +565,7 @@ namespace BtldMapEditor
         void BeginMapGesture()
         {
             if (!HasDoc || !_front.CanExport) return;
-            _mapGesture?.Dispose();
+            if (_mapGesture != null) EndMapGesture();
             _terrainOffsetDragging = false;
             _strokeSample = null;
             _mapGesture = _front.Editing.BeginHistoryGroup();
@@ -566,12 +573,27 @@ namespace BtldMapEditor
 
         void EndMapGesture()
         {
+            if (_deploymentDrag != null) { _deploymentDrag = null; mapCanvas.DropPreviewIndex = -1; }
             _terrainOffsetDragging = false;
             var gesture = _mapGesture;
             _mapGesture = null;
             _strokeSample = null;
-            gesture?.Dispose();
-            if (gesture != null) mapCanvas.StopPainting();
+            if (gesture == null) return;
+            var cells = mapCanvas.TakeProvinceStroke();
+            Exception failure = null;
+            try
+            {
+                if (cells.Length > 0 && mapCanvas.ProvinceBrushAnchor is int anchor)
+                    _front.Editing.Execute(() => new StrategicMap(Doc).Assign(cells, anchor));
+            }
+            catch (Exception ex) { failure = ex; }
+            finally { gesture.Dispose(); mapCanvas.StopPainting(); }
+            if (failure != null) MapEditError(failure);
+            else if (cells.Length > 0)
+            {
+                RefreshAfterEdit();
+                statusLabel.Text = $"已把 {cells.Length} 格划入省份 {mapCanvas.ProvinceBrushAnchor}";
+            }
         }
 
         void RestoreHistory(bool redo)
@@ -597,6 +619,7 @@ namespace BtldMapEditor
 
         bool TryExportDocument()
         {
+            EndMapGesture();
             if (!HasDoc || !ResolvePendingDrafts("导出关卡")) return false;
             if (!_front.CanExport)
             {
@@ -775,7 +798,7 @@ namespace BtldMapEditor
 
                 }
 
-                chkBrushMode.Checked = !chkBrushMode.Checked;
+                ToggleMapBrush();
 
                 return true;
 
@@ -950,7 +973,7 @@ namespace BtldMapEditor
             InitHistory();
 
             statusLabel.Text = "新建地图成功（内存中）";
-            if (strategic) tabControlRight.SelectedTab = tabControlRight.TabPages["strategy"];
+            if (strategic) tabControlRight.SelectedTab = tabControlRight.TabPages["territory"];
 
             MessageBox.Show("新地图创建成功！您可以开始编辑它了。需要落盘时请用【文件】→【导出为…】。", "创建成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return true;
@@ -963,7 +986,11 @@ namespace BtldMapEditor
         void OnDocumentLoaded()
         {
             bool newMap = !ReferenceEquals(mapCanvas.Document, Doc);
-            if (newMap) ClearTerrainBrush();
+            if (newMap)
+            {
+                StopProvinceBrush();
+                ClearTerrainBrush();
+            }
             if (!ReferenceEquals(_trackedDocument, Doc)) TrackDocument();
             UpdateSaveButtonState();
             RefreshRegistryViewIfVisible();

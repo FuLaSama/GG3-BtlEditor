@@ -28,12 +28,6 @@ namespace BtldMapEditor
             168, 158, 120,
         };
 
-        static readonly Dictionary<int, int> DefaultBuildingTypes = new Dictionary<int, int>
-        {
-            { 101, 1 }, { 102, 1 }, { 103, 1 }, { 104, 2 }, { 107, 3 },
-            { 109, 4 }, { 112, 5 }, { 113, 5 }, { 114, 6 }, { 115, 5 }, { 116, 5 },
-        };
-
         struct FortGun
         {
             public string Normal, Snow;
@@ -103,7 +97,7 @@ namespace BtldMapEditor
             AtlasDir = atlasDir;
             _entityDir = entityDir;
             _defs = TerrainAtlas.ParseDefMapTerrain(defXml);
-            _buildingTypes = new Dictionary<int, int>(DefaultBuildingTypes);
+            _buildingTypes = new Dictionary<int, int>(GameSettings.DefaultBuildingTypes);
             foreach (var kv in GameSettings.Buildings)
             {
                 if (kv.Value != null && kv.Value.Type > 0)

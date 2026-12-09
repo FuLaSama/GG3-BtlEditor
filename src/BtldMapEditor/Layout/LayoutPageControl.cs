@@ -16,6 +16,9 @@ namespace BtldMapEditor
         readonly List<BoundSection> _bound = new List<BoundSection>();
         readonly ErrorProvider _inputErrors = new ErrorProvider { BlinkStyle = ErrorBlinkStyle.NeverBlink };
         readonly ToolTip _fieldTips = new ToolTip();
+        ProvinceInspector _provinceInspector;
+        internal string ProvinceScenarioFile { get; set; }
+        internal void ShowProvinceBrush(bool active) => _provinceInspector?.ShowBrush(active);
         static readonly ConditionalWeakTable<Control, EditorSnapshot> _displayed = new();
         int? _cell;
         bool _loading;
@@ -130,6 +133,7 @@ namespace BtldMapEditor
                     "palettes" => BuildPalettes(section),
                     "label" => BuildLabel(section),
                     "details" => BuildDetails(section),
+                    "province" => _provinceInspector = new ProvinceInspector(_host, _committed, ShowError, _nativeCommand),
                     _ => BuildForm(section)
                 };
                 StackAdd(stack,section.Collapsible && section.Kind!="details"
@@ -620,6 +624,7 @@ namespace BtldMapEditor
             try
             {
                 RefreshCellRecordSelector();
+                _provinceInspector?.Inspect(_host.Document, _cell, ProvinceScenarioFile);
                 foreach(var holder in _bound)
                 {
                     int? index=ResolveCellRow(holder.Section.Resolve);

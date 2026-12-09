@@ -1,5 +1,11 @@
 namespace BtlCore.Front;
 
+/// <summary>观察一次外层编辑，在生成历史帧前维护宿主的关联数据。</summary>
+public interface IEditObserver
+{
+    void Reconcile();
+}
+
 /// <summary>一份文档的提交、失败回滚和历史。单线程使用；嵌套操作加入同一事务。</summary>
 public sealed class EditSession
 {
@@ -28,6 +34,9 @@ public sealed class EditSession
     public int CommitCount { get; private set; }
     public int SnapshotCount { get; private set; }
     public long Revision { get; private set; }
+    /// <summary>宿主可在同一事务内根据编辑前后的差异维护关联记录；打开、撤销、重做不触发。</summary>
+    public Func<BtlFrontDocument, IEditObserver> ObserveChanges { get; set; }
+    public IEditObserver CurrentObserver { get; private set; }
     public bool CanUndo => _index > 0;
     public bool CanRedo => _index >= 0 && _index < _history.Count - 1;
     public int HistoryLimit { get; init; } = 100;
@@ -53,8 +62,10 @@ public sealed class EditSession
         _failure = null;
         try
         {
+            CurrentObserver = ObserveChanges?.Invoke(_document);
             action();
             if (_failure != null) throw new FrontEditException("嵌套操作失败，整个事务已取消：" + _failure.Message);
+            CurrentObserver?.Reconcile();
             if (BtlFrontJson.ContentEquals(before, _document)) return false;
             foreach (var complete in _beforeCommit) complete();
             if (_group != null)
@@ -88,6 +99,7 @@ public sealed class EditSession
         finally
         {
             _active = false;
+            CurrentObserver = null;
             _failure = null;
             _rollback.Clear();
             _beforeCommit.Clear();

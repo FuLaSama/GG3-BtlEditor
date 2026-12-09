@@ -49,21 +49,33 @@ public partial class LayoutPageControl
         return _host.ResolveIndex(kind, _cell);
     }
 
+    internal void SelectCellRecord(int row)
+    {
+        int index = _recordRows.IndexOf(row);
+        if (index < 0 || _cellRecords.SelectedIndex == index) return;
+        _cellRecords.SelectedIndex = index;
+        RefreshResolved(selectionOnly: true);
+        RefreshDetails(selectionOnly: true);
+    }
+
     void RefreshCellRecordSelector()
     {
         if (_cellRecords == null) return;
         var doc = _host.Document;
-        var data = _recordKind == "unit" ? FrontNav.Agents(doc) : FrontNav.Events(doc);
         var rows = new List<int>();
-        for (int i = 0; _cell.HasValue && i < (data?.V.Count ?? 0); i++)
+        if (_cell is int cell)
         {
-            if (data.V[i] is not BtlTable row) continue;
             if (_recordKind == "unit")
             {
-                if (FrontNav.DeployedCell(row) == _cell) rows.Add(i);
+                var agents = FrontNav.Agents(doc);
+                for (int i = 0; i < (agents?.V.Count ?? 0); i++)
+                    if (agents.V[i] is BtlTable unit && FrontNav.DeployedCell(unit) == cell) rows.Add(i);
             }
-            else if (FrontNav.ScalarI64(row, 0) == _cell &&
-                (_recordKind == "event" || row.F.ContainsKey(_recordKind == "building" ? 3 : 4))) rows.Add(i);
+            else
+            {
+                string component = _recordKind == "event" ? null : _recordKind;
+                rows.AddRange(FrontNav.CellStatesIn(doc, _host.Fields, c => c == cell, component).Select(e => e.Index));
+            }
         }
         if (_recordCell != _cell || !rows.SequenceEqual(_recordRows))
         {

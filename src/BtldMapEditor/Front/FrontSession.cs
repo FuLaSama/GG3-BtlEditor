@@ -18,7 +18,16 @@ namespace BtldMapEditor.Front
     /// <summary>当前正在编辑的关卡：Document + 读档 Issues。</summary>
     public sealed class FrontSession
     {
-        public BtlFrontDocument Document { get; private set; }
+        BtlFrontDocument _document;
+        public BtlFrontDocument Document
+        {
+            get => _document;
+            private set
+            {
+                _document = value;
+                _document.Editing.ObserveChanges = BtlCore.Scripting.StrategicMap.ObserveUnitDeployment;
+            }
+        }
         public EditSession Editing => Document.Editing;
         public List<ConvertIssue> Issues { get; private set; } = new List<ConvertIssue>();
         public string OpenedKind { get; private set; } = "BtlFront";

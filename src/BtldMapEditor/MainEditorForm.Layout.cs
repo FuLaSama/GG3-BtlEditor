@@ -14,7 +14,7 @@ namespace BtldMapEditor
         static readonly HashSet<string> NativeHandlers = new(StringComparer.Ordinal)
         {
             "clear_brush", "random_variant", "random_offset", "global_random_variant", "global_random_offset", "create_map",
-            "province_brush", "province_erase", "open_roster"
+            "province_brush", "province_erase", "toggle_selected_province_brush", "open_province_building", "open_roster"
         };
 
         // 先完整创建新布局，再替换；热加载失败时保留当前 XML 页面，不创建旧 UI。
@@ -104,6 +104,9 @@ namespace BtldMapEditor
 
         void RefreshActiveEditorPage()
         {
+            if (mapCanvas.ProvinceBrushAnchor is int anchor && (ActivePageId != "territory" || !CanPaintProvince(anchor)))
+                StopProvinceBrush();
+            mapCanvas.HighlightSelectedProvince = ActivePageId == "territory";
             mapCanvas.ShowProvinces = ActivePageId == "territory" || chkBrushMode.Checked && (_brushParts & CellParts.Province) != 0
                 || _settingsWindow?.Visible == true && _settingsTabs.SelectedTab?.Name == "strategy";
             RefreshPage(ActivePageId);
@@ -113,6 +116,11 @@ namespace BtldMapEditor
         void RefreshPage(string id)
         {
             if (!HasDoc || id == null || !_editorPages.TryGetValue(id, out var page)) return;
+            if (id == "territory")
+            {
+                page.ProvinceScenarioFile = _loadedFilePath;
+                page.ShowProvinceBrush(mapCanvas.ProvinceBrushAnchor.HasValue);
+            }
             if (_staleEditorPages.Remove(id))
             {
                 page.FollowMapCursor(CursorCell, refresh: page.HasPendingChanges);
@@ -153,6 +161,8 @@ namespace BtldMapEditor
         {
             switch (name)
             {
+                case "toggle_selected_province_brush": ToggleSelectedProvinceBrush(args.CellIndex); break;
+                case "open_province_building": OpenProvinceBuilding(args); break;
                 case "province_brush": SelectProvinceBrush(args.Index); break;
                 case "province_erase": SelectProvinceBrush(null, erase: true); break;
                 case "open_roster": OpenRoster(); break;

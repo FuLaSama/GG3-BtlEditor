@@ -71,6 +71,7 @@ namespace BtldMapEditor
 
         void MapCanvasMouseDown(object sender, MouseEventArgs e)
         {
+            StartDeploymentDrag(e);
             if (e.Button != MouseButtons.Left || (Control.ModifierKeys & Keys.Shift) == 0) return;
             if (ActivePageId != "terrain") return;
             if (CursorCell < 0) return;
@@ -85,6 +86,8 @@ namespace BtldMapEditor
 
         void MapCanvasMouseMove(object sender, MouseEventArgs e)
         {
+            if (_deploymentDrag != null && e.Button == MouseButtons.Left)
+                mapCanvas.DropPreviewIndex = DeploymentDropCell(e.Location);
             if (!_terrainOffsetDragging) return;
             if ((Control.ModifierKeys & Keys.Shift) == 0 || e.Button != MouseButtons.Left) return;
             float mapX = e.X - mapCanvas.AutoScrollPosition.X;
@@ -94,6 +97,7 @@ namespace BtldMapEditor
 
         void MapCanvasMouseUp(object sender, MouseEventArgs e)
         {
+            if (e.Button == MouseButtons.Left) DropDeploymentUnit(e.Location);
             if (!_terrainOffsetDragging || e.Button != MouseButtons.Left) return;
             _terrainOffsetDragging = false;
             mapCanvas.Capture = false;

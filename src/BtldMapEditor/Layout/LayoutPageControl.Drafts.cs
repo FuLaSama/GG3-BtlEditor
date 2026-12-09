@@ -24,6 +24,7 @@ public partial class LayoutPageControl
 
     public bool ResolvePendingChanges(string reason)
     {
+        _provinceInspector?.FinishNumberInput();
         if (_resolvingDrafts || !HasPendingChanges) return true;
         string message = "此页面有尚未提交的修改。" + reason
             + "\n\n选择“是”应用修改，“否”放弃修改，“取消”继续编辑。";
@@ -113,6 +114,7 @@ public partial class LayoutPageControl
 
     internal void LeaveCellDrafts(int next)
     {
+        if (_cell != next) _provinceInspector?.FinishNumberInput();
         if (_cell != next && HasPendingChanges) DiscardCellInputs();
     }
 

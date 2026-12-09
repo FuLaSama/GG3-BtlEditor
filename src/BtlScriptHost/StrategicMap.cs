@@ -3,7 +3,7 @@ using BtlCore.Front;
 namespace BtlCore.Scripting;
 
 /// <summary>集团军 BTL 的省份、领土、名牌与驻军共用格号。调用方在文档事务中修改。</summary>
-public sealed class StrategicMap(BtlFrontDocument doc)
+public sealed partial class StrategicMap(BtlFrontDocument doc)
 {
     BtlVector Vector(string path) => NsPath.NodeAt(doc, path) as BtlVector;
     int Number(string path) => Convert.ToInt32(NsPath.Get(doc, path));
@@ -56,6 +56,24 @@ public sealed class StrategicMap(BtlFrontDocument doc)
     }
     public int At(int cell) => cell >= 0 && cell < (Territory?.V.Count ?? 0)
         ? Convert.ToInt32(Territory.V[cell]) : -1;
+    public BtlTable Province(int anchor) => anchor < 0 ? null : Unique("/5/6", anchor);
+
+    public void EditProvince(int anchor, ushort? owner = null, bool? active = null, byte? spy = null, byte? misdirection = null)
+    {
+        RequireEnabled();
+        var row = Province(anchor) ?? throw new FrontEditException($"省份 {anchor} 尚未登记。");
+        if (owner.HasValue && owner != Key(row, 1))
+        {
+            if (owner != 0 && !Rows("/4/0").Any(f => f.F.GetValueOrDefault(0) is BtlStruct info &&
+                info.V.Count > 0 && Convert.ToInt32(info.V[0]) == owner))
+                throw new FrontEditException($"本关没有势力槽 {owner}。");
+            FrontEdit.SetScalar(row, 1, "u16", owner.Value);
+        }
+        bool wasActive = !row.F.ContainsKey(2) || Key(row, 2) != 0;
+        if (active.HasValue && active != wasActive) FrontEdit.SetScalar(row, 2, "bool", active.Value);
+        if (spy.HasValue && spy != Key(row, 3)) FrontEdit.SetScalar(row, 3, "u8", spy.Value);
+        if (misdirection.HasValue && misdirection != Key(row, 4)) FrontEdit.SetScalar(row, 4, "u8", misdirection.Value);
+    }
     void CheckAnchor(int anchor)
     {
         CheckCell(anchor, true);
@@ -200,5 +218,7 @@ public sealed class StrategicMap(BtlFrontDocument doc)
         }
         if (Vector("/5/3") is { } labels)
             for (int i = 0; i < labels.V.Count; i++) labels.V[i] = (short)Move(Convert.ToInt32(labels.V[i]));
+        if (doc.Editing.CurrentObserver is DeploymentEdit edit)
+            edit.Remap(oldWidth, oldHeight, left, top, width, height);
     }
 }

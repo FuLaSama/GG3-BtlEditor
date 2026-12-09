@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="territory">
+  <section title="当前省份" kind="province" />
   <section title="选中地图格" kind="form" resolve="cell">
     <field id="territory" label="所属省份锚点" type="i16" action="strategy_cell_anchor" tip="填写已登记的锚点格号。-1 表示无省份。" />
     <field id="nameplate" label="在此显示集团军名牌" widget="check" action="strategy_cell_label" />

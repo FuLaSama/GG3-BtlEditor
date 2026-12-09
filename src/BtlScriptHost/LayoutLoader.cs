@@ -184,7 +184,7 @@ namespace BtlCore.Scripting
                 throw new InvalidDataException(path+": browse 需要 details 栏目及 resolve 或 selection");
             if (!string.IsNullOrEmpty(section.Prepare) && (section.Kind!="details" || section.Browse || string.IsNullOrEmpty(section.Resolve)))
                 throw new InvalidDataException(path+": prepare 需要按地图定位的 details 栏目，不能与 browse 混用");
-            if (section.Kind != "form" && section.Kind != "list" && section.Kind != "tree" && section.Kind != "palettes" && section.Kind != "label" && section.Kind != "details")
+            if (section.Kind != "form" && section.Kind != "list" && section.Kind != "tree" && section.Kind != "palettes" && section.Kind != "label" && section.Kind != "details" && section.Kind != "province")
                 errors.Add(path + ": 不支持的栏目 " + section.Kind);
             foreach (XmlNode child in el.ChildNodes)
             {

@@ -192,6 +192,11 @@ public partial class MainEditorForm
     void PaintCell(int cell)
     {
         if (!HasDoc || cell < 0 || cell >= mapCanvas.Cells.Count) return;
+        if (mapCanvas.ProvinceBrushAnchor.HasValue)
+        {
+            if (_front.CanExport && _mapGesture != null) mapCanvas.PreviewProvinceCell(cell);
+            return;
+        }
         MoveMapCursor(cell);
         if (!_front.CanExport) { RefreshActiveEditorPage(); return; }
         try

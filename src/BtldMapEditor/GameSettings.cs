@@ -90,10 +90,31 @@ namespace BtldMapEditor
         public static Dictionary<int, string> TerrainTypes { get; } = new Dictionary<int, string>();
         public static Dictionary<int, MapTerrainSetting> MapTerrains { get; } = new Dictionary<int, MapTerrainSetting>();
         public static Dictionary<int, BuildingSetting> Buildings { get; } = new Dictionary<int, BuildingSetting>();
+        internal static readonly IReadOnlyDictionary<int, int> DefaultBuildingTypes = new Dictionary<int, int>
+        {
+            { 101, 1 }, { 102, 1 }, { 103, 1 }, { 104, 2 }, { 107, 3 },
+            { 109, 4 }, { 112, 5 }, { 113, 5 }, { 114, 6 }, { 115, 5 }, { 116, 5 },
+        };
+        internal static bool IsCityBuilding(int id) =>
+            (Buildings.TryGetValue(id, out var building) ? building.Type : DefaultBuildingTypes.GetValueOrDefault(id)) == 1;
         public static Dictionary<int, FortificationSetting> Fortifications { get; } = new Dictionary<int, FortificationSetting>();
         public static Dictionary<int, string> Countries { get; } = new Dictionary<int, string>();
         public static Dictionary<int, string> Generals { get; } = new Dictionary<int, string>();
         public static Dictionary<int, string> Units { get; } = new Dictionary<int, string>();
+        static readonly Dictionary<(int Scenario, int Country, int Slot), string> LegionNames = new();
+        public static int LegionScenario(string file, IReadOnlyList<(int Slot, int Country)> factions)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(Path.GetFileNameWithoutExtension(file) ?? "",
+                @"^conquest(\d+)(?:-\d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (match.Success && int.TryParse(match.Groups[1].Value, out int scenario)) return scenario;
+            // 另存为自定义文件名时，只有军团配置能唯一匹配本关名册才采用该剧本。
+            if (factions.Count == 0) return 0;
+            var candidates = LegionNames.Keys.Select(k => k.Scenario).Distinct().Where(s =>
+                factions.All(f => LegionNames.ContainsKey((s, f.Country, f.Slot)))).Take(2).ToArray();
+            return candidates.Length == 1 ? candidates[0] : 0;
+        }
+        public static string GetLegionName(int scenario, int country, int slot) =>
+            LegionNames.GetValueOrDefault((scenario, country, slot)) ?? GetCountryName(country);
 
         static readonly string[] GameDataSubdirs = { "", "Terrain", "Buildings", "Entities", "Config", "Units", "EditorPalette" };
 
@@ -126,6 +147,21 @@ namespace BtldMapEditor
         /// <summary>读 XML/JSON 填字典。单文件失败只打日志，继续加载其余。</summary>
         public static void LoadAllSettings()
         {
+            LegionNames.Clear();
+            string legionPath = FindFile("ConquerLegionSettings.json") ?? FindFile("ConquerLegionNames.json")
+                ?? Path.Combine(AppContext.BaseDirectory, "GameData", "ConquerLegionNames.json");
+            if (File.Exists(legionPath))
+            {
+                try
+                {
+                    using var entries = JsonDocument.Parse(File.ReadAllText(legionPath));
+                    foreach (var entry in entries.RootElement.EnumerateArray())
+                        LegionNames[(entry.GetProperty("Type").GetInt32(), entry.GetProperty("CountryId").GetInt32(),
+                            entry.GetProperty("CountryIndex").GetInt32())] = entry.GetProperty("LegionName").GetString();
+                }
+                catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+                { Console.WriteLine("军团名称配置读取失败：" + ex.Message); }
+            }
             try
             {
                 // 1. 加载地形类型 (def_terraintype.xml)

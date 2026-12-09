@@ -16,6 +16,7 @@
 using System.Globalization;
 using BtlCore.Fb;
 using BtlCore.Front;
+using BtlCore.Scripting;
 
 namespace BtldMapEditor.Front
 {
@@ -258,6 +259,20 @@ namespace BtldMapEditor.Front
         public static BtlTable BuildingDetail(BtlTable ev) => Child(ev, 3);
         public static BtlTable FortDetail(BtlTable ev) => Child(ev, 4);
         public static BtlStruct BuildingData(BtlTable ev) => ChildStruct(BuildingDetail(ev), 0);
+
+        // 省内名单与逐格面板都按当前字段目录定位同一条 CellState，包括同格的多条旧记录。
+        internal static IEnumerable<(int Index, int Cell, BtlTable Row)> CellStatesIn(BtlFrontDocument doc,
+            FieldCatalog fields, Func<int, bool> includes, string component)
+        {
+            var events = Events(doc);
+            for (int i = 0; i < (events?.V.Count ?? 0); i++)
+            {
+                if (events.V[i] is not BtlTable row) continue;
+                int cell = Convert.ToInt32(fields.Read(doc, row, "cell_state.cell_index"));
+                if (includes(cell) && (component == null || fields.Read(doc, row, component) is true))
+                    yield return (i, cell, row);
+            }
+        }
 
         public static List<BtlTable> TableItems(BtlVector vec)
         {

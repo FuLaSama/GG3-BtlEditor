@@ -19,6 +19,11 @@ internal static class Program
             var loaded = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
             Check(loaded.Ok, string.Join("\n", loaded.Errors));
             Check(loaded.Bundle.Tabs.All(t => !t.Builtin && t.Page != null), "all pages must be XML");
+            if (args.FirstOrDefault() == "--province-inspector")
+            {
+                ProvinceInspectorChecks.Run(root, args.Skip(1).FirstOrDefault());
+                return 0;
+            }
             if (args is ["--campaign-btl", var campaign]) { CampaignChecks.Run(loaded.Bundle, campaign); return 0; }
             if (args.FirstOrDefault() == "--strategy-btl")
             {
@@ -369,6 +374,7 @@ internal static class Program
             NullableFieldsChecks.Run(root, loaded.Bundle, args.Contains("--render"));
             CampaignChecks.Run(loaded.Bundle);
             StrategyChecks.Run(loaded.Bundle);
+            ProvinceInspectorChecks.Run(root);
             MapTransactionChecks.Run(root);
             CellPaletteChecks.Run(root);
             ClipboardTransportChecks.Run();
