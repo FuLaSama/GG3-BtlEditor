@@ -159,13 +159,15 @@ public partial class FrontRegistryViewer
         _btnLoadFbs.Enabled = hasOriginal || _doc?.Root != null;
         _btnNamesOnly.Visible = hasOriginal;
         _btnRawSlots.Enabled = hasOriginal;
+        string originalLabel = _session?.SaveEnvelope == null ? "原始文件" : "存档正文，从文件 0x54 开始";
         _lblFbsStatus.Text = original
-            ? "只读 · 原始文件 · " + (_inspection?.Schema == null ? "未套用 schema" : Path.GetFileName(_inspection.Schema.SourcePath))
+            ? $"只读 · {originalLabel} · " + (_inspection?.Schema == null ? "未套用 schema" : Path.GetFileName(_inspection.Schema.SourcePath))
             : "当前文档 · 无物理字节来源" + (_fbs == null ? "" : " · 名称：" + Path.GetFileName(_fbs.SourcePath));
         if (original)
         {
             if (reloadOriginal || _binaryView.Inspection != _inspection)
-                _binaryView.LoadInspection(_inspection, _session.SourcePath, _fbs ?? _inspection.Schema, _session.Issues);
+                _binaryView.LoadInspection(_inspection, _session.SourcePath, _fbs ?? _inspection.Schema, _session.Issues,
+                    _session.SaveEnvelope == null ? 0 : BattleSave.HeaderSize);
             _addressBar.Text = _binaryView.SelectedPath;
         }
         else if (refreshCurrent) RefreshTree(collapseAll: false);

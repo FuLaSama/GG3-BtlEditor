@@ -40,26 +40,43 @@ internal static class DocumentLifecycleChecks
         {
             foreach (string sample in samples)
             {
-                if (string.Equals(Path.GetExtension(sample), ".btl", StringComparison.OrdinalIgnoreCase))
+                string extension = Path.GetExtension(sample).ToLowerInvariant();
+                if (extension == ".btl")
                 {
                     File.Copy(sample, Input(".btl"), overwrite: true);
                     var btl = FrontSession.FromBtl(Input(".btl"), context);
-                    Verify(Input(".btl"), Path.GetFileName(sample), isBtl: true);
+                    Verify(Input(".btl"), Path.GetFileName(sample));
+                    var dialogType = typeof(MainEditorForm).Assembly.GetType("BtldMapEditor.SaveExportDialog", throwOnError: true);
+                    using var options = (Form)Activator.CreateInstance(dialogType, sample, btl.Document);
+                    options.StartPosition = FormStartPosition.Manual;
+                    options.Location = new Point(-32000, -32000);
+                    options.Opacity = 0;
+                    options.Shown += (_, _) => options.AcceptButton.PerformClick();
+                    Check(options.ShowDialog(form) == DialogResult.OK, "manual save settings could not be accepted");
+                    var header = (BattleSave)dialogType.GetProperty("Envelope").GetValue(options);
+                    Call(form, "SaveSavFile", Output(".sav"), header);
+                    var wrapped = FrontSession.FromSave(Output(".sav"), context);
+                    wrapped.EnsureCanExport();
+                    Check(wrapped.SaveEnvelope.Mode == header.Mode && wrapped.SaveEnvelope.ScenarioId == header.ScenarioId &&
+                        StageJson.ToFieldIds(btl.Document) == StageJson.ToFieldIds(wrapped.Document),
+                        "wrapping a BTL from the editor changed fields or lost the new header");
+                    Console.WriteLine($"{Path.GetFileName(sample)} -> SAV: mode {(int)header.Mode}, chapter {header.ScenarioId}, country {header.PlayerCountryId}");
                     File.WriteAllText(Input(".json"), StageJson.ToNamed(btl.Document) + "\r\n", new UTF8Encoding(true));
-                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段名 JSON", isBtl: false);
+                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段名 JSON");
                     File.WriteAllText(Input(".json"), StageJson.ToFieldIds(btl.Document));
-                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段 ID JSON", isBtl: false);
+                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段 ID JSON");
                 }
                 else
                 {
-                    File.Copy(sample, Input(".json"), overwrite: true);
-                    Verify(Input(".json"), Path.GetFileName(sample), isBtl: false);
+                    if (extension != ".sav") extension = ".json";
+                    File.Copy(sample, Input(extension), overwrite: true);
+                    Verify(Input(extension), Path.GetFileName(sample));
                 }
             }
         }
         finally
         {
-            foreach (string extension in new[] { ".btl", ".json" })
+            foreach (string extension in new[] { ".btl", ".json", ".sav" })
             {
                 File.Delete(Input(extension));
                 File.Delete(Output(extension));
@@ -67,14 +84,21 @@ internal static class DocumentLifecycleChecks
             Directory.Delete(directory);
         }
 
-        void Verify(string source, string sample, bool isBtl)
+        void Verify(string source, string sample)
         {
+            string extension = Path.GetExtension(source);
+            FrontSession Read(string path) => extension switch
+            {
+                ".btl" => FrontSession.FromBtl(path, context),
+                ".sav" => FrontSession.FromSave(path, context),
+                _ => FrontSession.FromJsonFile(path, context)
+            };
             using var readOnly = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read);
             byte[] original = File.ReadAllBytes(source);
             var sourceWriteTime = File.GetLastWriteTimeUtc(source);
-            var expected = isBtl ? FrontSession.FromBtl(source, context) : FrontSession.FromJsonFile(source, context);
+            var expected = Read(source);
             expected.EnsureCanExport();
-            bool raw = !isBtl && JsonNode.Parse(File.ReadAllText(source)) is JsonObject json && json.Any(f => f.Key == "1");
+            bool raw = extension == ".json" && JsonNode.Parse(File.ReadAllText(source)) is JsonObject json && json.Any(f => f.Key == "1");
             var opening = (Task)Call(form, "OpenPath", source);
             while (!opening.IsCompleted) { Application.DoEvents(); Thread.Sleep(1); }
             opening.GetAwaiter().GetResult();
@@ -82,13 +106,21 @@ internal static class DocumentLifecycleChecks
             Check(!Dirty(form) && BtlFrontJson.ContentEquals(expected.Document, session.Document),
                 $"opening changed the document: {sample}");
             int history = session.Editing.HistoryCount;
-            string exported = Output(isBtl ? ".btl" : ".json");
+            string exported = Output(extension);
             Export();
             byte[] saved = File.ReadAllBytes(exported);
-            var reopened = isBtl ? FrontSession.FromBtl(exported, context) : FrontSession.FromJsonFile(exported, context);
+            var reopened = Read(exported);
             reopened.EnsureCanExport();
             Check(StageJson.ToFieldIds(expected.Document) == StageJson.ToFieldIds(reopened.Document),
                 $"zero-edit export changed fields: {sample}");
+            if (extension == ".sav")
+            {
+                BattleSave.Read(original, out var oldBody);
+                BattleSave.Read(saved, out var newBody);
+                Check(original.AsSpan(0, BattleSave.HeaderSize).SequenceEqual(saved.AsSpan(0, BattleSave.HeaderSize)) &&
+                    original.AsSpan(oldBody.End.Value).SequenceEqual(saved.AsSpan(newBody.End.Value)),
+                    $"export changed the save header or tail: {sample}");
+            }
 
             foreach (TabPage tab in tabs.TabPages)
             {
@@ -114,7 +146,8 @@ internal static class DocumentLifecycleChecks
 
             void Export()
             {
-                if (isBtl) Call(form, "SaveBtlFile", exported);
+                if (extension == ".btl") Call(form, "SaveBtlFile", exported);
+                else if (extension == ".sav") Call(form, "SaveSavFile", exported, null);
                 else Call(form, "ExportStageJson", exported, raw);
             }
         }

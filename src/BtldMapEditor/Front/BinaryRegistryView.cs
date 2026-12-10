@@ -20,6 +20,7 @@ public sealed class BinaryRegistryView : UserControl
     BinaryInspectionNode _shown;
     FbsSchema _names;
     string _sourcePath;
+    int _sourceOffset;
     string _readIssues;
     ConvertIssue[] _issueSource = Array.Empty<ConvertIssue>();
     public BtlBinaryInspection Inspection { get; private set; }
@@ -77,14 +78,16 @@ public sealed class BinaryRegistryView : UserControl
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
-    public void LoadInspection(BtlBinaryInspection inspection, string sourcePath, FbsSchema names = null, IEnumerable<ConvertIssue> issues = null)
+    public void LoadInspection(BtlBinaryInspection inspection, string sourcePath, FbsSchema names = null,
+        IEnumerable<ConvertIssue> issues = null, int sourceOffset = 0)
     {
         Inspection = inspection ?? throw new ArgumentNullException(nameof(inspection));
-        _sourcePath = sourcePath; _names = names;
+        _sourcePath = sourcePath; _names = names; _sourceOffset = sourceOffset;
         var diagnostics = (issues ?? Array.Empty<ConvertIssue>()).ToArray();
         _issueSource = diagnostics;
         _readIssues = string.Join("\r\n", diagnostics.Select(i => i.ToString()));
-        _sourceLabel.Text = $"原始文件（只读）：{sourcePath ?? "内存字节"} · {inspection.ByteLength} 字节\n" +
+        string sourceLabel = sourceOffset == 0 ? "原始文件" : $"存档正文（文件偏移 0x{sourceOffset:X}）";
+        _sourceLabel.Text = $"{sourceLabel}（只读）：{sourcePath ?? "内存字节"} · {inspection.ByteLength} 字节\n" +
             $"类型解释：{(inspection.Schema == null ? "未套用 schema" : Path.GetFileName(inspection.Schema.SourcePath))}" +
             (names == null ? "" : $" · 名称说明：{Path.GetFileName(names.SourcePath)}") +
             $" · 原读档警告／错误 {diagnostics.Count(i => i.Severity != IssueSeverity.Info)} 条";
@@ -101,7 +104,7 @@ public sealed class BinaryRegistryView : UserControl
     public void SetNames(FbsSchema schema)
     {
         string path = SelectedPath;
-        LoadInspection(Inspection, _sourcePath, schema, _issueSource);
+        LoadInspection(Inspection, _sourcePath, schema, _issueSource, _sourceOffset);
         NavigateToPath(path);
     }
 
@@ -168,7 +171,7 @@ public sealed class BinaryRegistryView : UserControl
         string id = segment.StartsWith('i') ? segment[1..] : segment == "decoded" ? "解码" : segment;
         var row = new ListViewItem(new[] { id, Label(value), value.Type,
             content, State(value.State), value.Offset is int offset
-                ? value.PointerOffset is int pointer && pointer != offset ? $"0x{pointer:X} → 0x{offset:X}" : $"0x{offset:X}"
+                ? value.PointerOffset is int pointer && pointer != offset ? $"0x{pointer + _sourceOffset:X} → 0x{offset + _sourceOffset:X}" : $"0x{offset + _sourceOffset:X}"
                 : "无独立字节" });
         row.ForeColor = value.State switch
         {
@@ -205,7 +208,8 @@ public sealed class BinaryRegistryView : UserControl
             _hex.Text = "vtable：\r\n" + Inspection.Hex(vt, value.VtableSize, 4096) + "\r\n对象：\r\n" + _hex.Text;
         if (value.PointerOffset is int pointer && pointer != value.Offset)
             _hex.Text = "相对指针槽：\r\n" + Inspection.Hex(pointer, 4) + "\r\n指向的内容：\r\n" + _hex.Text;
-        if (value.Path == "/") _hex.Text = "文件头 Root 偏移：\r\n" + Inspection.Hex(0, Math.Min(4, Inspection.ByteLength)) + "\r\n" + _hex.Text;
+        if (value.Path == "/") _hex.Text = "BTL Root 偏移：\r\n" + Inspection.Hex(0, Math.Min(4, Inspection.ByteLength)) + "\r\n" + _hex.Text;
+        if (_sourceOffset != 0) _hex.Text = $"下列地址相对于存档正文（文件偏移 0x{_sourceOffset:X}）\r\n\r\n" + _hex.Text;
         _diagnostics.Text = SourceDetails(value);
     }
 
@@ -213,13 +217,13 @@ public sealed class BinaryRegistryView : UserControl
     {
         var text = new StringBuilder();
         text.AppendLine("原始文件：" + (_sourcePath ?? "内存字节"));
-        text.AppendLine("SHA-256：" + Inspection.Sha256);
+        text.AppendLine((_sourceOffset == 0 ? "SHA-256：" : "存档正文 SHA-256：") + Inspection.Sha256);
         text.AppendLine("解释 schema：" + (Inspection.Schema?.SourcePath ?? "未套用 schema"));
         text.AppendLine("路径：" + value.Path);
         text.AppendLine("状态：" + State(value.State));
-        text.AppendLine($"位置：{(value.Offset is int at ? $"0x{at:X}" : "无独立字节")}；长度／间隔：{value.Length} 字节" +
+        text.AppendLine($"位置：{(value.Offset is int at ? $"0x{at + _sourceOffset:X}" : "无独立字节")}；长度／间隔：{value.Length} 字节" +
             (value.ExactLength ? "" : "（预览／物理间隔，不代表已验证的字段宽度）"));
-        if (value.VtableOffset is int vt) text.AppendLine($"vtable @0x{vt:X}，size={value.VtableSize}，objectSize={value.ObjectSize}，物理槽={value.PhysicalSlotCount}");
+        if (value.VtableOffset is int vt) text.AppendLine($"vtable @0x{vt + _sourceOffset:X}，size={value.VtableSize}，objectSize={value.ObjectSize}，物理槽={value.PhysicalSlotCount}");
         text.AppendLine(value.Diagnostic);
         text.AppendLine("编辑器读入诊断（不随查看 schema 改变）：");
         text.AppendLine(_readIssues);

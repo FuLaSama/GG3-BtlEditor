@@ -67,7 +67,9 @@ namespace BtlCore.Fb
         }
 
         /// <summary>成功才落盘；有 Error 抛 InvalidDataException，避免写出半截文件。</summary>
-        public static void ToFile(BtlFrontDocument doc, string path)
+        public static void ToFile(BtlFrontDocument doc, string path) => File.WriteAllBytes(path, BuildBytes(doc));
+
+        public static byte[] BuildBytes(BtlFrontDocument doc)
         {
             var r = Build(doc);
             if (!r.Ok)
@@ -75,7 +77,7 @@ namespace BtlCore.Fb
                 string preview = string.Join("; ", r.Issues.Where(i => i.Severity == IssueSeverity.Error).Take(5));
                 throw new InvalidDataException("Front→BTL 失败: " + preview);
             }
-            File.WriteAllBytes(path, r.Bytes);
+            return r.Bytes;
         }
 
         sealed class Writer

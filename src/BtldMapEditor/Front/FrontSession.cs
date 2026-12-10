@@ -4,6 +4,7 @@
  * 编辑器打开一份关卡时的会话外壳。唯一文档是 BtlFrontDocument：
  *
  *   打开 .btl  → BtlToFront.FromFile
+ *   打开 .sav → 保留存档头和尾块，正文走 BtlToFront
  *   打开 JSON → StageJson.LoadFile（字段名或字段 ID，旧别名也能认）
  *   新建地图 → FrontNav.NewMap
  *   保存 .btl → FrontToBtl.ToFile（直接读取已提交文档，不回写画布）
@@ -32,12 +33,22 @@ namespace BtldMapEditor.Front
         public List<ConvertIssue> Issues { get; private set; } = new List<ConvertIssue>();
         public string OpenedKind { get; private set; } = "BtlFront";
         public BtlBinaryInspection Original { get; private set; }
+        public BattleSave SaveEnvelope { get; private set; }
         public string SourcePath { get; private set; }
         public bool CanExport { get; private set; } = true;
 
-        public static FrontSession FromBtl(string path, SchemaContext context = null)
+        public static FrontSession FromBtl(string path, SchemaContext context = null) =>
+            FromBattleData(path, File.ReadAllBytes(path), context, null);
+
+        public static FrontSession FromSave(string path, SchemaContext context = null)
         {
             byte[] bytes = File.ReadAllBytes(path);
+            var envelope = BattleSave.Read(bytes, out var battleData);
+            return FromBattleData(path, bytes[battleData], context, envelope);
+        }
+
+        static FrontSession FromBattleData(string path, byte[] bytes, SchemaContext context, BattleSave envelope)
+        {
             var r = BtlToFront.FromBytes(bytes, context);
             long cells = (long)FrontNav.MapWidth(r.Document) * FrontNav.MapHeight(r.Document);
             if (cells > 1_000_000 && !r.Document.Context.WideProvinceIndices)
@@ -46,8 +57,9 @@ namespace BtldMapEditor.Front
             {
                 Document = r.Document,
                 Issues = r.Issues,
-                OpenedKind = "BTL",
+                OpenedKind = envelope == null ? "BTL" : "SAV",
                 Original = new BtlBinaryInspection(bytes, r.Document.Context.Schema),
+                SaveEnvelope = envelope,
                 SourcePath = Path.GetFullPath(path),
                 CanExport = r.Ok && !r.HasUnresolvedData
             };
@@ -110,6 +122,13 @@ namespace BtldMapEditor.Front
         {
             EnsureCanExport();
             FrontToBtl.ToFile(Document, path);
+        }
+
+        public void SaveSav(string path, BattleSave envelope = null)
+        {
+            EnsureCanExport();
+            var selectedEnvelope = envelope ?? SaveEnvelope ?? throw new InvalidOperationException("请先设置战局存档头。");
+            selectedEnvelope.Write(path, FrontToBtl.BuildBytes(Document));
         }
 
         public void EnsureCanExport()

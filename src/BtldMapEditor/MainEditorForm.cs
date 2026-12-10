@@ -417,11 +417,12 @@ namespace BtldMapEditor
         {
             using (var ofd = new OpenFileDialog
             {
-                Title = "打开关卡",
+                Title = "打开关卡或战局存档",
                 Filter =
-                    "关卡文件 (*.btl;*.json)|*.btl;*.json|" +
+                    "关卡与存档 (*.btl;*.json;*.sav)|*.btl;*.json;*.sav|" +
                     "BTL (*.btl)|*.btl|" +
                     "JSON (*.json)|*.json|" +
+                    "战局存档 (*.sav)|*.sav|" +
                     "所有文件 (*.*)|*.*"
             })
             {
@@ -447,8 +448,9 @@ namespace BtldMapEditor
                 var loaded = await Task.Run(() =>
                 {
                     var session = IsBtlFile(path) ? FrontSession.FromBtl(path, context)
+                        : IsSaveFile(path) ? FrontSession.FromSave(path, context)
                         : IsJsonFile(path) ? FrontSession.FromJsonFile(path, context)
-                        : throw new InvalidDataException("无法识别后缀。请使用 .btl 或 .json");
+                        : throw new InvalidDataException("无法识别后缀。请使用 .btl、.json 或 .sav");
                     var cells = session.CanExport ? FrontNav.RebuildCells(session.Document) : new List<MapCell>();
                     long allocated = GC.GetAllocatedBytesForCurrentThread();
                     var history = session.CanExport ? BtlFrontJson.CloneDocument(session.Document) : null;
@@ -501,6 +503,8 @@ namespace BtldMapEditor
             return path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
         }
 
+        static bool IsSaveFile(string path) => string.Equals(Path.GetExtension(path), ".sav", StringComparison.OrdinalIgnoreCase);
+
         void ApplyBtlFile(string path)
         {
             EndMapGesture();
@@ -536,6 +540,12 @@ namespace BtldMapEditor
                 throw new InvalidOperationException("没有可导出的关卡数据");
             _front.EnsureCanExport();
             _front.SaveBtl(path);
+            MarkExported();
+        }
+
+        void SaveSavFile(string path, BattleSave envelope)
+        {
+            _front.SaveSav(path, envelope);
             MarkExported();
         }
 
@@ -640,20 +650,37 @@ namespace BtldMapEditor
                 Filter =
                     "BTL 关卡 (*.btl)|*.btl|" +
                     "JSON 字段名 (*.json)|*.json|" +
-                    "JSON 原始字段ID (*.json)|*.json",
-                FilterIndex = 1
+                    "JSON 原始字段ID (*.json)|*.json|" +
+                    "战局存档 (*.sav)|*.sav",
+                FilterIndex = _front.SaveEnvelope == null ? 1 : 4
             })
             {
                 if (sfd.ShowDialog() != DialogResult.OK) return false;
 
                 try
                 {
-                    Cursor = Cursors.WaitCursor;
-
                     string outPath = sfd.FileName;
                     int fmt = sfd.FilterIndex;
                     if (IsBtlFile(outPath)) fmt = 1;
+                    if (IsSaveFile(outPath)) fmt = 4;
 
+                    BattleSave envelope = _front.SaveEnvelope;
+                    if (fmt == 4 && !IsSaveFile(outPath))
+                    {
+                        outPath += ".sav";
+                        if (File.Exists(outPath) && MessageBox.Show(this,
+                            $"是否替换现有存档？\n{outPath}", "确认替换存档", MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                            return false;
+                    }
+                    if (fmt == 4 && envelope == null)
+                    {
+                        using var options = new SaveExportDialog(_loadedFilePath, Doc);
+                        if (options.ShowDialog(this) != DialogResult.OK) return false;
+                        envelope = options.Envelope;
+                    }
+
+                    Cursor = Cursors.WaitCursor;
                     switch (fmt)
                     {
                         case 1:
@@ -670,6 +697,9 @@ namespace BtldMapEditor
                             if (!outPath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                                 outPath += ".json";
                             ExportStageJson(outPath, rawFieldIds: true);
+                            break;
+                        case 4:
+                            SaveSavFile(outPath, envelope);
                             break;
                         default:
                             SaveBtlFile(outPath);
