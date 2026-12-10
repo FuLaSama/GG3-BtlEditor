@@ -411,6 +411,10 @@ namespace BtldMapEditor
             using (var riverPen = new Pen(Color.FromArgb(34, 211, 238), 3.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
             using (var textBrush = new SolidBrush(Color.FromArgb(15, 23, 42)))
             {
+                Brush cellLabelBrush = spriteMode ? Brushes.White : textBrush;
+                using var sketchOffsetBrush = new SolidBrush(Color.FromArgb(140, 100, 116, 139));
+                Brush offsetBrush = spriteMode ? Brushes.White : sketchOffsetBrush;
+
                 // 地形画刷缓存
                 var brushCache = new Dictionary<Color, SolidBrush>();
 
@@ -563,9 +567,7 @@ namespace BtldMapEditor
                             SizeF size = g.MeasureString(label, coordFont);
                             // 标签落在整像素上，平移复用帧时与重新绘制保持相同的文字栅格。
                             float x = MathF.Round(cx - size.Width / 2f), y = MathF.Round(cy + _radius * 0.45f);
-                            if (spriteMode)
-                                g.FillRectangle(GetCachedBrush(Color.FromArgb(220, 248, 250, 252)), x, y, size.Width, size.Height);
-                            g.DrawString(label, coordFont, textBrush, x, y);
+                            g.DrawString(label, coordFont, cellLabelBrush, x, y);
                         }
 
                         // 5. 独立绘制建筑物与工事标签（贴图模式已经画了精灵，不再叠文字徽章）
@@ -651,7 +653,7 @@ namespace BtldMapEditor
                             }
                         }
 
-                        if (_showCellOffsets && !spriteMode && _renderMode != MapRenderMode.UnitsOnly && _renderMode != MapRenderMode.Reinforcements)
+                        if (_showCellOffsets && _renderMode != MapRenderMode.UnitsOnly && _renderMode != MapRenderMode.Reinforcements)
                         {
                             bool hasOffset = false;
                             sbyte dx = 0, dy = 0;
@@ -682,20 +684,17 @@ namespace BtldMapEditor
                                 }
                             }
 
-                            if (hasOffset && _showCellOffsets)
+                            if (hasOffset)
                             {
                                 string offText = $"o:{dx},{dy}";
                                 var fFont=PaintFont(6f,FontStyle.Regular);
-                                using (var fBrush = new SolidBrush(Color.FromArgb(140, 100, 116, 139)))
+                                SizeF fSize = g.MeasureString(offText, fFont);
+                                float oY = cy + _radius * 0.18f;
+                                if (cell.TriggerFort != null || (cell.Attr != null && FrontNav.AttrU8(cell.Attr, 0) > 0))
                                 {
-                                    SizeF fSize = g.MeasureString(offText, fFont);
-                                    float oY = cy + _radius * 0.18f;
-                                    if (cell.TriggerFort != null || (cell.Attr != null && FrontNav.AttrU8(cell.Attr, 0) > 0))
-                                    {
-                                        oY = cy - _radius * 0.35f;
-                                    }
-                                    g.DrawString(offText, fFont, fBrush, cx - fSize.Width / 2f, oY - fSize.Height / 2f);
+                                    oY = cy - _radius * 0.35f;
                                 }
+                                g.DrawString(offText, fFont, offsetBrush, cx - fSize.Width / 2f, oY - fSize.Height / 2f);
                             }
                         }
 
