@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="deployment">
+  <section title="用地图选点" kind="form" resolve="cell">
+    <field id="selected_cell" label="当前格号" type="u32" readonly="true" action="campaign_selected_cell" />
+    <actions>
+      <action id="deployment" label="将当前格设为增援点" script="add_deployment_at_cell" />
+    </actions>
+  </section>
+  <section title="全图增援点" kind="list" bind="/3/1">
+    <columns>
+      <column header="地图格" bind="/0" />
+      <column header="朝向" bind="/1" />
+      <column header="仅限海军" bind="/2" />
+      <column header="兵种限制" bind="/3" />
+    </columns>
+    <fields>
+      <field id="cell_index" label="地图格" widget="number" type="i16" bind="/0" tip="增援投放或挑战模式开局布阵的中心地图格号。" />
+      <field id="spawn_facing" label="朝向" widget="number" type="u8" bind="/1" tip="投放时的初始朝向。0 表示水平翻转。" />
+      <field id="force_navy_only" label="仅限海军" widget="check" nullable="true" bind="/2" tip="勾选后强制仅允许海军，优先于兵种限制。" />
+      <field id="allowed_unit_branch" label="兵种限制" type="u8" bind="/3" choices="不限|步兵|装甲|火炮|海军|空军" />
+    </fields>
+    <actions>
+      <action id="add" label="添加增援点" script="add_reinforce" />
+      <action id="update" label="保存选中修改" script="update_reinforce" />
+      <action id="delete" label="删除增援点" script="delete_reinforce" confirm="确定删除选中的增援点吗？" />
+    </actions>
+  </section>
+</page>

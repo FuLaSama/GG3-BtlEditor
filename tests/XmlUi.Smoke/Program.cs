@@ -15,6 +15,7 @@ internal static class Program
             ApplicationConfiguration.Initialize();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             if (args is ["--native-clipboard"]) { ClipboardTransportChecks.Run(); return 0; }
+            if (args is ["--read-only-open", _, ..]) { DocumentLifecycleChecks.CheckReadOnlyOpen(args.Skip(1)); return 0; }
             string root = FindRoot();
             var loaded = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
             Check(loaded.Ok, string.Join("\n", loaded.Errors));
@@ -24,7 +25,12 @@ internal static class Program
                 ProvinceInspectorChecks.Run(root, args.Skip(1).FirstOrDefault());
                 return 0;
             }
-            if (args is ["--campaign-btl", var campaign]) { CampaignChecks.Run(loaded.Bundle, campaign); return 0; }
+            if (args.FirstOrDefault() == "--campaign-btl")
+            {
+                CampaignChecks.Run(loaded.Bundle);
+                foreach (string campaign in args.Skip(1)) CampaignChecks.Run(loaded.Bundle, campaign);
+                return 0;
+            }
             if (args.FirstOrDefault() == "--strategy-btl")
             {
                 StrategyChecks.Run(loaded.Bundle);
@@ -53,7 +59,18 @@ internal static class Program
             if(args.Contains("--render"))Render(form,root,"welcome");
             var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
             var mapTabs = Field<TabControl>(form, "tabControlRight");
-            Check(mapTabs.TabCount == 9 && mapTabs.TabPages["faction"]?.Text == "势力" && pages.Count == 13, "right panel includes the faction editor");
+            Check(mapTabs.TabPages.Cast<TabPage>().Select(t => t.Text).SequenceEqual(
+                new[] { "地形", "关卡目标", "增援点", "势力", "建筑", "工事", "部队", "天气", "省份", "行为树" })
+                && pages.Count == 13, "right panel uses the requested tab order");
+            for (int selected = 0; selected < mapTabs.TabCount; selected++)
+            {
+                mapTabs.SelectedIndex = selected;
+                var headers = Enumerable.Range(0, mapTabs.TabCount).Select(mapTabs.GetTabRect).ToArray();
+                Check(headers.All(header => mapTabs.ClientRectangle.Contains(header))
+                    && headers.SequenceEqual(headers.OrderBy(header => header.Top).ThenBy(header => header.Left)),
+                    "all right panel tabs remain visible and in order as selection changes");
+            }
+            mapTabs.SelectedIndex = 0;
             Check(Descendants(form).OfType<LayoutPageControl>().Count() == mapTabs.TabCount, "each map tab owns a single cell inspector");
             Check(typeof(MainEditorForm).GetField("gbUnit", BindingFlags.Instance | BindingFlags.NonPublic) == null,
                 "legacy controls must be removed");
@@ -105,8 +122,9 @@ internal static class Program
 
             // 在真实生成的控件上测试 checkbox 提交、历史和撤销。
             Console.WriteLine("Testing checkbox history...");
-            Call(form, "ShowSettings");
-            Field<TabControl>(form, "_settingsTabs").SelectedTab = pages["stage"].Parent as TabPage;
+            Descendants(form).OfType<Button>().Single(b => b.Text == "全局配置").PerformClick();
+            Check(Field<Form>(form, "_settingsWindow")?.Visible == true
+                && Field<TabControl>(form, "_settingsTabs").SelectedTab?.Name == "stage", "global configuration opens from the toolbar");
             var fog = Descendants(pages["stage"]).OfType<CheckBox>().Single(c => c.Text == "启用战争迷雾");
             bool oldFog = fog.Checked;
             int historyBefore = Field<BtldMapEditor.Front.FrontSession>(form, "_front").Editing.HistoryCount;

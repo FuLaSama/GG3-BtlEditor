@@ -20,9 +20,13 @@ public class XmlLayoutTests
         var host = new ScriptHost();
         foreach (var script in bundle.Scripts) host.Execute(script.Text, script.Name);
         Assert.Contains(bundle.Tabs, t => t.Id == "strategy" && t.Placement != "dialog");
-        Assert.Equal(9, bundle.Tabs.Count(t => string.IsNullOrEmpty(t.Placement)));
-        Assert.Contains(bundle.Tabs, t => t.Id == "faction" && string.IsNullOrEmpty(t.Placement));
-        Assert.Equal(4, bundle.Tabs.Count(t => t.Placement == "settings"));
+        Assert.Equal(new[] { "地形", "关卡目标", "增援点", "势力", "建筑", "工事", "部队", "天气", "省份", "行为树" },
+            bundle.Tabs.Where(t => string.IsNullOrEmpty(t.Placement)).Select(t => t.Title));
+        var deployment = Assert.Single(bundle.Tabs, t => t.Id == "deployment" && string.IsNullOrEmpty(t.Placement));
+        Assert.Equal("增援点", deployment.Title);
+        Assert.Contains(deployment.Page.Sections, s => s.Kind == "list" && s.Bind == "/3/1" && string.IsNullOrEmpty(s.Filter));
+        Assert.Equal(new[] { "全局配置", "部队组", "集团军" }, bundle.Tabs.Where(t => t.Placement == "settings").Select(t => t.Title));
+        Assert.DoesNotContain(bundle.Tabs, t => t.Id == "queues");
         Assert.Contains(bundle.Tabs, t => t.Id == "roster" && t.Placement == "dialog");
         Assert.Contains(bundle.Tabs, t => t.Id == "newMap" && t.Placement == "dialog");
         foreach (var tab in bundle.Tabs)

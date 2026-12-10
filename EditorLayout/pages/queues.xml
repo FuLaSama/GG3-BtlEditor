@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<page id="queues">
-  <section id="unit_orders" title="固定格增援队列" kind="list" bind="/8/0" filter="cell"><columns><column header="投放格" bind="/0" /></columns></section>
-  <section id="unit_orders_details" title="固定格增援队列详情" kind="details" bind="/8/0" selection="/8/0" model="CellReinforcementQueue" omit="0" labels="../fields/research-labels.json" collapsible="true" collapsed="false" />
-  <section id="air_orders" title="机场支援队列" kind="list" bind="/8/5" filter="cell"><columns><column header="投放格" bind="/0" /></columns></section>
-  <section id="air_orders_details" title="机场支援队列详情" kind="details" bind="/8/5" selection="/8/5" model="AirfieldSupportQueue" omit="0" labels="../fields/research-labels.json" collapsible="true" collapsed="false" />
-</page>

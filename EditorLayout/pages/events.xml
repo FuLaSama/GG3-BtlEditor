@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<page id="events">
-  <section title="地块任务" kind="form" resolve="cell">
-    <field id="target_marker" label="任务标记" type="u8" choices="普通|主要目标|附加目标|主要及附加目标|隐藏|待到达" action="ui_target_marker" />
-  </section>
-  <section id="event_details" title="名称、火焰与奖励" kind="details" bind="/5/0" model="CellState" omit="0,3,4" labels="../fields/research-labels.json" collapsed="true" resolve="event" prepare="ensure_cell_event" collapsible="true" />
-</page>

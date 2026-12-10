@@ -401,7 +401,13 @@ namespace BtldMapEditor
                 }
             };
 
-            tabControlRight = new TabControl { Dock = DockStyle.Fill, Multiline = true };
+            // 多行按钮页签在切换选中项时保持行顺序。
+            tabControlRight = new TabControl
+            {
+                Dock = DockStyle.Fill,
+                Multiline = true,
+                Appearance = TabAppearance.FlatButtons
+            };
             tabControlRight.SelectedIndexChanged += (_, _) => RefreshActiveEditorPage();
             splitMain.Panel2.Controls.Add(tabControlRight);
             InstallEditorLayout();
@@ -757,8 +763,10 @@ namespace BtldMapEditor
                 "unit" when row.HasValue => $"/6/0/i{row}",
                 "site" when row.HasValue => $"/5/0/i{row}/3",
                 "fort" when row.HasValue => $"/5/0/i{row}/4",
-                "events" when row.HasValue => $"/5/0/i{row}",
-                "points" when page?.SelectedRow("/3/1") is int point => $"/3/1/i{point}",
+                "objectives" when row.HasValue => $"/5/0/i{row}",
+                "deployment" when page?.SelectedRow("/3/1") is int point
+                    && Convert.ToInt32(_stageHost.ReadBind("/3/1", "/0", point, null, "number", null, null)) == cellIdx
+                    => $"/3/1/i{point}",
                 _ => null
             };
             if (path == null) return;

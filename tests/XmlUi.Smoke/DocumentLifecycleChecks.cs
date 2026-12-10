@@ -1,4 +1,8 @@
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using BtlCore.Fb;
 using BtlCore.Front;
 using BtlCore.Scripting;
 using BtldMapEditor;
@@ -17,6 +21,103 @@ internal static class DocumentLifecycleChecks
     {
         foreach (Control child in root.Controls)
         { yield return child; foreach (var nested in All(child)) yield return nested; }
+    }
+
+    public static void CheckReadOnlyOpen(IEnumerable<string> samples)
+    {
+        using var form = new MainEditorForm(true) { ShowInTaskbar = false, Opacity = 0,
+            StartPosition = FormStartPosition.Manual, Location = new Point(-32000, -32000) };
+        form.Show();
+        var host = Field<ScriptHost>(form, "_stageHost");
+        var context = host.CreateSchemaContext();
+        var tabs = Field<TabControl>(form, "tabControlRight");
+        var leftTabs = Field<TabControl>(form, "tabControlLeft");
+        var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
+        string directory = Directory.CreateTempSubdirectory("btl-read-only-").FullName;
+        string Input(string extension) => Path.Combine(directory, "input" + extension);
+        string Output(string extension) => Path.Combine(directory, "output" + extension);
+        try
+        {
+            foreach (string sample in samples)
+            {
+                if (string.Equals(Path.GetExtension(sample), ".btl", StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Copy(sample, Input(".btl"), overwrite: true);
+                    var btl = FrontSession.FromBtl(Input(".btl"), context);
+                    Verify(Input(".btl"), Path.GetFileName(sample), isBtl: true);
+                    File.WriteAllText(Input(".json"), StageJson.ToNamed(btl.Document) + "\r\n", new UTF8Encoding(true));
+                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段名 JSON", isBtl: false);
+                    File.WriteAllText(Input(".json"), StageJson.ToFieldIds(btl.Document));
+                    Verify(Input(".json"), Path.GetFileName(sample) + " · 字段 ID JSON", isBtl: false);
+                }
+                else
+                {
+                    File.Copy(sample, Input(".json"), overwrite: true);
+                    Verify(Input(".json"), Path.GetFileName(sample), isBtl: false);
+                }
+            }
+        }
+        finally
+        {
+            foreach (string extension in new[] { ".btl", ".json" })
+            {
+                File.Delete(Input(extension));
+                File.Delete(Output(extension));
+            }
+            Directory.Delete(directory);
+        }
+
+        void Verify(string source, string sample, bool isBtl)
+        {
+            using var readOnly = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+            byte[] original = File.ReadAllBytes(source);
+            var sourceWriteTime = File.GetLastWriteTimeUtc(source);
+            var expected = isBtl ? FrontSession.FromBtl(source, context) : FrontSession.FromJsonFile(source, context);
+            expected.EnsureCanExport();
+            bool raw = !isBtl && JsonNode.Parse(File.ReadAllText(source)) is JsonObject json && json.Any(f => f.Key == "1");
+            var opening = (Task)Call(form, "OpenPath", source);
+            while (!opening.IsCompleted) { Application.DoEvents(); Thread.Sleep(1); }
+            opening.GetAwaiter().GetResult();
+            var session = Field<FrontSession>(form, "_front");
+            Check(!Dirty(form) && BtlFrontJson.ContentEquals(expected.Document, session.Document),
+                $"opening changed the document: {sample}");
+            int history = session.Editing.HistoryCount;
+            string exported = Output(isBtl ? ".btl" : ".json");
+            Export();
+            byte[] saved = File.ReadAllBytes(exported);
+            var reopened = isBtl ? FrontSession.FromBtl(exported, context) : FrontSession.FromJsonFile(exported, context);
+            reopened.EnsureCanExport();
+            Check(StageJson.ToFieldIds(expected.Document) == StageJson.ToFieldIds(reopened.Document),
+                $"zero-edit export changed fields: {sample}");
+
+            foreach (TabPage tab in tabs.TabPages)
+            {
+                tabs.SelectedTab = tab;
+                Call(form, "CellSelectedClick", 0);
+            }
+            Call(form, "ShowSettings");
+            var settings = Field<TabControl>(form, "_settingsTabs");
+            foreach (TabPage tab in settings.TabPages) settings.SelectedTab = tab;
+            Field<Form>(form, "_settingsWindow").Hide();
+            leftTabs.SelectedIndex = 1;
+            leftTabs.SelectedIndex = 0;
+            Check(!Dirty(form) && session.Editing.HistoryCount == history
+                && pages.Values.All(page => !page.HasPendingChanges)
+                && BtlFrontJson.ContentEquals(expected.Document, session.Document), $"browsing changed the document: {sample}");
+            Export();
+            Check(saved.SequenceEqual(File.ReadAllBytes(exported)), $"browsing changed the export: {sample}");
+            Check(File.GetLastWriteTimeUtc(source) == sourceWriteTime && original.SequenceEqual(File.ReadAllBytes(source)),
+                $"opening or exporting wrote to source: {sample}");
+            Console.WriteLine($"{sample}: source unchanged, fields equal, bytes {(original.SequenceEqual(saved) ? "equal" : "differ")}; "
+                + $"{original.Length} -> {saved.Length} bytes; SHA256 {Convert.ToHexString(SHA256.HashData(original))[..12]} "
+                + $"-> {Convert.ToHexString(SHA256.HashData(saved))[..12]}");
+
+            void Export()
+            {
+                if (isBtl) Call(form, "SaveBtlFile", exported);
+                else Call(form, "ExportStageJson", exported, raw);
+            }
+        }
     }
 
     public static void Run(string root)
@@ -77,16 +178,15 @@ internal static class DocumentLifecycleChecks
 
         // 主窗口必须先处理控件草稿，再判断文档是否需要导出。
         var pages = Field<Dictionary<string, LayoutPageControl>>(form, "_editorPages");
-        var stage = pages["stage"];
-        Call(form, "ShowSettings");
-        Field<TabControl>(form, "_settingsTabs").SelectedTab = (TabPage)stage.Parent;
+        var objectives = pages["objectives"];
+        Field<TabControl>(form, "tabControlRight").SelectedTab = (TabPage)objectives.Parent;
         host.Run("add_target", new ScriptArgs()); Call(form, "OnXmlCommitted"); Call(form, "MarkExported");
-        All(stage).OfType<ListView>().First().Items[0].Selected = true;
-        var rounds = All(stage).OfType<NullableNumericUpDown>().Single(n => n.Name == "objective_value");
+        All(objectives).OfType<ListView>().First().Items[0].Selected = true;
+        var rounds = All(objectives).OfType<NullableNumericUpDown>().Single(n => n.Name == "objective_value");
         string displayed = rounds.Text;
         rounds.Text = "45";
-        stage.PendingChangesPrompt = _ => DialogResult.Cancel;
-        Check(stage.HasPendingChanges && !Dirty(form), "unsubmitted input is distinct from document changes");
+        objectives.PendingChangesPrompt = _ => DialogResult.Cancel;
+        Check(objectives.HasPendingChanges && !Dirty(form), "unsubmitted input is distinct from document changes");
         closing = new FormClosingEventArgs(CloseReason.UserClosing, false);
         Call(form, "OnFormClosing", closing);
         Check(closing.Cancel && rounds.Text == "45", "close cancellation preserves form input");
@@ -99,13 +199,13 @@ internal static class DocumentLifecycleChecks
         Call(form, "InstallEditorLayout");
         Check(ReferenceEquals(layoutBefore, Field<ScriptHost>(form, "_stageHost")) && rounds.Text == "45",
             "cancelled hot reload retains existing controls and host");
-        stage.PendingChangesPrompt = _ => DialogResult.No;
+        objectives.PendingChangesPrompt = _ => DialogResult.No;
         Check((bool)Call(form, "CanLeaveDocument", "测试") && rounds.Text == displayed && !Dirty(form),
             "discarding form input keeps the exported document clean");
         rounds.Text = "46";
-        stage.PendingChangesPrompt = _ => DialogResult.Yes;
+        objectives.PendingChangesPrompt = _ => DialogResult.Yes;
         SetProperty(form, "UnsavedChangesPrompt", (Func<string, DialogResult>)(_ => DialogResult.Cancel));
-        Check(!(bool)Call(form, "CanLeaveDocument", "测试") && !stage.HasPendingChanges && Dirty(form),
+        Check(!(bool)Call(form, "CanLeaveDocument", "测试") && !objectives.HasPendingChanges && Dirty(form),
             "applying draft still requires a separate export decision");
         Call(form, "SaveBtlFile", Path.Combine(output, "with-draft.btl"));
         Check(!Dirty(form), "export records the content after applying the draft");

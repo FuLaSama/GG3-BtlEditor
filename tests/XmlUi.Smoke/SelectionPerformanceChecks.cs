@@ -96,7 +96,7 @@ internal static class SelectionPerformanceChecks
         form.Controls.Remove(oldView);
         var doc=StageJson.LoadFile(Path.Combine(root,"src/BtldMapEditor/samples/stage10101.json"),context:host.CreateSchemaContext());
         host.Load(doc);
-        using var view=new LayoutPageControl(layout.Tabs.Single(t=>t.Id=="stage").Page,host,()=>{});
+        using var view=new LayoutPageControl(layout.Tabs.Single(t=>t.Id=="objectives").Page,host,()=>{});
         form.Controls.Add(view);view.Reload(doc);Application.DoEvents();
         var list=All(view).OfType<ListView>().First();var item=list.Items[0];item.Selected=true;
         string before=item.SubItems[1].Text;

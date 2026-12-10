@@ -123,6 +123,17 @@ internal static class CellPaletteChecks
         copied=BtlFrontJson.Parse(clipboard[(clipboard.IndexOf('\n')+1)..],doc.Context);
         Check(FrontNav.AgentU16(Units(copied,1).Single(),2)==12,"map copy after roster preserves the stationed unit and its original coordinates");
         var category = Field<ComboBox>(palette,"_category");
+        Check(!category.Items.Contains("按格队列"), "runtime queues are absent from the authoring palette");
+        category.SelectedItem = "地块状态";
+        Call(category,"OnSelectionChangeCommitted",EventArgs.Empty);
+        var sampleView = Field<LayoutPageControl>(palette,"_view");
+        Check(sampleView.Controls.Find("target_marker.choices",true).Length == 1
+            && sampleView.Controls.Find("objective_value",true).Length == 0, "cell sample shows only the cell fields from the objectives tab");
+        category.SelectedItem = "增援与撤离";
+        Call(category,"OnSelectionChangeCommitted",EventArgs.Empty);
+        sampleView = Field<LayoutPageControl>(palette,"_view");
+        Check(sampleView.Controls.Find("evacuation.choices",true).Length == 1
+            && sampleView.Controls.Find("cell_index",true).Length == 1, "cell sample retains point editing");
         category.SelectedItem = "部队";
         Call(category,"OnSelectionChangeCommitted",EventArgs.Empty);
         var sampleHp = Field<LayoutPageControl>(palette,"_view").Controls.Find("hp",true).OfType<TextBox>().Single();
@@ -149,16 +160,15 @@ internal static class CellPaletteChecks
         Call(form,"PerformUndoAction");
         Check(BtlFrontJson.ContentEquals(before,doc),"fast drag undoes as one stroke");
         brush.Checked = false;
-        Call(form,"ShowSettings");
-        var settings = Field<TabControl>(form,"_settingsTabs");
-        settings.SelectedTab = settings.TabPages["stage"];
-        var stage = pages["stage"];
-        var limit = Controls<GroupBox>(stage).Single(g => g.Text == "回合");
+        tabs.SelectedTab = tabs.TabPages["objectives"];
+        var objectives = pages["objectives"];
+        var limit = Controls<GroupBox>(objectives).Single(g => g.Text == "回合");
         var limitInput = Controls<NullableNumericUpDown>(limit).Single();
+        canvas.Focus();
         limitInput.Text = "39";
         Click(0); Click(1);
-        Check(stage.HasPendingChanges && limitInput.Text == "39", "moving the cursor preserves an independent global draft");
-        stage.DiscardPendingChanges();
+        Check(objectives.HasPendingChanges && limitInput.Text == "39", "moving the cursor preserves an independent turn-limit draft");
+        objectives.DiscardPendingChanges();
         VerifyTerrainGallery(form, palette, pages["terrain"], doc, root, render);
         VerifyCoastBrush(form, palette, pages["terrain"], Click);
         Console.WriteLine("Cell palette PASS: cursor, scoped drafts, overlapping units, palette editing, clipboard, drag history and independent roster.");

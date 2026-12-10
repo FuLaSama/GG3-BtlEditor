@@ -50,7 +50,7 @@ namespace BtldMapEditor
                         if (!string.IsNullOrEmpty(command.Handler) && !NativeHandlers.Contains(command.Handler))
                             throw new InvalidDataException("未知界面动作：" + command.Handler);
                     LayoutLoader.MarkMissingActions(tab.Page, host.CanRun, host.CanGet);
-                    if (tab.Placement == "dialog") continue;
+                    if (tab.Placement is "dialog" or "palette") continue;
                     var view = new LayoutPageControl(tab.Page, host, OnXmlCommitted, RunNativeCommand);
                     if (_strictLayout) view.ErrorOccurred += ex => throw new InvalidOperationException("XML UI 操作失败", ex);
                     pages.Add(tab.Id, view);

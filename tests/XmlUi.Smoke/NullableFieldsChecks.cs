@@ -99,7 +99,7 @@ internal static class NullableFieldsChecks
         unitView.SetCell(2); Named<NullableNumericUpDown>(generalGroup, "promotion_level_id").Text = ""; Save(unitView);
         Check(!((BtlTable)((BtlTable)agents.V[2]).F[11]).F.ContainsKey(2), "cleared general scalar is removed");
 
-        var stage = View("stage"); var targetGroup = Group(stage, "关卡目标");
+        var targetGroup = Group(View("objectives"), "关卡目标");
         foreach (int row in new[] { 0, 1, 2, 0 })
         { Select(targetGroup, row); Check(Named<NullableNumericUpDown>(targetGroup, "completion_status").Text == (row == 0 ? "" : row == 1 ? "0" : "7"), "list selection values"); }
         Select(targetGroup, -1); Check(Named<NullableNumericUpDown>(targetGroup, "completion_status").PlaceholderText == "未选中对象", "list deselection status");
@@ -115,19 +115,20 @@ internal static class NullableFieldsChecks
         }
         flag.Text = "0"; Save(targetGroup); Check(Convert.ToInt32(((BtlScalar)((BtlTable)targets.V[2]).F[4]).V) == 0, "explicit zero stays written");
         flag.Text = ""; Save(targetGroup); Check(!((BtlTable)targets.V[2]).F.ContainsKey(4), "intentional blank deletes optional scalar");
-        var pointGroup = Group(stage, "增援点"); Select(pointGroup, 0);
+        var pointGroup = Group(View("deployment"), "全图增援点"); Select(pointGroup, 0);
         Named<NullableNumericUpDown>(pointGroup, "allowed_unit_branch").Text = "8"; Save(pointGroup);
         Check(!((BtlTable)points.V[0]).F.ContainsKey(2), "editing sibling does not write missing bool");
         var key = Named<CheckBox>(pointGroup, "force_navy_only"); key.CheckState = CheckState.Unchecked; Save(pointGroup);
         Check(Equals(((BtlScalar)((BtlTable)points.V[0]).F[2]).V, false), "explicit false stays written");
         key.CheckState = CheckState.Checked; Save(pointGroup); Check(Equals(((BtlScalar)((BtlTable)points.V[0]).F[2]).V, true), "explicit true stays written");
         key.CheckState = CheckState.Indeterminate; Save(pointGroup); Check(!((BtlTable)points.V[0]).F.ContainsKey(2), "indeterminate removes bool slot");
+        if (render) Render(pointGroup, root, "nullable-bool");
+        var stage = View("stage");
         ((BtlStruct)map.F[0]).V[2] = (ushort)700; stage.Reload(doc);
         var margin = Named<NullableNumericUpDown>(stage, "left_margin"); Check(margin.Text == "700", "display never clamps source value");
         before = BtlFrontJson.Serialize(doc); Leave(margin); Check(before == BtlFrontJson.Serialize(doc), "unmodified out-of-editor-range value preserved");
         margin.Text = "701"; Leave(margin); Check(margin.Text == "701" && before == BtlFrontJson.Serialize(doc), "action field rejects out-of-range input without reload");
         margin.Text = "2"; Leave(margin); Check(Convert.ToInt32(((BtlStruct)map.F[0]).V[2]) == 2, "valid correction commits action field");
-        if (render) Render(Group(stage, "增援点"), root, "nullable-bool");
 
         var routeGroup = Group(View("unitGroups"), "部队组");
         for (int i = 0; i < 3; i++)

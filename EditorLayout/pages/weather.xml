@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="weather">
+  <section title="天气" kind="list" bind="/9/0" collapsible="true" collapsed="false">
+    <columns>
+      <column header="天气类型" bind="/0" />
+      <column header="起始回合" bind="/1" />
+      <column header="持续回合" bind="/2" />
+    </columns>
+    <fields>
+      <field id="weather_type" label="天气类型" type="u8" bind="/0" choices="晴|雨|雷雨|雪" />
+      <field id="start_turn" label="起始回合" widget="number" type="u16" bind="/1" />
+      <field id="duration_turns" label="持续回合数" widget="number" type="u16" bind="/2" />
+    </fields>
+    <actions>
+      <action id="add" label="添加天气" script="add_weather" />
+      <action id="update" label="保存选中修改" script="update_weather" />
+      <action id="delete" label="删除选中天气" script="delete_weather" confirm="确定要删除选中的天气配置吗？" />
+    </actions>
+  </section>
+</page>

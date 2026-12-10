@@ -18,12 +18,12 @@ public class LayoutLoaderTests
     }
 
     [Fact]
-    public void Stage_page_loads_and_missing_action_disables_control()
+    public void Objectives_page_loads_and_missing_action_disables_control()
     {
         string root = RepoRoot();
         var result = LayoutLoader.Load(Path.Combine(root, "EditorLayout"), null);
         Assert.True(result.Ok, string.Join("\n", result.Errors));
-        var page = result.Bundle.Tabs.Find(t => t.Id == "stage").Page;
+        var page = result.Bundle.Tabs.Find(t => t.Id == "objectives").Page;
         Assert.Contains(page.Sections, s => s.Kind == "list" && s.Bind == "/2/0");
         Assert.Contains(result.Bundle.Scripts, s => s.Name == "回合.lua");
 

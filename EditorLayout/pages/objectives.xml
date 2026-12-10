@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="objectives">
+  <section title="回合" kind="form">
+    <field label="总回合" widget="number" type="u16" action="set_round_limit" tip="0 关闭整关的超时判定。" />
+  </section>
+  <section kind="label" text="普通战役取第一行为主要目标，其余行为附加目标。用上移、下移调整顺序。" />
+  <section title="用地图选点" kind="form" resolve="cell">
+    <field id="mission_cell" label="当前格号" type="u32" readonly="true" action="campaign_selected_cell" />
+    <actions>
+      <action id="arrival" label="添加到达目标" script="add_arrival_at_cell" />
+      <action id="capture" label="添加占领目标" script="add_capture_at_cell" />
+      <action id="hold" label="添加守住目标" script="add_hold_at_cell" />
+    </actions>
+  </section>
+  <section title="关卡目标" kind="list" bind="/2/0" collapsible="true" collapsed="false">
+    <columns>
+      <column header="类型" bind="/0" />
+      <column header="目标值" bind="/1" />
+      <column header="回合" bind="/2" />
+      <column header="名称编号" bind="/3" />
+      <column header="判定状态" bind="/4" />
+    </columns>
+    <fields>
+      <field id="objective_type" label="目标类型" type="u16" bind="/0" choices="消灭所有敌军势力|到达目标格|撤离部队|保护关键部队|拥有关键区域|击败关键部队|占领关键区域|击败敌军部队|击败指定将领|占领指定格|保护指定将领|守住指定格|保护指定将领撤离" tip="普通战役主要目标使用 0～7。将领和指定地点条件 8～12 用于附加目标。" />
+      <field id="objective_value" label="格号 / 数量 / 将领编号" widget="number" type="i16" bind="/1" tip="类型 1、9、11 填地图格号；2～7 填数量；8、10、12 在开局文件填将领配置编号。类型 0 可留空。" />
+      <field id="deadline_turn" label="本项目标的回合期限" widget="number" type="u16" bind="/2" />
+      <field id="name_text_id" label="显示名称编号" widget="number" type="u16" bind="/3" tip="任务文字使用的城市或将领名称编号。" />
+      <field id="completion_status" label="判定状态" type="u8" bind="/4" choices="待判定|失败|逾期完成|达标" />
+    </fields>
+    <actions>
+      <action id="add" label="添加" script="add_target" />
+      <action id="update" label="保存选中修改" script="update_target" />
+      <action id="move_up" label="上移" script="move_target_up" />
+      <action id="move_down" label="下移" script="move_target_down" />
+      <action id="delete" label="删除" script="delete_target" confirm="确定要删除选中的目标条件吗？" />
+    </actions>
+  </section>
+  <section id="cell_marker" title="地块任务" kind="form" resolve="cell">
+    <field id="target_marker" label="任务标记" type="u8" choices="普通|主要目标|附加目标|主要及附加目标|隐藏|待到达" action="ui_target_marker" />
+  </section>
+  <section id="event_details" title="名称、火焰与奖励" kind="details" bind="/5/0" model="CellState" omit="0,3,4" labels="../fields/research-labels.json" collapsed="true" resolve="event" prepare="ensure_cell_event" collapsible="true" />
+  <section title="撤离点" kind="form" resolve="cell">
+    <field id="evacuation" label="撤离点" type="u8" max="2" choices="无撤离点|显示出口|隐藏出口" action="ui_evacuation" tip="隐藏出口仍可撤离。部队还需在「部队」中勾选允许撤离。" />
+  </section>
+</page>

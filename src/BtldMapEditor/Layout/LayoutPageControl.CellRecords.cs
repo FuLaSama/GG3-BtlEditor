@@ -18,7 +18,7 @@ public partial class LayoutPageControl
         (_recordKind, _recordLabel) = _page.Id switch
         {
             "unit" => ("unit", "部队"), "site" => ("building", "建筑"),
-            "fort" => ("fortification", "工事"), "events" => ("event", "地块状态"),
+            "fort" => ("fortification", "工事"), "objectives" => ("event", "地块状态"),
             _ => (null, null)
         };
         if (_recordKind == null) return;

@@ -183,11 +183,13 @@ internal sealed class CellPaletteForm : Form
             ClearFields();
             _viewId = id;
             if (id == "territory") { _view = null; BuildProvinceFields(); return; }
-            var source = _bundle.Tabs.FirstOrDefault(t => t.Id == id)?.Page;
+            string pageId = id == "deployment" ? "points" : id;
+            var source = _bundle.Tabs.FirstOrDefault(t => t.Id == pageId)?.Page;
             if (source == null) { _view = null; return; }
             var layout = new LayoutPage { Id = source.Id };
             if (id == "terrain") layout.Sections.AddRange(_sampleTerrainFields);
             layout.Sections.AddRange(source.Sections.Where(s => (id != "terrain" || s.Kind is not ("palettes" or "label"))
+                && (id != "objectives" || s.Id is "cell_marker" or "event_details")
                 && !s.Commands.Any(c => !string.IsNullOrEmpty(c.Handler))));
             _view = new LayoutPageControl(layout, _host, RefreshSample);
             _fieldPanel.Controls.Add(_view);

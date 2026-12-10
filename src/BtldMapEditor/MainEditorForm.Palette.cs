@@ -36,8 +36,8 @@ public partial class MainEditorForm
     {
         ["terrain"] = (CellParts.Terrain, "地形"), ["unit"] = (CellParts.Units, "部队"),
         ["site"] = (CellParts.Buildings, "建筑"), ["fort"] = (CellParts.Forts, "工事"),
-        ["events"] = (CellParts.State, "地块状态"), ["points"] = (CellParts.Points, "部署与撤离"),
-        ["territory"] = (CellParts.Province, "省份"), ["queues"] = (CellParts.Queues, "按格队列")
+        ["objectives"] = (CellParts.State, "地块状态"), ["deployment"] = (CellParts.Points, "增援与撤离"),
+        ["territory"] = (CellParts.Province, "省份")
     };
 
     void AddMapTools(FlowLayoutPanel toolbar)
@@ -50,7 +50,7 @@ public partial class MainEditorForm
         }
         Add("取色", () => { if (PickCellSample()) ShowPalette(); });
         Add("调色板", ShowPalette);
-        Add("关卡配置", ShowSettings);
+        Add("全局配置", ShowSettings);
     }
 
     void MoveMapCursor(int cell)
@@ -172,7 +172,10 @@ public partial class MainEditorForm
         {
             string payload = ReadMapClipboard();
             int split = payload?.IndexOf('\n') ?? -1;
-            if (split < 0 || !CellCategories.TryGetValue(payload[..split], out var category))
+            string id = split < 0 ? "" : payload[..split];
+            // 旧版本的剪贴板使用移动前的页签 ID。
+            id = id switch { "events" => "objectives", "points" => "deployment", _ => id };
+            if (!CellCategories.TryGetValue(id, out var category))
             { statusLabel.Text = "剪贴板中没有格子数据"; return; }
             var sample = new CellSample(BtlFrontJson.Parse(payload[(split + 1)..], Doc.Context)).WithRecordLocations(0);
             ApplySample(sample, CursorCell, category.Parts);
@@ -186,6 +189,7 @@ public partial class MainEditorForm
         sample.Apply(Doc, cell, parts);
         foreach (var (id, category) in CellCategories)
             if ((category.Parts & parts) != 0) _editorPages.GetValueOrDefault(id)?.DiscardCellInputs();
+        if ((parts & CellParts.Points) != 0) _editorPages.GetValueOrDefault("objectives")?.DiscardCellInputs();
         RefreshAfterEdit();
     }
 
@@ -253,6 +257,7 @@ public partial class MainEditorForm
                 RefreshActiveEditorPage();
             };
         }
+        if (_settingsTabs.TabPages["stage"] is TabPage global) _settingsTabs.SelectedTab = global;
         if (_settingsWindow.Visible) _settingsWindow.Activate(); else _settingsWindow.Show(this);
         RefreshActiveEditorPage();
     }
