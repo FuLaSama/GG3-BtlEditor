@@ -200,10 +200,13 @@ namespace BtldMapEditor
                 ushort Number(string key) => Convert.ToUInt16(args.Input[key] ?? throw new InvalidDataException("请填写 " + key));
                 ushort w = Number("width"), h = Number("height"), lm = Number("left"), tm = Number("top");
                 ushort pw = Number("play_width"), ph = Number("play_height");
+                ushort version = Number("version");
                 if (w == 0 || h == 0 || w > 500 || h > 500 || lm + pw > w || tm + ph > h || pw == 0 || ph == 0)
                     throw new InvalidDataException("地图尺寸和可游玩区域不匹配");
+                if (version == BtlCore.Fb.WideCellBtl.Version && (long)w * h > BtlCore.Fb.WideCellBtl.MaxCells)
+                    throw new InvalidDataException("电脑版扩容关卡最多 65535 格。");
                 bool strategic = args.Input.TryGetValue("strategic", out var mode) && mode is true;
-                if (!CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), Number("version"), strategic)) return;
+                if (!CreateNewMap(w, h, lm, tm, pw, ph, Number("round_limit"), version, strategic)) return;
                 dialog.DialogResult = DialogResult.OK;
                 dialog.Close();
             });

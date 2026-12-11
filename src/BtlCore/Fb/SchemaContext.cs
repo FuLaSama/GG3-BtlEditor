@@ -13,6 +13,7 @@ namespace BtlCore.Fb
         /// <summary>脚本覆盖前的解释；重新加载扩展时从该基础构造，避免重复叠加。</summary>
         public SchemaContext BaseContext { get; private init; }
         internal SchemaContext NativeMapContext { get; private init; }
+        internal SchemaContext WireCellContext { get; private init; }
         public bool WideProvinceIndices => NativeMapContext != null;
 
         public SchemaContext(FbsSchema schema) => Schema = schema;
@@ -24,8 +25,19 @@ namespace BtlCore.Fb
                 BaseContext = BaseContext?.WithWideProvinceIndices()
             };
 
+        public SchemaContext WithWideCellIndices()
+        {
+            if (WireCellContext != null) return this;
+            var basis = NativeMapContext ?? this;
+            return new SchemaContext(basis.Schema.WithOverlays(WideCellBtl.Layout(basis.Schema)))
+            {
+                WireCellContext = basis
+            };
+        }
+
         public SchemaContext WithOverlays(IEnumerable<string> definitions)
         {
+            if (WireCellContext != null) return WireCellContext.WithOverlays(definitions).WithWideCellIndices();
             if (WideProvinceIndices) return NativeMapContext.WithOverlays(definitions).WithWideProvinceIndices();
             var basis = BaseContext ?? this;
             var patches = definitions.ToArray();

@@ -60,6 +60,7 @@ namespace BtlCore.Fb
         public static ConvertResult FromBytes(byte[] data, SchemaContext context = null)
         {
             context ??= SoftSchema.DefaultContext;
+            context = context.WireCellContext ?? context;
             context = WideMapBtl.HasIdentifier(data) ? context.WithWideProvinceIndices() : context.NativeMapContext ?? context;
             var result = new ConvertResult();
             BtlFrontDocument Document(BtlTable root) => new()
@@ -113,6 +114,18 @@ namespace BtlCore.Fb
                     map.F.GetValueOrDefault(2) is not BtlVector tiles || tiles.V.Count == 0 ||
                     (long)Convert.ToInt32(bounds.V[0]) * Convert.ToInt32(bounds.V[1]) != tiles.V.Count)
                     result.Issues.Add(new ConvertIssue { Severity = IssueSeverity.Error, Path = "/1/2", Message = "大底图的地形格数与地图尺寸不一致。" });
+            }
+            else if (context.RootType == "BattleData" && WideCellBtl.IsVersionTwo(root))
+            {
+                try
+                {
+                    WideCellBtl.Decode(root, context);
+                    context = context.WithWideCellIndices();
+                }
+                catch (InvalidDataException ex)
+                {
+                    result.Issues.Add(new ConvertIssue { Severity = IssueSeverity.Error, Path = "/", Message = ex.Message });
+                }
             }
 
             result.Document = Document(root);

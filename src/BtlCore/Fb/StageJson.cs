@@ -55,6 +55,10 @@ namespace BtlCore.Fb
                 obj.Remove("editor_map_format");
             }
             else context = context.NativeMapContext ?? context;
+            if (!context.WideProvinceIndices && context.RootType == "BattleData" &&
+                (obj["format_version"] ?? obj["0"]) is JsonValue version &&
+                version.TryGetValue<int>(out int number) && number == WideCellBtl.Version)
+                context = context.WithWideCellIndices();
             schema = context.Schema;
             if (schema == null)
                 throw new InvalidDataException("打开 JSON 需要 battle.fbs");

@@ -41,9 +41,11 @@ end
 function model.scalar(path, kind, readonly, layout)
   return {get=function(a) return bridge.get(a,path) end, set=function(a,value)
     if readonly then fail("这个属性只读") end
-    bridge.set(a,path,kind,value,layout)
+    bridge.set(a,path,type(kind)=="function" and kind(a) or kind,value,layout)
   end}
 end
+function model.wide_cells() return bridge.get(editor.root(),"/0")==2 end
+function model.cell_maximum() return model.wide_cells() and 65534 or 32767 end
 function model.named(id, readonly)
   return {get=function(a) return bridge.field_get(a,id) end, set=function(a,value)
     if readonly then fail("这个属性只读") end
@@ -65,7 +67,8 @@ end
 function model.array(path,kind)
   return {get=function(a) if bridge.exists(a,path) then return bridge.array_get(a,path) end end,
     set=function(a,values)
-      if values==nil then bridge.set(a,path,kind,nil) else bridge.array_set(a,path,kind,values) end
+      local storage=type(kind)=="function" and kind(a) or kind
+      if values==nil then bridge.set(a,path,storage,nil) else bridge.array_set(a,path,storage,values) end
     end}
 end
 function model.update(object,values)

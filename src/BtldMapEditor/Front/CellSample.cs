@@ -37,13 +37,14 @@ public sealed class CellSample
         foreach (var unit in FrontNav.TableItems(FrontNav.Agents(copy)))
             SetUnitCell(FrontNav.ChildStruct(unit, 0), cell);
         foreach (var row in FrontNav.TableItems(FrontNav.Events(copy))) SetCell(row, cell, "u16");
+        string indexType = WideCellBtl.IsEnabled(copy) ? "i32" : "i16";
         foreach (var (table, field, _) in PointTables)
-            foreach (var row in FrontNav.TableItems(Vec(copy, table, field))) SetCell(row, cell, "i16");
+            foreach (var row in FrontNav.TableItems(Vec(copy, table, field))) SetCell(row, cell, indexType);
         var exits = Vec(copy, 5, 1);
         for (int i = 0; i < (exits?.V.Count ?? 0); i++)
-            FrontEdit.SetAt(exits, i, checked((short)(FrontNav.ToI64(exits.V[i]) < 0 ? ~cell : cell)));
+            FrontEdit.SetAt(exits, i, IndexValue(FrontNav.ToI64(exits.V[i]) < 0 ? ~cell : cell, indexType));
         var labels = Vec(copy, 5, 3);
-        for (int i = 0; i < (labels?.V.Count ?? 0); i++) FrontEdit.SetAt(labels, i, checked((short)cell));
+        for (int i = 0; i < (labels?.V.Count ?? 0); i++) FrontEdit.SetAt(labels, i, IndexValue(cell, labels.Elem));
         return new CellSample(copy);
     }
 
@@ -154,17 +155,18 @@ public sealed class CellSample
         if ((mask & CellParts.Terrain) != 0) CopyTerrain(src, from, dst, to, mask);
         if (mask.HasFlag(CellParts.Units)) CopyUnits(src, from, dst, to, capture);
         if ((mask & EventParts) != 0) CopyEvents(src, from, dst, to, mask & EventParts);
+        string indexType = WideCellBtl.IsEnabled(dst) ? "i32" : "i16";
         foreach (var (table, field, part) in PointTables)
         {
             if (!mask.HasFlag(part)) continue;
-            var rows = Rows(Vec(src, table, field), from).Select(row => AtCell(row, to, "i16")).ToList();
+            var rows = Rows(Vec(src, table, field), from).Select(row => AtCell(row, to, indexType)).ToList();
             Replace(dst, table, field, "table", item => TableAt(item, to), rows);
         }
         if (mask.HasFlag(CellParts.Points))
         {
             var exits = Values(Vec(src, 5, 1)).Where(v => ExitCell(v) == from)
-                .Select(v => (object)checked((short)(FrontNav.ToI64(v) < 0 ? -to - 1 : to))).ToList();
-            Replace(dst, 5, 1, "i16", v => ExitCell(v) == to, exits);
+                .Select(v => IndexValue(FrontNav.ToI64(v) < 0 ? ~to : to, indexType)).ToList();
+            Replace(dst, 5, 1, indexType, v => ExitCell(v) == to, exits);
         }
         if (mask.HasFlag(CellParts.Province)) CopyProvince(src, from, dst, to, capture);
     }
@@ -180,12 +182,17 @@ public sealed class CellSample
         return copy;
     }
 
-    static void SetCell(BtlTable row, int cell, string defaultType)
+    static object IndexValue(int cell, string type) => type switch
+    {
+        "i32" => (object)cell,
+        "u16" => checked((ushort)cell),
+        _ => checked((short)cell)
+    };
+
+    static void SetCell(BtlTable row, int cell, string type)
     {
         if (cell == 0 && !row.F.ContainsKey(0)) return;
-        string type = row.F.GetValueOrDefault(0)?.T ?? defaultType;
-        object value = type == "u16" ? (object)checked((ushort)cell) : checked((short)cell);
-        FrontEdit.SetScalar(row, 0, type, value);
+        FrontEdit.SetScalar(row, 0, type, IndexValue(cell, type));
     }
 
     static void SetUnitCell(BtlStruct info, int cell)
@@ -229,6 +236,7 @@ public sealed class CellSample
         for (int i = 0; i < units.Count; i++)
         {
             var info = FrontNav.ChildStruct(units[i], 0);
+            if (info?.Layout.Count > 0 && WideCellBtl.IsEnabled(dst)) info.Layout[0] = "u16";
             SetUnitCell(info, to);
             if (capture) continue;
             ushort uid = (ushort)next++;

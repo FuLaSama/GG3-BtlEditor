@@ -9,7 +9,7 @@
     <field id="play_width" label="可玩区域宽度" type="u16" min="1" max="500" default="30"/>
     <field id="play_height" label="可玩区域高度" type="u16" min="1" max="500" default="30"/>
     <field id="round_limit" label="总回合" type="u16" default="0"/>
-    <field id="version" label="版本" type="u16" default="1"/>
+    <field id="version" label="BTL 版本" type="u16" min="1" max="2" default="1" tip="1 为原版，2 为电脑版地块扩容版。"/>
     <actions><action id="create" label="创建地图" handler="create_map"/></actions>
   </section>
 </page>

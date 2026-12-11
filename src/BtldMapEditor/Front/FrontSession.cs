@@ -118,10 +118,10 @@ namespace BtldMapEditor.Front
         }
 
         /// <summary>用 FrontToBtl 整文件重建 .btl。二进制不是当场打补丁。</summary>
-        public void SaveBtl(string path)
+        public void SaveBtl(string path, bool wideCells = false)
         {
             EnsureCanExport();
-            FrontToBtl.ToFile(Document, path);
+            FrontToBtl.ToFile(Document, path, wideCells);
         }
 
         public void SaveSav(string path, BattleSave envelope = null)

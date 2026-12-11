@@ -18,7 +18,8 @@ end)
 
 local function selected_cell(ctx)
   if not game.map.try_cell_at_index(ctx.cell_index) then error("请先点选一个地图格") end
-  return editor.modules.objects.integer(ctx.cell_index,32767,"目标或增援格号")
+  local model=editor.modules.objects
+  return model.integer(ctx.cell_index,model.cell_maximum(),"目标或增援格号")
 end
 editor.action("campaign_selected_cell",{get=function(ctx) return ctx.cell_index end})
 local function add_map_target(ctx,kind)

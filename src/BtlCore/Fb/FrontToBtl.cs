@@ -30,7 +30,7 @@ namespace BtlCore.Fb
     public static class FrontToBtl
     {
         /// <summary>编一份全新缓冲区。失败时 Bytes 可能为空数组，Issues 里有 Error。</summary>
-        public static FrontToBtlResult Build(BtlFrontDocument doc)
+        public static FrontToBtlResult Build(BtlFrontDocument doc, bool wideCells = false)
         {
             var result = new FrontToBtlResult();
             if (doc?.Root == null)
@@ -49,8 +49,14 @@ namespace BtlCore.Fb
             {
                 if (doc.HasUnresolvedData)
                     throw new InvalidDataException("文档包含未解析的源数据，不能重建导出。");
-                var w = new Writer(result.Issues, doc.Context, doc.Context.WideProvinceIndices && WideMapBtl.Needed(doc.Root));
-                result.Bytes = w.Build(doc.Root);
+                bool useWideCells = wideCells || WideCellBtl.IsEnabled(doc);
+                if (useWideCells && doc.Context.RootType != "BattleData")
+                    throw new InvalidDataException("电脑版地块扩容只适用于 BattleData 关卡。");
+                var context = useWideCells ? doc.Context.WireCellContext ?? doc.Context.NativeMapContext ?? doc.Context
+                    : doc.Context;
+                var w = new Writer(result.Issues, context,
+                    !useWideCells && context.WideProvinceIndices && WideMapBtl.Needed(doc.Root));
+                result.Bytes = w.Build(useWideCells ? WideCellBtl.Encode(doc.Root, context) : doc.Root);
             }
             catch (Exception ex)
             {
@@ -67,11 +73,12 @@ namespace BtlCore.Fb
         }
 
         /// <summary>成功才落盘；有 Error 抛 InvalidDataException，避免写出半截文件。</summary>
-        public static void ToFile(BtlFrontDocument doc, string path) => File.WriteAllBytes(path, BuildBytes(doc));
+        public static void ToFile(BtlFrontDocument doc, string path, bool wideCells = false) =>
+            File.WriteAllBytes(path, BuildBytes(doc, wideCells));
 
-        public static byte[] BuildBytes(BtlFrontDocument doc)
+        public static byte[] BuildBytes(BtlFrontDocument doc, bool wideCells = false)
         {
-            var r = Build(doc);
+            var r = Build(doc, wideCells);
             if (!r.Ok)
             {
                 string preview = string.Join("; ", r.Issues.Where(i => i.Severity == IssueSeverity.Error).Take(5));

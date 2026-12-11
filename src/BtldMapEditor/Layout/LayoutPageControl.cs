@@ -805,7 +805,7 @@ namespace BtldMapEditor
             return input;
         }
 
-        static Control CreateEditor(LayoutField field)
+        Control CreateEditor(LayoutField field)
         {
             if (field.Widget == "check")
                 return new CheckBox { Text = "", AutoSize = true, Anchor = AnchorStyles.Left, ThreeState = field.Nullable };
@@ -825,6 +825,16 @@ namespace BtldMapEditor
             }
             if (field.Minimum != null) box.Minimum = field.Minimum.Value;
             if (field.Maximum != null) box.Maximum = field.Maximum.Value;
+            if (BtlCore.Fb.WideCellBtl.IsEnabled(_host.Document))
+            {
+                if (field.Id is "cell_index" or "objective_value" or "ai_behavior_target_cell_index" or "ai_behavior_guard_cell_index")
+                    box.Maximum = BtlCore.Fb.WideCellBtl.MaxCellIndex;
+                else if (field.Id == "linked_cell_index_plus_one")
+                {
+                    box.Minimum = 0;
+                    box.Maximum = BtlCore.Fb.WideCellBtl.MaxCells;
+                }
+            }
             return box;
         }
 

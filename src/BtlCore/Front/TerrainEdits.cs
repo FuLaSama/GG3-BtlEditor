@@ -101,7 +101,8 @@ namespace BtlCore.Front
         public static bool CanResize(BtlFrontDocument doc, int width, int height)
         {
             int max = doc?.Context.WideProvinceIndices == true ? ushort.MaxValue : 500;
-            return width > 0 && height > 0 && width <= max && height <= max && (long)width * height <= Array.MaxLength;
+            int cells = BtlCore.Fb.WideCellBtl.IsEnabled(doc) ? BtlCore.Fb.WideCellBtl.MaxCells : Array.MaxLength;
+            return width > 0 && height > 0 && width <= max && height <= max && (long)width * height <= cells;
         }
 
         /// <summary>按坐标搬运地形，并保留完整属性及未关联尾部；实体重映射规则由调用方处理。</summary>

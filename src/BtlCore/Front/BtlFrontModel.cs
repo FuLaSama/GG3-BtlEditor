@@ -137,8 +137,11 @@ namespace BtlCore.Front
                 throw new InvalidDataException("不是 BtlFront 文档（缺少 format=btlfront）");
 
             context ??= SoftSchema.DefaultContext;
+            var root = ReadNode(obj["root"]) as BtlTable ?? throw new InvalidDataException("BtlFront 缺少 root 表");
             context = obj["interpretation"]?["map_format"]?.GetValue<string>() == WideMapBtl.Identifier
                 ? context.WithWideProvinceIndices() : context.NativeMapContext ?? context;
+            if (!context.WideProvinceIndices && context.RootType == "BattleData" && WideCellBtl.IsVersionTwo(root))
+                context = context.WithWideCellIndices();
             string fingerprint = obj["interpretation"]?["schema_sha256"]?.GetValue<string>();
             if (fingerprint != null && fingerprint != context.Fingerprint && fingerprint != context.Schema.PreviousNamesHash)
                 throw new InvalidDataException("Front 文档的 schema 版本不匹配，请提供原解释上下文或从原文件重新解释。");
@@ -150,10 +153,8 @@ namespace BtlCore.Front
                 PayloadCodecUses = obj["interpretation"]?["payload_codecs"]?.Deserialize<PayloadCodecUse[]>() ?? Array.Empty<PayloadCodecUse>(),
                 SourceIssues = obj["interpretation"]?["issues"]?.Deserialize<ConvertIssue[]>() ?? Array.Empty<ConvertIssue>(),
                 FormatVersion = obj["format_version"]?.GetValue<int>() ?? 1,
-                Root = ReadNode(obj["root"]) as BtlTable
+                Root = root
             };
-            if (doc.Root == null)
-                throw new InvalidDataException("BtlFront 缺少 root 表");
             return doc;
         }
 

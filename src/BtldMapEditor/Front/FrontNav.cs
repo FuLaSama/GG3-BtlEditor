@@ -291,6 +291,8 @@ namespace BtldMapEditor.Front
             ushort roundLimit, ushort version, SchemaContext context = null)
         {
             context ??= SoftSchema.DefaultContext;
+            if (version == WideCellBtl.Version)
+                context = context.WithWideCellIndices();
             int n = w * h;
             var tiles = BtlFrontJson.NewVector("u16");
             for (int i = 0; i < n; i++) tiles.V.Add((ushort)0);

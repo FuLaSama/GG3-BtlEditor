@@ -534,12 +534,12 @@ namespace BtldMapEditor
             return _front.ToJson();
         }
 
-        void SaveBtlFile(string path)
+        void SaveBtlFile(string path, bool wideCells = false)
         {
             if (!HasDoc)
                 throw new InvalidOperationException("没有可导出的关卡数据");
             _front.EnsureCanExport();
-            _front.SaveBtl(path);
+            _front.SaveBtl(path, wideCells);
             MarkExported();
         }
 
@@ -651,7 +651,8 @@ namespace BtldMapEditor
                     "BTL 关卡 (*.btl)|*.btl|" +
                     "JSON 字段名 (*.json)|*.json|" +
                     "JSON 原始字段ID (*.json)|*.json|" +
-                    "战局存档 (*.sav)|*.sav",
+                    "战局存档 (*.sav)|*.sav|" +
+                    "电脑版地块扩容 BTL (*.btl)|*.btl",
                 FilterIndex = _front.SaveEnvelope == null ? 1 : 4
             })
             {
@@ -661,7 +662,7 @@ namespace BtldMapEditor
                 {
                     string outPath = sfd.FileName;
                     int fmt = sfd.FilterIndex;
-                    if (IsBtlFile(outPath)) fmt = 1;
+                    if (IsBtlFile(outPath) && fmt != 5) fmt = 1;
                     if (IsSaveFile(outPath)) fmt = 4;
 
                     BattleSave envelope = _front.SaveEnvelope;
@@ -684,9 +685,10 @@ namespace BtldMapEditor
                     switch (fmt)
                     {
                         case 1:
+                        case 5:
                             if (!IsBtlFile(outPath))
                                 outPath += ".btl";
-                            SaveBtlFile(outPath);
+                            SaveBtlFile(outPath, wideCells: fmt == 5);
                             break;
                         case 2:
                             if (!outPath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))

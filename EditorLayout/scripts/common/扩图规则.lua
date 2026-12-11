@@ -16,11 +16,11 @@ editor.modules.map_resize=function(options)
   local old_total,new_total=old_w*old_h,new_w*new_h
   local function remap(index) return editor.remap_cell(index,old_w,left,up,new_w,new_h) end
 
-  -- 战役目标与撤离点均以 short 保存位置，越界时让整个扩图事务回滚。
+  local maximum=editor.modules.objects.cell_maximum()
   local function mission_cell(index)
     if index<0 or index>=old_total then return index end
     local mapped=remap(index)
-    if mapped and mapped>32767 then error("扩图后的战役目标或撤离点格号超过 32767") end
+    if mapped and mapped>maximum then error("扩图后的战役目标或撤离点格号超过 "..maximum) end
     return mapped
   end
   local exits=game.mission.evacuation_cells

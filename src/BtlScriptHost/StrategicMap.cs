@@ -1,4 +1,5 @@
 using BtlCore.Front;
+using BtlCore.Fb;
 
 namespace BtlCore.Scripting;
 
@@ -9,7 +10,7 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
     int Number(string path) => Convert.ToInt32(NsPath.Get(doc, path));
     int Width => Number("/1/0.0");
     int Height => Number("/1/0.1");
-    bool WideIndices => doc.Context.WideProvinceIndices;
+    bool WideIndices => doc.Context.WideProvinceIndices || WideCellBtl.IsEnabled(doc);
     public string IndexType => WideIndices ? "i32" : "i16";
     public object IndexValue(int cell) => WideIndices ? (object)cell : checked((short)cell);
     public bool Enabled => Convert.ToBoolean(NsPath.Get(doc, "/5/5"));
@@ -29,7 +30,8 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
     }
     void CheckCell(int cell, bool signed)
     {
-        if (cell < 0 || cell >= (long)Width * Height || (signed && !doc.Context.WideProvinceIndices && cell > short.MaxValue))
+        if (cell < 0 || cell >= (long)Width * Height ||
+            (signed && !WideIndices && cell > short.MaxValue))
             throw new FrontEditException($"格号 {cell} 超出地图或字段可保存的范围。");
     }
     BtlVector EnsureVector(string path, string type)
@@ -236,29 +238,30 @@ public sealed partial class StrategicMap(BtlFrontDocument doc)
             if (cell < 0) return cell;
             if (cell >= oldWidth * oldHeight) throw new FrontEditException($"战略格号 {cell} 超出原地图。");
             int x = cell % oldWidth + left, y = cell / oldWidth + top;
-            if (x < 0 || x >= width || y < 0 || y >= height || y * width + x > short.MaxValue)
+            if (x < 0 || x >= width || y < 0 || y >= height ||
+                y * width + x > (WideIndices ? WideCellBtl.MaxCellIndex : short.MaxValue))
                 throw new FrontEditException($"扩图后无法保存战略锚点或名牌格 {cell}。");
             return y * width + x;
         }
         if (grid != null && grid.V.Count != 0)
         {
             if (grid.V.Count != oldWidth * oldHeight) throw new FrontEditException("原省份划分长度与地图尺寸不符。");
-            var next = Enumerable.Repeat<object>((short)-1, width * height).ToList();
+            var next = Enumerable.Repeat(IndexValue(-1), width * height).ToList();
             for (int i = 0; i < grid.V.Count; i++)
             {
                 int x = i % oldWidth + left, y = i / oldWidth + top;
                 if (x >= 0 && x < width && y >= 0 && y < height)
-                    next[y * width + x] = (short)Move(Convert.ToInt32(grid.V[i]));
+                    next[y * width + x] = IndexValue(Move(Convert.ToInt32(grid.V[i])));
             }
             FrontEdit.Fill(grid, next);
         }
         foreach (var row in Rows("/5/6").Concat(Rows("/6/3")))
         {
             int old = Key(row), mapped = Move(old);
-            if (old != mapped) FrontEdit.SetScalar(row, 0, "i16", (short)mapped);
+            if (old != mapped) FrontEdit.SetScalar(row, 0, IndexType, IndexValue(mapped));
         }
         if (Vector("/5/3") is { } labels)
-            for (int i = 0; i < labels.V.Count; i++) labels.V[i] = (short)Move(Convert.ToInt32(labels.V[i]));
+            for (int i = 0; i < labels.V.Count; i++) labels.V[i] = IndexValue(Move(Convert.ToInt32(labels.V[i])));
         if (doc.Editing.CurrentObserver is DeploymentEdit edit)
             edit.Remap(oldWidth, oldHeight, left, top, width, height);
     }
